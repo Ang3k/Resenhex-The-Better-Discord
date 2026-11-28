@@ -1,6 +1,7 @@
 // Compila o ajuste da captura de tela do Windows (native/captura, explicado em captura.cc) para o
 // Electron do app. Roda antes do npm start e do npm run dist, como o tools/patch-uiohook.js.
 //   node tools/captura-nativa.js --build   compila, se o binário não existir ou for mais velho que o código
+// Fora do Windows não faz nada (a captura do Linux é a do Chromium, e o pacote de Linux não leva o captura.node).
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

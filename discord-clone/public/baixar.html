@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#141417">
-  <meta name="description" content="Baixe o Resenhex para Windows ou Android: o mesmo chat e voz do site, com push-to-talk em segundo plano no PC e o app na tela inicial do celular.">
+  <meta name="description" content="Baixe o Resenhex para Windows, Linux ou Android: o mesmo chat e voz do site, com push-to-talk em segundo plano no PC e o app na tela inicial do celular.">
   <!-- prévia do link (WhatsApp, Discord, X…) -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Resenhex">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:url" content="https://resenhex.com.br/baixar">
-  <meta property="og:title" content="Baixar o Resenhex para Windows e Android">
+  <meta property="og:title" content="Baixar o Resenhex para Windows, Linux e Android">
   <meta property="og:description" content="O mesmo chat e voz do site, com push-to-talk em segundo plano no PC e o app na tela inicial do celular. De graça.">
   <meta property="og:image" content="https://resenhex.com.br/og-resenhex.png">
   <meta property="og:image:width" content="1200">
@@ -30,6 +30,8 @@
     try { const theme = JSON.parse(localStorage.getItem('appearance'))?.theme; if (['midnight', 'contrast'].includes(theme)) document.documentElement.dataset.theme = theme; } catch {}
     // No celular Android a página oferece o app de Android. Decidido antes de pintar, para não piscar.
     if (/Android/i.test(navigator.userAgent)) document.documentElement.dataset.os = 'android';
+    // No Linux de computador, o AppImage e o .deb (o ChromeOS também diz "Linux" e fica de fora).
+    else if (/Linux/i.test(navigator.userAgent) && !/CrOS/i.test(navigator.userAgent)) document.documentElement.dataset.os = 'linux';
   </script>
 </head>
 <body class="dl-page">
@@ -43,9 +45,12 @@
       <div class="dl-glow" aria-hidden="true"></div>
       <span class="dl-eyebrow only-windows"><span data-icon="sparkles" data-size="14"></span> App para Windows</span>
       <span class="dl-eyebrow only-android"><span data-icon="sparkles" data-size="14"></span> App para Android</span>
+      <span class="dl-eyebrow only-linux"><span data-icon="sparkles" data-size="14"></span> App para Linux</span>
       <h1 class="only-windows">O Resenhex, agora <span class="dl-hl">na sua área de trabalho</span></h1>
       <h1 class="only-android">O Resenhex, agora <span class="dl-hl">no seu celular</span></h1>
+      <h1 class="only-linux">O Resenhex, agora <span class="dl-hl">no seu Linux</span></h1>
       <p class="dl-lead only-windows">É o mesmo Resenhex do site, com sua conta, seus servidores e suas chamadas. O app fica na bandeja, mostra as menções na barra de tarefas e mantém o push-to-talk funcionando mesmo com um jogo aberto.</p>
+      <p class="dl-lead only-linux">É o mesmo Resenhex do site, com sua conta, seus servidores e suas chamadas. O app fica na bandeja, mantém o push-to-talk funcionando com um jogo aberto e transmite a tela com o som do computador.</p>
       <p class="dl-lead only-android">É o mesmo Resenhex do site, com sua conta, seus servidores e suas chamadas. A call continua com a tela bloqueada e as mensagens chegam como notificação do celular.</p>
       <div class="dl-cta only-windows">
         <div class="dl-buttons">
@@ -61,6 +66,19 @@
         <p class="dl-meta" id="dl-meta">Windows 10 e 11 (64 bits)</p>
         <a class="dl-alt hidden" id="dl-android-link" href="/download/Resenhex.apk" download>Tem Android? Baixe o app para celular</a>
       </div>
+      <div class="dl-cta only-linux">
+        <div class="dl-buttons">
+          <a class="dl-button" id="dl-linux" href="/download/Resenhex.AppImage" download>
+            <span class="dl-button-icon" data-icon="download" data-size="20"></span>
+            <span>Baixar AppImage</span>
+          </a>
+          <a class="dl-button secondary" id="dl-deb" href="/download/Resenhex.deb" download>
+            <span class="dl-button-icon" data-icon="download" data-size="20"></span>
+            <span>Baixar .deb</span>
+          </a>
+        </div>
+        <p class="dl-meta" id="dl-linux-meta">Linux de 64 bits (x86_64) · o .deb é para Ubuntu, Debian, Mint e parecidos</p>
+      </div>
       <div class="dl-cta only-android">
         <a class="dl-button" id="dl-android" href="/download/Resenhex.apk" download>
           <span class="dl-button-icon" data-icon="download" data-size="20"></span>
@@ -68,8 +86,9 @@
         </a>
         <p class="dl-meta" id="dl-android-meta">Android 7 ou mais novo</p>
       </div>
-      <p class="dl-note hidden" id="dl-other-os"><span data-icon="info" data-size="16"></span> Os apps são para Windows e Android. No iPhone ou no Mac, continue usando o Resenhex pelo navegador.</p>
+      <p class="dl-note hidden" id="dl-other-os"><span data-icon="info" data-size="16"></span> Os apps são para Windows, Linux e Android. No iPhone ou no Mac, continue usando o Resenhex pelo navegador.</p>
       <p class="dl-note hidden only-windows" id="dl-soon"><span data-icon="info" data-size="16"></span> O instalador ainda não foi publicado. Enquanto isso, use o Resenhex pelo navegador.</p>
+      <p class="dl-note hidden only-linux" id="dl-linux-soon"><span data-icon="info" data-size="16"></span> O app para Linux ainda não foi publicado. Enquanto isso, use o Resenhex pelo navegador.</p>
       <p class="dl-note hidden" id="dl-android-soon"><span data-icon="info" data-size="16"></span> O app para Android ainda não foi publicado. Enquanto isso, use o Resenhex pelo navegador.</p>
     </section>
 
@@ -117,6 +136,18 @@
             <span class="dl-ss-button">Executar assim mesmo</span>
           </div>
         </li>
+        <li class="only-linux">
+          <span class="dl-step-num">1</span>
+          <h3>Dê permissão de execução</h3>
+          <p>Clique com o botão direito no arquivo <strong>Resenhex</strong> que foi baixado, abra <strong>Propriedades</strong> e ligue <strong>Executável como programa</strong>. Ou, no terminal:</p>
+          <code class="dl-cmd">chmod +x Resenhex-*.AppImage</code>
+        </li>
+        <li class="only-linux">
+          <span class="dl-step-num">2</span>
+          <h3>Abra o app</h3>
+          <p>Clique duas vezes no arquivo. O AppImage se atualiza sozinho. Escolheu o <strong>.deb</strong>? Abra ele na central de programas ou rode no terminal:</p>
+          <code class="dl-cmd">sudo apt install ./resenhex_*.deb</code>
+        </li>
         <li>
           <span class="dl-step-num">3</span>
           <h3>Entre com sua conta</h3>
@@ -130,6 +161,12 @@
       <article><span class="dl-feature-icon" data-icon="at" data-size="20"></span><h3>Menções na barra de tarefas</h3><p>O ícone mostra quantas menções chegaram e pisca quando alguém chama você.</p></article>
       <article><span class="dl-feature-icon" data-icon="screenShare" data-size="20"></span><h3>Escolha o que transmitir</h3><p>Transmita a tela inteira ou uma janela específica, com o som do computador junto.</p></article>
       <article><span class="dl-feature-icon" data-icon="refresh" data-size="20"></span><h3>Sempre atualizado</h3><p>As novidades do site chegam na hora. As do app são baixadas sozinhas e entram quando você reinicia.</p></article>
+    </section>
+    <section class="dl-features only-linux" aria-label="O que o app faz no Linux">
+      <article><span class="dl-feature-icon" data-icon="mic" data-size="20"></span><h3>Push-to-talk em qualquer lugar</h3><p>A tecla de falar funciona com o Resenhex em segundo plano. No Wayland, vale nos jogos que rodam pelo XWayland, como os da Steam.</p></article>
+      <article><span class="dl-feature-icon" data-icon="screenShare" data-size="20"></span><h3>Transmita com som</h3><p>A tela inteira ou uma janela, com o som do computador junto. As vozes da chamada ficam de fora.</p></article>
+      <article><span class="dl-feature-icon" data-icon="at" data-size="20"></span><h3>Fica na bandeja</h3><p>Feche a janela e o Resenhex continua aberto na bandeja do sistema, avisando das menções.</p></article>
+      <article><span class="dl-feature-icon" data-icon="refresh" data-size="20"></span><h3>Sempre atualizado</h3><p>As novidades do site chegam na hora. O AppImage baixa as versões novas do app sozinho; no .deb, o app avisa quando sai uma.</p></article>
     </section>
     <section class="dl-features only-android" aria-label="O que o app faz no celular">
       <article><span class="dl-feature-icon" data-icon="at" data-size="20"></span><h3>Notificações</h3><p>Mensagens e ligações chegam como notificação do celular, mesmo com você em outro app.</p></article>

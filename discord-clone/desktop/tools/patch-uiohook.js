@@ -7,6 +7,8 @@
 // ela chega sem código, e o atalho ou o push-to-talk nela não funcionam com outro programa na frente.
 //   node tools/patch-uiohook.js           só corrige o código (roda depois do npm install)
 //   node tools/patch-uiohook.js --build   corrige e compila, se ainda não houver binário
+// Fora do Windows não faz nada: no Linux vale o binário pronto do pacote (prebuilds/linux-x64), que lê as
+// teclas pelo X11 só observando, sem ficar no caminho do mouse.
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
@@ -37,7 +39,8 @@ function patchHelper(source) {
   return { source: source.replace(ABNT_ROW, `{ VC_UNDERSCORE,        0x0000                 }, ${ABNT_MARK} // 0xC1 `), changed: true };
 }
 
-function run({ build }) {
+function run({ build, platform = process.platform }) {
+  if (platform !== 'win32') return;
   const pkg = path.join(__dirname, '..', 'node_modules', 'uiohook-napi');
   const windows = path.join(pkg, 'libuiohook', 'src', 'windows');
   const binary = path.join(pkg, 'build', 'Release', 'uiohook_napi.node');
@@ -51,7 +54,7 @@ function run({ build }) {
   if (changed) fs.rmSync(path.join(pkg, 'build'), { recursive: true, force: true });
   // Sem os binários prontos do pacote, o app só carrega o que foi compilado com a correção.
   for (const arch of ['win32-x64', 'win32-arm64']) fs.rmSync(path.join(pkg, 'prebuilds', arch), { recursive: true, force: true });
-  if (!build || process.platform !== 'win32' || fs.existsSync(binary)) return;
+  if (!build || fs.existsSync(binary)) return;
   const bin = path.join(__dirname, '..', 'node_modules', '.bin', 'electron-rebuild.cmd');
   execSync(`"${bin}" --force --only uiohook-napi`, { stdio: 'inherit', cwd: path.join(__dirname, '..') });
   if (!fs.existsSync(binary)) throw new Error('O uiohook não foi compilado: o push-to-talk em segundo plano não funcionaria.');
@@ -59,4 +62,4 @@ function run({ build }) {
 
 if (require.main === module) run({ build: process.argv.includes('--build') });
 
-module.exports = { patchSource, patchHelper, MARK, ABNT_MARK };
+module.exports = { patchSource, patchHelper, run, MARK, ABNT_MARK };

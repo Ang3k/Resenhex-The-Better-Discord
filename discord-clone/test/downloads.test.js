@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
-const { downloadRoutes, readRelease } = require('../server/downloads');
+const { downloadRoutes, readRelease, readLinux } = require('../server/downloads');
 
 const LATEST = `version: 1.2.0
 files:
@@ -169,4 +169,90 @@ test('ignora um android.json que aponta para fora do padrão', async (t) => {
   fs.writeFileSync(path.join(dir, 'android.json'), JSON.stringify({ version: '1.0.0', file: '../data.json' }));
   const get = await serve(t, dir);
   assert.equal((await get('/download/Resenhex.apk')).headers.get('location'), '/baixar');
+});
+
+const LATEST_LINUX = `version: 1.5.0
+files:
+  - url: Resenhex-1.5.0.AppImage
+    sha512: abc==
+    size: 9
+    blockMapSize: 3
+  - url: resenhex_1.5.0_amd64.deb
+    sha512: def==
+    size: 4
+path: Resenhex-1.5.0.AppImage
+sha512: abc==
+releaseDate: '2026-11-28T12:00:00.000Z'
+`;
+
+test('publica o app de Linux: AppImage pelo latest-linux.yml e o .deb da mesma versão', async (t) => {
+  const dir = releaseDir(t);
+  const get = await serve(t, dir);
+  assert.equal((await get('/download/Resenhex.AppImage')).headers.get('location'), '/baixar');
+  assert.equal((await get('/download/Resenhex.deb')).headers.get('location'), '/baixar');
+  assert.equal((await get('/download/latest-linux.yml')).status, 404);
+
+  fs.writeFileSync(path.join(dir, 'latest-linux.yml'), LATEST_LINUX);
+  fs.writeFileSync(path.join(dir, 'Resenhex-1.5.0.AppImage'), 'appimage!');
+  assert.equal(readLinux(dir).deb, null, 'o .deb ainda não foi enviado');
+  let info = await get('/download/info');
+  assert.equal(info.status, 200, 'só o Linux publicado já responde');
+  assert.equal((await info.json()).linux.deb, null);
+  assert.equal((await get('/download/Resenhex.deb')).headers.get('location'), '/baixar');
+
+  fs.writeFileSync(path.join(dir, 'resenhex_1.5.0_amd64.deb'), 'deb!');
+  info = await (await get('/download/info')).json();
+  assert.equal(info.available, false, 'sem o instalador de Windows');
+  assert.deepEqual(info.linux, {
+    version: '1.5.0', file: 'Resenhex-1.5.0.AppImage', size: 9, releaseDate: '2026-11-28T12:00:00.000Z', url: '/download/Resenhex-1.5.0.AppImage',
+    deb: { file: 'resenhex_1.5.0_amd64.deb', size: 4, url: '/download/resenhex_1.5.0_amd64.deb' },
+  });
+
+  const appImage = await get('/download/Resenhex.AppImage');
+  assert.equal(appImage.status, 302);
+  assert.equal(appImage.headers.get('cache-control'), 'no-store');
+  assert.equal(appImage.headers.get('location'), '/download/Resenhex-1.5.0.AppImage');
+  assert.equal((await get('/download/Resenhex.deb')).headers.get('location'), '/download/resenhex_1.5.0_amd64.deb');
+
+  const yml = await get('/download/latest-linux.yml');
+  assert.equal(yml.headers.get('cache-control'), 'no-cache');
+  assert.equal(await yml.text(), LATEST_LINUX);
+  const file = await get('/download/Resenhex-1.5.0.AppImage');
+  assert.equal(file.headers.get('content-type'), 'application/vnd.appimage');
+  assert.match(file.headers.get('cache-control'), /immutable/);
+  assert.equal(await file.text(), 'appimage!');
+  const deb = await get('/download/resenhex_1.5.0_amd64.deb');
+  assert.equal(deb.headers.get('content-type'), 'application/vnd.debian.binary-package');
+  assert.equal(await deb.text(), 'deb!');
+
+  // A atualização do AppImage baixa só os trechos que mudaram, várias faixas por pedido.
+  const ranges = await get('/download/Resenhex-1.5.0.AppImage', { headers: { Range: 'bytes=0-1,4-5' } });
+  assert.equal(ranges.status, 206);
+  const text = Buffer.from(await ranges.arrayBuffer()).toString('latin1');
+  assert.match(text, /Content-Type: application\/vnd\.appimage/);
+  assert.equal((text.match(/Content-Range/g) || []).length, 2);
+});
+
+test('com Windows e Linux publicados, a página recebe os dois', async (t) => {
+  const dir = releaseDir(t);
+  fs.writeFileSync(path.join(dir, 'latest.yml'), LATEST);
+  fs.writeFileSync(path.join(dir, 'Resenhex-Setup-1.2.0.exe'), 'instalador!');
+  fs.writeFileSync(path.join(dir, 'latest-linux.yml'), LATEST_LINUX);
+  fs.writeFileSync(path.join(dir, 'Resenhex-1.5.0.AppImage'), 'appimage!');
+  const info = await (await (await serve(t, dir))('/download/info')).json();
+  assert.equal(info.available, true);
+  assert.equal(info.version, '1.2.0');
+  assert.equal(info.linux.version, '1.5.0');
+});
+
+test('ignora um latest-linux.yml que aponta para outro arquivo, e nomes de Linux fora do padrão', async (t) => {
+  const dir = releaseDir(t);
+  fs.writeFileSync(path.join(dir, 'latest-linux.yml'), LATEST_LINUX.replace('path: Resenhex-1.5.0.AppImage', 'path: ../server.js'));
+  fs.writeFileSync(path.join(dir, 'Resenhex-1.5.0.AppImage'), 'appimage!');
+  assert.equal(readLinux(dir), null);
+  fs.writeFileSync(path.join(dir, 'outro.AppImage'), 'x');
+  fs.writeFileSync(path.join(dir, 'resenhex_1.5.0_arm64.deb'), 'x');
+  const get = await serve(t, dir);
+  assert.equal((await get('/download/outro.AppImage')).status, 404);
+  assert.equal((await get('/download/resenhex_1.5.0_arm64.deb')).status, 404);
 });

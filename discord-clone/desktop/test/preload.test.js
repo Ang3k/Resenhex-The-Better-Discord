@@ -50,3 +50,24 @@ test('picker updates stay with the active request and close sends its result', a
   listeners.get('desktop:pick-source:update')({}, 10, [], {});
   assert.equal(updates.length, 1);
 });
+
+test('no Linux, a ponte não oferece o que só existe no Windows (som de um app, jogos, overlay, seguir a partida)', () => {
+  const exposed = {};
+  const electron = {
+    contextBridge: { exposeInMainWorld(name, value) { exposed[name] = value; } },
+    ipcRenderer: { on() {}, send() {}, invoke() {} },
+  };
+  const load = (platform) => vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../preload.js'), 'utf8'), {
+    require: () => electron, process: { argv: ['--resenhex-origin=https://resenhex.test'], platform },
+    location: { origin: 'https://resenhex.test', protocol: 'https:' },
+  });
+  load('linux');
+  const desktop = exposed.resenhexDesktop;
+  assert.equal(desktop.platform, 'linux');
+  assert.equal(desktop.appAudio.supported, false);
+  for (const key of ['shareFollow', 'overlay', 'games', 'nowPlaying']) assert.equal(desktop[key], undefined, key);
+  for (const key of ['onPickSource', 'prepareShare', 'setPushToTalk', 'setKeybinds', 'setTheme', 'focus']) assert.equal(typeof desktop[key], 'function', key);
+  load('win32');
+  assert.equal(exposed.resenhexDesktop.appAudio.supported, true);
+  for (const key of ['shareFollow', 'overlay', 'games', 'nowPlaying']) assert.ok(exposed.resenhexDesktop[key], key);
+});

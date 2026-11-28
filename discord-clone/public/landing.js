@@ -9,12 +9,15 @@
   const ua = navigator.userAgent;
   const windows = /Windows NT/i.test(ua) && !/Mobile|Xbox/i.test(ua);
   const android = /Android/i.test(ua);
+  // Linux de computador: o Android e o ChromeOS também dizem "Linux" e ficam de fora.
+  const linux = /Linux/i.test(ua) && !/Android|CrOS|Mobile/i.test(ua);
   for (const link of landing.querySelectorAll('.ld-download')) {
-    link.classList.toggle('hidden', !windows && !android);
+    link.classList.toggle('hidden', !windows && !android && !linux);
     if (android) link.lastChild.textContent = 'Baixar para Android';
+    else if (linux) link.lastChild.textContent = 'Baixar para Linux';
   }
   // Sem app para o sistema de quem visita, abrir no navegador vira o botão principal.
-  if (!windows && !android) for (const open of landing.querySelectorAll('.ld-open')) open.classList.replace('ld-btn-dark', 'ld-btn-light');
+  if (!windows && !android && !linux) for (const open of landing.querySelectorAll('.ld-open')) open.classList.replace('ld-btn-dark', 'ld-btn-light');
 
   function route() {
     const mode = MODES[location.hash];

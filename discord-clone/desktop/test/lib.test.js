@@ -95,6 +95,8 @@ test('o som do computador na transmissão deixa de fora o próprio app a partir 
   assert.equal(systemAudioDevice('win32', '10.0.19044'), 'loopback', 'Windows 10 21H2 aceita o pedido mas captura errado');
   assert.equal(systemAudioDevice('win32', '10.0.18363'), 'loopback');
   assert.equal(systemAudioDevice('darwin', '15.0.0'), null);
+  // Linux: o monitor da saída de som pelo PulseAudio (ou pipewire-pulse); o filtro do site tira as vozes.
+  assert.equal(systemAudioDevice('linux', '6.8.0'), 'loopback');
 });
 
 test('captura por aplicativo exige Windows build 20348 ou mais novo e usa o ID do processo', () => {
@@ -104,6 +106,7 @@ test('captura por aplicativo exige Windows build 20348 ou mais novo e usa o ID d
   assert.equal(appAudioSupported('win32', '10.0.20348'), true);
   assert.equal(appAudioSupported('win32', '10.0.18363'), false);
   assert.equal(appAudioSupported('darwin', '15.0.0'), false);
+  assert.equal(appAudioSupported('linux', '6.8.0'), false);
   assert.equal(appAudioDevice(4321), 'applicationLoopback:4321');
   assert.equal(windowHandle('window:132456:0'), '132456');
   assert.equal(windowHandle('screen:0:0'), null);
@@ -248,4 +251,43 @@ test('atalhos com programa de administrador na frente: só ficam registrados enq
   t.mock.timers.tick(250);
   hotkeys.stop();
   assert.equal(windows.size, 0);
+});
+
+test('Linux: iniciar com o computador grava e apaga o .desktop do autostart', () => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+  const linux = require('../lib/linux');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'resenhex-autostart-'));
+  try {
+    assert.equal(linux.autostartDir({ XDG_CONFIG_HOME: '/x/config' }, '/home/a'), path.join('/x/config', 'autostart'));
+    assert.equal(linux.autostartDir({}, '/home/a'), path.join('/home/a', '.config', 'autostart'));
+    assert.equal(linux.startupEnabled(dir), false);
+    linux.setStartup(true, { exec: '/home/a/Apps/Resenhex "novo" $1.AppImage', dir });
+    const text = fs.readFileSync(path.join(dir, linux.AUTOSTART_FILE), 'utf8');
+    assert.match(text, /^\[Desktop Entry\]$/m);
+    assert.match(text, /^Exec="\/home\/a\/Apps\/Resenhex \\"novo\\" \\\$1\.AppImage" --startup$/m);
+    assert.equal(linux.startupEnabled(dir), true);
+    linux.setStartup(false, { dir });
+    assert.equal(linux.startupEnabled(dir), false);
+    linux.setStartup(false, { dir }); // já desligado: não dá erro
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('Linux: versão do latest-linux.yml, comparação de versões e portal do Wayland', () => {
+  const { releaseVersion, newerVersion, usesScreenPortal } = require('../lib/linux');
+  assert.equal(releaseVersion("version: 1.5.1\nfiles:\n  - url: Resenhex-1.5.1.AppImage\n"), '1.5.1');
+  assert.equal(releaseVersion("version: '1.6.0'\n"), '1.6.0');
+  assert.equal(releaseVersion('<html>'), null);
+  assert.equal(newerVersion('1.5.1', '1.5.0'), true);
+  assert.equal(newerVersion('1.10.0', '1.9.9'), true);
+  assert.equal(newerVersion('1.5.0', '1.5.0'), false);
+  assert.equal(newerVersion('1.4.9', '1.5.0'), false);
+  assert.equal(usesScreenPortal('linux', { XDG_SESSION_TYPE: 'wayland', WAYLAND_DISPLAY: 'wayland-0' }), true);
+  assert.equal(usesScreenPortal('linux', { XDG_SESSION_TYPE: 'x11', DISPLAY: ':0' }), false);
+  assert.equal(usesScreenPortal('linux', { XDG_SESSION_TYPE: 'wayland' }), false, 'sem o servidor do Wayland, o Chromium usa o X11');
+  assert.equal(usesScreenPortal('win32', { XDG_SESSION_TYPE: 'wayland', WAYLAND_DISPLAY: 'w' }), false);
+});
+
+test('patch do uiohook não mexe em nada fora do Windows', () => {
+  const { run } = require('../tools/patch-uiohook');
+  assert.equal(run({ build: true, platform: 'linux' }), undefined);
 });

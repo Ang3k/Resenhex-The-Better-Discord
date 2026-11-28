@@ -1,5 +1,7 @@
 // Downloads dos apps. O script deploy/publicar-app.ps1 coloca aqui o instalador de Windows e o
 // latest.yml gerados pelo electron-builder; o app instalado consulta o latest.yml para se atualizar.
+// Do mesmo jeito, o app de Linux: o AppImage e o latest-linux.yml (o AppImage se atualiza por ele) e o
+// pacote .deb da mesma versão (quem usa o .deb baixa o novo pela página /baixar).
 // O deploy/publicar-android.ps1 coloca o APK do Android e o android.json que aponta para ele.
 const fs = require('fs');
 const path = require('path');
@@ -8,6 +10,17 @@ const express = require('express');
 
 const INSTALLER = /^[A-Za-z0-9._-]+\.exe$/;
 const APK = /^Resenhex-[0-9.]+\.apk$/;
+const APPIMAGE = /^Resenhex-[0-9.]+\.AppImage$/;
+const DEB = /^resenhex_[0-9.]+_amd64\.deb$/;
+// Arquivos que a atualização do app baixa aos pedaços (só o que mudou).
+const RANGED = (file) => INSTALLER.test(file) || APPIMAGE.test(file);
+const CONTENT_TYPES = [
+  ['.exe', 'application/vnd.microsoft.portable-executable'],
+  ['.apk', 'application/vnd.android.package-archive'],
+  ['.AppImage', 'application/vnd.appimage'],
+  ['.deb', 'application/vnd.debian.binary-package'],
+];
+const contentType = (file) => CONTENT_TYPES.find(([ext]) => file.endsWith(ext))?.[1] || 'application/octet-stream';
 const STORE_ID = /^[0-9A-Z]{12}$/; // ID da Microsoft Store, ex.: 9NBLGGH4R32N
 
 // Com o app aprovado na Microsoft Store, a página /baixar entrega o instalador da própria
@@ -21,22 +34,40 @@ function storeLinks(id) {
   };
 }
 
-// Lê o latest.yml (formato fixo do electron-builder) sem depender de uma biblioteca de YAML.
-function readRelease(dir) {
+// Lê o latest.yml ou o latest-linux.yml (formato fixo do electron-builder) sem depender de uma biblioteca de YAML.
+function readYml(dir, name, pattern) {
   let text;
-  try { text = fs.readFileSync(path.join(dir, 'latest.yml'), 'utf8'); } catch { return null; }
+  try { text = fs.readFileSync(path.join(dir, name), 'utf8'); } catch { return null; }
   const fields = {};
   for (const line of text.split(/\r?\n/)) {
     const match = /^([A-Za-z0-9]+):\s*'?([^']*?)'?\s*$/.exec(line); // só chaves do primeiro nível
     if (match && match[2]) fields[match[1]] = match[2];
   }
-  const field = (name) => fields[name];
+  const field = (key) => fields[key];
   const file = field('path');
   const version = field('version');
-  if (!file || !version || !INSTALLER.test(file)) return null;
-  let size;
-  try { size = fs.statSync(path.join(dir, file)).size; } catch { return null; }
+  if (!file || !version || !pattern.test(file)) return null;
+  const size = fileSize(dir, file);
+  if (size == null) return null;
   return { version, file, size, releaseDate: field('releaseDate') || null };
+}
+
+function fileSize(dir, file) {
+  try { return fs.statSync(path.join(dir, file)).size; } catch { return null; }
+}
+
+const readRelease = (dir) => readYml(dir, 'latest.yml', INSTALLER);
+
+// App de Linux: o AppImage do latest-linux.yml e, se já foi enviado, o .deb da mesma versão.
+function readLinux(dir) {
+  const release = readYml(dir, 'latest-linux.yml', APPIMAGE);
+  if (!release) return null;
+  const debFile = `resenhex_${release.version}_amd64.deb`;
+  const debSize = DEB.test(debFile) ? fileSize(dir, debFile) : null;
+  return {
+    ...release, url: '/download/' + encodeURIComponent(release.file),
+    deb: debSize == null ? null : { file: debFile, size: debSize, url: '/download/' + encodeURIComponent(debFile) },
+  };
 }
 
 // O app Android só abre o site, então quase nunca muda: o android.json diz qual APK é o atual.
@@ -55,7 +86,7 @@ function readAndroid(dir) {
 function multipleRanges(dir) {
   return (req, res, next) => {
     const file = req.params.file;
-    if (!INSTALLER.test(file) || !req.headers.range) return next();
+    if (!RANGED(file) || !req.headers.range) return next();
     let size;
     try { size = fs.statSync(path.join(dir, file)).size; } catch { return next(); }
     // Uma parte por faixa pedida, na mesma ordem: o atualizador depende dessa correspondência.
@@ -65,7 +96,7 @@ function multipleRanges(dir) {
     const boundary = crypto.randomBytes(16).toString('hex');
     const parts = ranges.map(({ start, end }) => ({
       start, end,
-      head: Buffer.from(`--${boundary}\r\nContent-Type: application/vnd.microsoft.portable-executable\r\nContent-Range: bytes ${start}-${end}/${size}\r\n\r\n`),
+      head: Buffer.from(`--${boundary}\r\nContent-Type: ${contentType(file)}\r\nContent-Range: bytes ${start}-${end}/${size}\r\n\r\n`),
     }));
     const tail = Buffer.from(`--${boundary}--\r\n`);
     const length = parts.reduce((sum, part) => sum + part.head.length + (part.end - part.start + 1) + 2, tail.length);
@@ -99,8 +130,9 @@ function downloadRoutes(dir, { storeId } = {}) {
     res.set('Cache-Control', 'no-cache');
     const release = readRelease(dir);
     const android = readAndroid(dir);
-    const extra = android ? { android } : {};
-    if (!release) return res.status(store || android ? 200 : 404).json({ available: false, store, ...extra });
+    const linux = readLinux(dir);
+    const extra = { ...(android && { android }), ...(linux && { linux }) };
+    if (!release) return res.status(store || android || linux ? 200 : 404).json({ available: false, store, ...extra });
     res.json({ available: true, ...release, url: '/download/' + encodeURIComponent(release.file), store, ...extra });
   });
   // Link fixo para mandar aos amigos: sempre aponta para a versão mais nova.
@@ -109,6 +141,17 @@ function downloadRoutes(dir, { storeId } = {}) {
     const release = readRelease(dir);
     if (!release) return res.redirect(302, '/baixar');
     res.redirect(302, '/download/' + encodeURIComponent(release.file));
+  });
+  // Links fixos do Linux: o AppImage e o .deb mais novos.
+  router.get('/download/Resenhex.AppImage', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const linux = readLinux(dir);
+    res.redirect(302, linux ? linux.url : '/baixar');
+  });
+  router.get('/download/Resenhex.deb', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const linux = readLinux(dir);
+    res.redirect(302, linux?.deb ? linux.deb.url : '/baixar');
   });
   router.get('/download/Resenhex.apk', (_req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -122,7 +165,8 @@ function downloadRoutes(dir, { storeId } = {}) {
     let file;
     try { file = decodeURIComponent(req.path).slice(1); } catch { return res.sendStatus(404); }
     const release = INSTALLER.test(file) || APK.test(file) || /^[A-Za-z0-9._-]+\.exe\.blockmap$/.test(file)
-      || file === 'latest.yml' || file === 'android.json';
+      || APPIMAGE.test(file) || DEB.test(file)
+      || file === 'latest.yml' || file === 'latest-linux.yml' || file === 'android.json';
     if (!release) return res.sendStatus(404);
     next();
   });
@@ -132,11 +176,10 @@ function downloadRoutes(dir, { storeId } = {}) {
       // O latest.yml muda a cada versão; instaladores têm a versão no nome e nunca mudam.
       if (file.endsWith('.yml') || file.endsWith('.json')) res.set('Cache-Control', 'no-cache');
       else res.set('Cache-Control', 'public, max-age=31536000, immutable');
-      if (file.endsWith('.exe')) res.set('Content-Type', 'application/vnd.microsoft.portable-executable');
-      if (file.endsWith('.apk')) res.set('Content-Type', 'application/vnd.android.package-archive');
+      if (/\.(exe|apk|AppImage|deb)$/.test(file)) res.set('Content-Type', contentType(file));
     },
   }));
   return router;
 }
 
-module.exports = { downloadRoutes, readRelease, readAndroid };
+module.exports = { downloadRoutes, readRelease, readAndroid, readLinux };

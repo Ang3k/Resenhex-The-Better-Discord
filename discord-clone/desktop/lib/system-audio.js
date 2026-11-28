@@ -4,7 +4,11 @@
 // (build 19045); builds anteriores do Windows 10 aceitam o pedido e mesmo assim capturam errado
 // (testado pelo Vesktop, PR #1309). Nelas fica a captura de tudo, e o site tira o som do Resenhex
 // com o próprio filtro (public/own-audio.js).
+// No Linux, o Chromium lê o "monitor" da saída de som padrão pelo PulseAudio (o PipeWire atende pelo
+// pipewire-pulse), o mesmo que o Chrome deixa escondido no seletor dele. Não existe a captura sem o
+// próprio processo: as vozes da chamada vão junto e o filtro do site as tira.
 function systemAudioDevice(platform, systemVersion) {
+  if (platform === 'linux') return 'loopback';
   if (platform !== 'win32') return null;
   const build = Number(String(systemVersion).split('.')[2]) || 0;
   return build >= 19045 ? 'loopbackWithoutChrome' : 'loopback';

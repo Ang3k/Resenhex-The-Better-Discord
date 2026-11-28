@@ -37,9 +37,9 @@ Plataforma própria de chat e voz para você e seus amigos, inspirada no Discord
 - Escolha de **microfone e saída de áudio**, com supressão de ruído
 - Lista de membros agrupada por cargo, com online e offline (dá para esconder pelo botão no topo)
 - Interface no estilo Discord: ícones vetoriais, dicas ao passar o mouse, categorias recolhíveis, divisores de data, menu do servidor (clique em "Resenha") e controles da chamada na parte de baixo da tela
-- **App para Windows** que se atualiza sozinho, com push-to-talk em segundo plano, bandeja e menções na barra de tarefas (veja abaixo)
+- **App para Windows e Linux** que se atualiza sozinho, com push-to-talk em segundo plano, bandeja e menções na barra de tarefas (veja abaixo)
 
-## App para Windows
+## App para Windows e Linux
 
 O modificador de voz usa os **efeitos padrão escolhidos**: Esquilo, Gigante, Telefone, Megafone, Banheiro, Caverna, Alien, Robô, Fantasma, Bêbado, Autotune, Voz em acordes e Coral. Rádio foi preservado. As vozes de personagens por IA foram retiradas da interface, do carregamento e do pacote do aplicativo; os experimentos continuam recuperáveis no histórico do Git. Consulte a [integração e as medições](../docs/relatorios/EFEITOS-ESCOLHIDOS-INTEGRACAO-2026-10-12.md).
 
@@ -55,6 +55,14 @@ Mande para os amigos o link **`https://seu-dominio/baixar`**. Lá tem o botão d
 
   O script gera o instalador, testa, envia para o servidor e confere a versão publicada. O app dos amigos encontra a versão nova sozinho (na abertura e a cada 2 horas), baixa só o que mudou e mostra **Reiniciar para atualizar** na barra de título. Se a pessoa não clicar, a atualização entra quando ela fechar o app.
 - O que o app faz a mais que o navegador: push-to-talk com o app em segundo plano (inclusive em jogos), escolha de aplicativo ou tela com miniaturas e som do computador sem eco, selo de menções na barra de tarefas, bandeja com **Iniciar com o Windows** e **Fechar para a bandeja**, corretor em português e tela de reconexão automática.
+- **App de Linux (desde o app 1.5.0):** o mesmo app, em **AppImage** (um arquivo só, que se atualiza sozinho pelo `latest-linux.yml`) e em **.deb** (Ubuntu, Debian, Mint; quem usa o .deb recebe um aviso do app quando sai versão nova e baixa o pacote pela `/baixar`). A página `/baixar` aberta num Linux mostra o AppImage como botão principal e o .deb do lado, com o passo a passo.
+  - Transmissão de tela: no X11, o seletor do Resenhex lista telas e janelas como no Windows. No Wayland, quem escolhe a tela ou janela é a janela do próprio Linux (portal do PipeWire); depois o seletor do Resenhex abre com ela já escolhida, para a qualidade e o som.
+  - Som da transmissão: o som do computador inteiro, lido pelo PulseAudio (ou pelo PipeWire, que atende do mesmo jeito). As vozes da chamada vão junto na captura e o filtro do site (`public/own-audio.js`) as tira. Som de um app só não existe no Linux.
+  - Push-to-talk e atalhos com o app em segundo plano: funcionam no X11. No Wayland, só com a tecla apertada num app que roda pelo XWayland (a maioria dos jogos da Steam).
+  - Ficam só no Windows: overlay nos jogos, "Jogando agora", "Seus jogos", transmissão que segue a partida, atalhos com programa de administrador na frente e o ajuste da captura a 60 fps. No Linux o site esconde essas opções (a aba Jogos some).
+  - Bandeja com **Iniciar com o computador** (grava `~/.config/autostart/resenhex.desktop`) e **Fechar para a bandeja**. No GNOME, a bandeja precisa da extensão AppIndicator; sem ela, abrir o Resenhex de novo pelo menu traz a janela de volta.
+  - **Gerar os pacotes** (num Linux ou no WSL, com Node 22): copie a pasta `desktop/` sem `node_modules`, `dist*`, `native/captura/build` e `voice-engine`, e rode `npm ci` e `npm run dist:linux`. Saem `dist/Resenhex-<versão>.AppImage`, `dist/resenhex_<versão>_amd64.deb` e `dist/latest-linux.yml`. Não instale o `node_modules` do Linux na pasta do Windows.
+  - **Publicar:** copie esses três arquivos para `discord-clone\desktop\dist-linux\` e rode o `publicar-app.ps1` de sempre: ele envia o Windows e, achando os arquivos de Linux da mesma versão, envia o Linux junto (o `latest-linux.yml` por último).
 - **Versão da Microsoft Store (sem o aviso do Windows):** `npm run dist:store`, na pasta `desktop/`, gera `desktop/dist/Resenhex-<versão>.appx` para enviar no Partner Center. Textos, capturas e respostas para a loja estão em [`desktop/store/LOJA.md`](desktop/store/LOJA.md). Na versão da loja, quem atualiza a casca é a Microsoft Store; o site continua chegando pelo deploy normal. Depois que a loja aprovar, coloque `MS_STORE_ID=<ID da loja>` em `/etc/resenhex.env` e reinicie o serviço: o botão da página `/baixar` passa a baixar o instalador oficial da Microsoft, e o `.exe` fica como opção.
 - A política de privacidade fica em **`https://seu-dominio/privacidade`** (a loja pede esse link).
 
@@ -85,7 +93,7 @@ O app de Android (pasta `android/`, em Java, sem bibliotecas) é um WebView que 
   O script gera e assina o APK, confere a assinatura com o `assetlinks.json`, envia para o servidor e confere a versão publicada.
 - Os ícones do app (`public/icons/`) saem do `public/resenhax-logo.png` com `node tools/icones-app.js`.
 - O Android pede para permitir instalar apps desta fonte na primeira vez, porque o APK não vem da Play Store. Compartilhar a tela não funciona no celular; assistir às transmissões funciona.
-- Para rodar a casca no seu PC durante o desenvolvimento: `cd discord-clone/desktop`, `npm install` e `npm start` (use `RESENHEX_URL=http://localhost:3000/` para apontar para o servidor local). Os problemas de atualização ficam registrados em `%APPDATA%\Resenhex\resenhex.log`.
+- Para rodar a casca no seu PC durante o desenvolvimento: `cd discord-clone/desktop`, `npm install` e `npm start` (use `RESENHEX_URL=http://localhost:3000/` para apontar para o servidor local). Os problemas de atualização ficam registrados em `%APPDATA%\Resenhex\resenhex.log` (no Linux, `~/.config/Resenhex/resenhex.log`).
 
 ## Servidores e convites
 
@@ -383,7 +391,7 @@ Depois de criar sua conta, mande aos amigos o **link de convite do servidor**, d
 | `TURN_URL` | Servidor(es) TURN, separados por vírgula, ex.: `turn:meu-turn.com:3478` |
 | `TURN_SECRET` | Segredo das senhas temporárias do TURN (`use-auth-secret` + `static-auth-secret` no coturn). Cada conta recebe uma senha própria que vale de 24 a 30 h. O instalador do VPS cria |
 | `TURN_USERNAME` / `TURN_CREDENTIAL` | Senha fixa do TURN, para serviços prontos que não aceitam o segredo. Sem `TURN_SECRET`, é a que vai para todos |
-| `DOWNLOAD_DIR` | Pasta com o instalador do app para Windows e o `latest.yml` (padrão `downloads/`; o instalador do VPS já define) |
+| `DOWNLOAD_DIR` | Pasta com o instalador do app para Windows e o `latest.yml`, e o AppImage, o .deb e o `latest-linux.yml` do Linux (padrão `downloads/`; o instalador do VPS já define) |
 | `MS_STORE_ID` | ID do app na Microsoft Store (ex.: `9NBLGGH4R32N`). Com ele, a página `/baixar` entrega o instalador oficial da Microsoft |
 | `KLIPY_KEY` | Chave da API de GIFs do [KLIPY](https://partner.klipy.com/api-keys). Com ela aparece o botão de GIF no chat; a busca sai do navegador de quem usa (regra do KLIPY), então a chave chega aos clientes logados. A chave de teste faz 100 buscas por hora; peça a de produção no painel deles |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Envio dos e-mails de confirmação e de "Esqueci a senha" (Gmail: `smtp.gmail.com`, porta `465`, senha de app). Sem eles, a recuperação por e-mail fica desligada. Em produção ficam num drop-in do systemd (`/etc/systemd/system/resenhex.service.d/mail.conf`) |
@@ -426,7 +434,7 @@ discord-clone/
 │   ├── mudae-cristal.js / mudae-forja.js / mudae-poderes.js / mudae-conta.js  # cristal errante, Forja, poderes, kakera e contadores
 │   ├── mudae-catalogo.json  # personagens do Mudae (~33 MB, gerado por tools/mudae-catalogo.js)
 │   ├── mudae-catalogo-banco.js  # passa o catálogo para o mudae-catalogo.db (SQLite, ao lado do data.db) e lê as cartas de lá
-│   ├── downloads.js     # /download: instalador e atualizações do app de Windows e o APK do Android
+│   ├── downloads.js     # /download: instalador e atualizações do app de Windows, AppImage e .deb do Linux e o APK do Android
 │   ├── media-sfu.js     # integração com o LiveKit (SFU)
 │   └── …                # avatar, soundboard, link-preview, gifs, games, dm-calls, feedback
 ├── public/              # site servido como arquivos estáticos (os caminhos são as URLs: não renomeie)
@@ -442,7 +450,7 @@ discord-clone/
 │   ├── mudae-forja.js   # aba Forja: parede de medalhas, forja animada e acabamentos
 │   ├── mudae-poderes.js # superpoderes no palco: os 3 espaços, recarga, faixas e efeitos
 │   └── mudae-salao.js   # tela do Salão do Mudae: roleta, Mesa ao vivo, álbum, ranking e presença
-├── desktop/             # app para Windows (Electron, package.json próprio): janela, bandeja, push-to-talk global, atualização
+├── desktop/             # app para Windows e Linux (Electron, package.json próprio): janela, bandeja, push-to-talk global, atualização
 ├── android/             # app para Android (WebView em Java)
 ├── deploy/              # instalação na VPS, atualização da Oracle e publicação dos apps
 ├── tools/               # geradores e ferramentas de desenvolvimento (catálogo do Mudae, ícones, prévias, `npm run check`)
