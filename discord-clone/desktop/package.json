@@ -1,9 +1,11 @@
 {
   "name": "resenhex",
   "productName": "Resenhex",
-  "version": "1.4.9",
-  "description": "Resenhex para Windows",
+  "version": "1.5.0",
+  "description": "Resenhex para Windows e Linux",
   "author": "Resenhex",
+  "homepage": "https://resenhex.com.br",
+  "desktopName": "resenhex.desktop",
   "main": "main.js",
   "license": "AGPL-3.0-only",
   "private": true,
@@ -17,6 +19,8 @@
     "dist": "electron-builder --win --publish never",
     "predist:store": "node tools/patch-uiohook.js --build && node tools/captura-nativa.js --build",
     "dist:store": "electron-builder --win appx --x64 --publish never -c.toolsets.winCodeSign=1.1.0",
+    "predist:linux": "node tools/patch-uiohook.js --build && node tools/captura-nativa.js --build",
+    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never -c.npmRebuild=false -c.toolsets.appimage=1.0.3",
     "test": "node --test"
   },
   "dependencies": {
@@ -54,10 +58,10 @@
       "!**/node_modules/js-yaml/{bin,dist}{,/**}",
       "!**/node_modules/argparse{,/**}",
       "!**/node_modules/uiohook-napi/{src,libuiohook,binding.gyp}{,/**}",
-      "!**/node_modules/uiohook-napi/prebuilds/!(win32-x64){,/**}",
+      "!**/node_modules/uiohook-napi/prebuilds/!(${platform}-${arch}){,/**}",
       "!**/node_modules/uiohook-napi/build/{*.*,Release/obj,Release/*.{lib,iobj,ipdb,pdb,exp}}{,/**}",
       "!**/node_modules/koffi/{src,doc,vendor}{,/**}",
-      "!**/node_modules/koffi/build/koffi/!(win32_x64){,/**}",
+      "!**/node_modules/koffi/build/koffi/!(${platform}_${arch}){,/**}",
       "!**/node_modules/koffi/build/koffi/win32_x64/*.{lib,exp}"
     ],
     "asarUnpack": [
@@ -71,12 +75,6 @@
       "es",
       "es-419"
     ],
-    "extraResources": [
-      {
-        "from": "build/icon.ico",
-        "to": "icon.ico"
-      }
-    ],
     "win": {
       "target": [
         {
@@ -86,7 +84,69 @@
           ]
         }
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "extraResources": [
+        {
+          "from": "build/icon.ico",
+          "to": "icon.ico"
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "executableName": "resenhex",
+      "maintainer": "Resenhex <resenhex.app@gmail.com>",
+      "category": "Network",
+      "synopsis": "Chat e voz com os amigos",
+      "description": "O app do Resenhex: o mesmo chat e voz do site, com push-to-talk em segundo plano, bandeja e transmissão de tela com o som do computador.",
+      "desktop": {
+        "entry": {
+          "Name": "Resenhex",
+          "Comment": "Chat e voz com os amigos",
+          "Categories": "Network;Chat;InstantMessaging;"
+        }
+      },
+      "syncDesktopName": true
+    },
+    "appImage": {
+      "artifactName": "Resenhex-${version}.${ext}"
+    },
+    "deb": {
+      "artifactName": "resenhex_${version}_amd64.${ext}",
+      "packageName": "resenhex",
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "libgbm1",
+        "libasound2t64 | libasound2",
+        "libxt6t64 | libxt6",
+        "libxrandr2"
+      ],
+      "recommends": [
+        "pipewire-pulse | pulseaudio",
+        "xdg-desktop-portal"
+      ]
     },
     "nsis": {
       "oneClick": true,

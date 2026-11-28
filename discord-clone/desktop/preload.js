@@ -35,11 +35,14 @@ if (location.protocol === 'file:') {
   ipcRenderer.on('desktop:game', (_event, game) => gameListener?.(game ? { name: String(game.name || '').slice(0, 128), since: Number(game.since) || Date.now() } : null));
   ipcRenderer.on('desktop:share-follow', (_event, message) => followListener?.({ action: String(message?.action || ''), to: String(message?.to || ''), name: String(message?.name || '') }));
 
-  contextBridge.exposeInMainWorld('resenhexDesktop', {
+  // No Linux (app 1.5.0+) não há som de um app só, overlay, jogos nem transmissão que segue a partida:
+  // essas partes ficam de fora e o site esconde as opções, como faz com um app antigo.
+  const windows = process.platform === 'win32';
+  const desktop = {
     platform: process.platform,
     mediaCapabilities: () => ipcRenderer.invoke('desktop:media-capabilities'),
     appAudio: {
-      supported: true,
+      supported: windows,
       reset: () => { audioPlan = null; },
       takePlan: () => { const plan = audioPlan; audioPlan = null; return plan; },
       prepare: (token, pid) => ipcRenderer.invoke('desktop:app-audio:prepare', String(token), pid),
@@ -52,6 +55,15 @@ if (location.protocol === 'file:') {
       ipcRenderer.send('desktop:pick-source:ready', !!pickSource && !!updateSource);
     },
     prepareShare: () => ipcRenderer.send('desktop:pick-source:prepare'),
+    setPushToTalk: (config) => ipcRenderer.send('desktop:set-ptt', { enabled: !!config?.enabled, code: String(config?.code || '') }),
+    onPushToTalk: (listener) => { pttListener = typeof listener === 'function' ? listener : null; },
+    // list: [{ id, combo }] dos atalhos que valem com o app em segundo plano.
+    setKeybinds: (list) => ipcRenderer.send('desktop:set-keybinds', Array.isArray(list) ? list.map((item) => ({ id: String(item?.id || ''), combo: String(item?.combo || '') })) : []),
+    onKeybind: (listener) => { keybindListener = typeof listener === 'function' ? listener : null; },
+    setTheme: (colors) => ipcRenderer.send('desktop:set-theme', { background: String(colors?.background || ''), foreground: String(colors?.foreground || '') }),
+    focus: () => ipcRenderer.send('desktop:focus'),
+  };
+  if (windows) Object.assign(desktop, {
     // Transmissão que segue a partida (a escolha manda follow: true). O app avisa
     // { action: 'switch', to: 'game' | 'home', name } ou { action: 'stop' }.
     shareFollow: {
@@ -60,13 +72,6 @@ if (location.protocol === 'file:') {
       ended: () => ipcRenderer.invoke('desktop:share-follow:ended'),
       stop: () => ipcRenderer.send('desktop:share-follow:stop'),
     },
-    setPushToTalk: (config) => ipcRenderer.send('desktop:set-ptt', { enabled: !!config?.enabled, code: String(config?.code || '') }),
-    onPushToTalk: (listener) => { pttListener = typeof listener === 'function' ? listener : null; },
-    // list: [{ id, combo }] dos atalhos que valem com o app em segundo plano.
-    setKeybinds: (list) => ipcRenderer.send('desktop:set-keybinds', Array.isArray(list) ? list.map((item) => ({ id: String(item?.id || ''), combo: String(item?.combo || '') })) : []),
-    onKeybind: (listener) => { keybindListener = typeof listener === 'function' ? listener : null; },
-    setTheme: (colors) => ipcRenderer.send('desktop:set-theme', { background: String(colors?.background || ''), foreground: String(colors?.foreground || '') }),
-    focus: () => ipcRenderer.send('desktop:focus'),
     // "Jogando agora" (desde o app 1.4.6): listener({ name, since }) quando um jogo abre e listener(null) quando ele
     // fecha. Ao registrar, o app manda o jogo atual (a página pode ter recarregado no meio da partida).
     nowPlaying: {
@@ -89,4 +94,5 @@ if (location.protocol === 'file:') {
       remove: (exe) => ipcRenderer.invoke('desktop:games:remove', String(exe || '')),
     },
   });
+  contextBridge.exposeInMainWorld('resenhexDesktop', desktop);
 }

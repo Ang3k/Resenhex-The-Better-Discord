@@ -1,4 +1,4 @@
-// Resenhex para Windows: uma janela que abre o site do Resenhex.
+// Resenhex para Windows e Linux: uma janela que abre o site do Resenhex.
 // A interface vem do servidor, então cada deploy do site já chega em quem usa o app.
 // Este processo só cuida do que o navegador não faz: bandeja, selos na barra de tarefas,
 // escolha da tela para transmitir, push-to-talk com o app em segundo plano e atualização do próprio app.
@@ -24,13 +24,21 @@ const { createShareFollow } = require('./lib/share-follow');
 const { createNowPlaying } = require('./lib/now-playing');
 const { createMyGames } = require('./lib/my-games');
 const { tuneCapture, setCaptureRing, captureStats } = require('./lib/capture-tuning');
+const linux = require('./lib/linux');
+const { usesScreenPortal } = linux;
 if (!app.isPackaged && process.env.RESENHEX_USER_DATA_DIR) app.setPath('userData', path.resolve(process.env.RESENHEX_USER_DATA_DIR));
+
+const WINDOWS = process.platform === 'win32';
+const LINUX = process.platform === 'linux';
+// Linux: a captura de tela no Wayland passa pelo PipeWire (o portal do sistema escolhe a tela ou janela).
+// No X11 a opção não muda nada. Precisa vir antes do app ficar pronto.
+if (LINUX) app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
 
 const APP_URL = new URL(process.env.RESENHEX_URL || 'https://resenhex.duckdns.org/');
 const ORIGIN = APP_URL.origin;
 const TITLEBAR = 30;
 const ASSETS = path.join(__dirname, 'assets');
-const APP_ICON = process.platform === 'win32'
+const APP_ICON = WINDOWS
   ? path.join(app.isPackaged ? process.resourcesPath : path.join(__dirname, 'build'), 'icon.ico')
   : path.join(ASSETS, 'icon.png');
 const DEFAULT_THEME = { background: '#141417', foreground: '#b3b5bc' }; // tema escuro padrão do site (--bg-rail, --interactive)
@@ -40,7 +48,7 @@ const STORE = process.windowsStore === true;
 // Na versão da loja o Windows já dá ao app a identidade do pacote (barra de tarefas e notificações).
 // Em dev (electron.exe) usa outra identidade: um atalho do Electron com a mesma ID
 // faz o Windows mostrar o ícone do Electron na barra de tarefas do app instalado.
-if (!STORE) app.setAppUserModelId(app.isPackaged ? 'com.resenhex.desktop' : 'com.resenhex.desktop.dev');
+if (WINDOWS && !STORE) app.setAppUserModelId(app.isPackaged ? 'com.resenhex.desktop' : 'com.resenhex.desktop.dev');
 const log = createLog(path.join(app.getPath('userData'), 'resenhex.log'));
 log.info(`Iniciando a versão ${app.getVersion()}`, process.argv.slice(1).join(' '));
 if (!acquireLock()) {
@@ -49,9 +57,12 @@ if (!acquireLock()) {
 }
 
 // Logo depois de uma atualização, a versão antiga pode ainda estar terminando de fechar.
+// No Windows o instalador abre o app com --updated; no Linux o AppImage novo é aberto
+// sem argumentos, mas com APPIMAGE_SILENT_INSTALL=true.
 function acquireLock() {
   if (app.requestSingleInstanceLock()) return true;
-  if (!process.argv.includes('--updated')) return false;
+  const justUpdated = process.argv.includes('--updated') || process.env.APPIMAGE_SILENT_INSTALL === 'true';
+  if (!justUpdated) return false;
   const pause = new Int32Array(new SharedArrayBuffer(4));
   for (let attempt = 0; attempt < 40; attempt++) {
     Atomics.wait(pause, 0, 0, 250);
@@ -146,11 +157,13 @@ function createWindow(hidden) {
     win.hide();
     if (!store.get('trayHintShown') && Notification.isSupported()) {
       store.set('trayHintShown', true);
-      new Notification({ title: 'O Resenhex continua aberto', body: 'Ele fica na bandeja, perto do relógio. Para fechar de vez, clique com o botão direito no ícone e escolha Sair.', icon: path.join(ASSETS, 'icon.png') }).show();
+      new Notification({ title: 'O Resenhex continua aberto', body: LINUX
+        ? 'Ele fica na bandeja do sistema. Para abrir de novo, clique no ícone ou abra o Resenhex pelo menu de aplicativos. Para fechar de vez, use Sair no menu do ícone.'
+        : 'Ele fica na bandeja, perto do relógio. Para fechar de vez, clique com o botão direito no ícone e escolha Sair.', icon: path.join(ASSETS, 'icon.png') }).show();
     }
   });
   win.on('closed', () => { win = null; site = null; });
-  if (process.platform === 'win32') win.hookWindowMessage(WM_HOTKEY, (wParam) => elevatedHotkeys?.pressed(wParam.readUInt32LE(0)));
+  if (WINDOWS) win.hookWindowMessage(WM_HOTKEY, (wParam) => elevatedHotkeys?.pressed(wParam.readUInt32LE(0)));
 
   wireSite(site.webContents);
   loadSite();
@@ -286,7 +299,9 @@ function setUnread(next) {
   const grew = next.mentions > unread.mentions;
   unread = next;
   const badge = badgeName(unread);
-  win?.setOverlayIcon(badge ? image(badge) : null, badge ? (unread.mentions ? `${unread.mentions} menções` : 'Mensagens não lidas') : '');
+  if (WINDOWS) win?.setOverlayIcon(badge ? image(badge) : null, badge ? (unread.mentions ? `${unread.mentions} menções` : 'Mensagens não lidas') : '');
+  // No Linux, o número aparece no ícone do lançador onde o ambiente mostra (Ubuntu, KDE).
+  else if (LINUX) app.setBadgeCount(unread.mentions);
   if (grew && win && !win.isFocused()) win.flashFrame(true);
   updateTray();
 }
@@ -304,25 +319,38 @@ function updateTray() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Abrir o Resenhex', click: showWindow },
     { type: 'separator' },
-    ...(STORE ? [] : [update
-      ? { label: `Reiniciar para atualizar (versão ${update.version})`, click: installUpdate }
-      : { label: 'Procurar atualizações', click: () => checkForUpdates(true) }]),
+    ...(STORE ? [] : [updateItem()]),
     STORE
       // Apps da loja não gravam a inicialização por conta própria: a chave fica em Configurações > Apps > Inicialização.
       ? { label: 'Iniciar com o Windows…', click: () => shell.openExternal('ms-settings:startupapps') }
-      : { label: 'Iniciar com o Windows', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (item) => setStartup(item.checked) },
+      : { label: LINUX ? 'Iniciar com o computador' : 'Iniciar com o Windows', type: 'checkbox', checked: startupEnabled(), click: (item) => setStartup(item.checked) },
     { label: 'Fechar para a bandeja', type: 'checkbox', checked: store.get('closeToTray'), click: (item) => { store.set('closeToTray', item.checked); } },
-    // Teste do anel da captura (captura.cc): vale a partir da próxima transmissão.
-    { label: 'Captura sem esperar a placa (teste)', type: 'checkbox', checked: store.get('captureRing'), click: (item) => { store.set('captureRing', item.checked); setCaptureRing(item.checked); } },
+    // Teste do anel da captura (captura.cc, só no Windows): vale a partir da próxima transmissão.
+    ...(WINDOWS ? [{ label: 'Captura sem esperar a placa (teste)', type: 'checkbox', checked: store.get('captureRing'), click: (item) => { store.set('captureRing', item.checked); setCaptureRing(item.checked); } }] : []),
     { type: 'separator' },
     { label: `Versão ${app.getVersion()}`, enabled: false },
     { label: 'Sair do Resenhex', click: () => { quitting = true; app.quit(); } },
   ]));
 }
 
+// .deb sem atualização automática: o item leva à página de download quando há versão nova.
+function updateItem() {
+  if (update) return { label: `Reiniciar para atualizar (versão ${update.version})`, click: installUpdate };
+  if (debRelease) return { label: `Baixar a versão ${debRelease} (abre o site)`, click: () => shell.openExternal(new URL('/baixar', ORIGIN).href) };
+  return { label: 'Procurar atualizações', click: () => checkForUpdates(true) };
+}
+
+function startupEnabled() {
+  if (LINUX) return linux.startupEnabled();
+  return app.getLoginItemSettings().openAtLogin;
+}
+
 function setStartup(enabled) {
   if (!app.isPackaged) return;
-  app.setLoginItemSettings({ openAtLogin: enabled, args: ['--startup'] });
+  if (LINUX) {
+    try { linux.setStartup(enabled, { exec: process.env.APPIMAGE || process.execPath }); }
+    catch (error) { log.warn('Iniciar com o computador:', error.message); }
+  } else app.setLoginItemSettings({ openAtLogin: enabled, args: ['--startup'] });
   updateTray();
 }
 
@@ -352,6 +380,9 @@ const PREVIEW_DISPLAY_MAX_AGE = 60000;
 let sourcePreviewTask = null;
 let lastPreviewAttempt = 0;
 let pickSeq = 0;
+// Wayland: cada lista de telas abre a janela de escolha do próprio Linux (portal), que devolve só a
+// fonte escolhida. Então a lista é pedida uma vez só, já com a miniatura, e nada é preparado antes.
+const PORTAL = usesScreenPortal(process.platform, process.env);
 
 function cachedPreview(source, maxAge = PREVIEW_DISPLAY_MAX_AGE) {
   const cached = sourcePreviews.get(source.id);
@@ -383,7 +414,7 @@ function loadSourcePreviews(items = null) {
 }
 
 ipcMain.on('desktop:pick-source:prepare', (event) => {
-  if (!fromVoiceSite(event) || !progressivePickers.has(event.sender) || pendingPicks.size ||
+  if (PORTAL || !fromVoiceSite(event) || !progressivePickers.has(event.sender) || pendingPicks.size ||
     sourcePreviewTask || Date.now() - lastPreviewAttempt < PREVIEW_MAX_AGE) return;
   loadSourcePreviews().catch((error) => log.warn('Preparar prévias da transmissão:', error.message));
 });
@@ -498,7 +529,7 @@ async function pickDisplayMedia(request, callback) {
       thumbnail: source.thumbnail.isEmpty() ? null : source.thumbnail.toDataURL(),
       icon: source.appIcon && !source.appIcon.isEmpty() ? source.appIcon.resize({ width: 64 }).toDataURL() : null,
       app: appOfWindow.get(windowHandle(source.id)) || null,
-    })), { audio: request.audioRequested, loading, appsLoading,
+    })), { audio: request.audioRequested, loading, appsLoading, portal: PORTAL,
       maxAudioApps: MAX_AUDIO_APPS,
       apps: apps.map((item, index) => ({ pid: item.pid, name: item.name, icon: appIcons[index] || null })) });
   };
@@ -506,7 +537,7 @@ async function pickDisplayMedia(request, callback) {
   // Sites antigos continuam recebendo uma única lista completa.
   if (progressive) send('desktop:pick-source');
   const sourceList = Promise.resolve().then(() => desktopCapturer.getSources({ types: ['screen', 'window'],
-    thumbnailSize: progressive ? { width: 0, height: 0 } : { width: 384, height: 216 }, fetchWindowIcons: true }));
+    thumbnailSize: progressive && !PORTAL ? { width: 0, height: 0 } : { width: 384, height: 216 }, fetchWindowIcons: true }));
   const loadApps = async () => {
     // Iniciar o PowerShell pode bloquear o processo principal: primeiro entregue a lista de fontes.
     const items = await Promise.resolve().then(() => request.audioRequested ? listAudioApps() : []).catch(() => []);
@@ -523,12 +554,12 @@ async function pickDisplayMedia(request, callback) {
     // Enumerar sem miniaturas é rápido; uma prévia vazia ainda não impede escolher a janela.
     const available = items.filter((source) => source.id !== own && source.name &&
       (progressive || source.id.startsWith('screen:') || !source.thumbnail.isEmpty()));
-    sources = progressive ? sourcesWithPreviews(available) : available;
+    sources = progressive && !PORTAL ? sourcesWithPreviews(available) : available;
     pick.sources = sources;
     if (!sources.length) return finish(null);
     loading = false;
     if (progressive) send('desktop:pick-source:update');
-    if (progressive && sources.some((source) => !cachedPreview(source, PREVIEW_MAX_AGE))) loadSourcePreviews(sources).then((items) => {
+    if (progressive && !PORTAL && sources.some((source) => !cachedPreview(source, PREVIEW_MAX_AGE))) loadSourcePreviews(sources).then((items) => {
       if (!alive()) return;
       sources = items;
       pick.sources = sources;
@@ -575,6 +606,7 @@ let hook = null;
 let pttKey = null;
 let pttDown = false;
 let bindings = [];
+let hookWarned = false;
 const held = new Set(); // segurar a tecla repete o keydown: o atalho dispara uma vez por toque
 
 function onGlobalKeydown(event) {
@@ -593,6 +625,12 @@ function updateHook() {
   const needed = !!pttKey || bindings.length > 0;
   try {
     if (needed && !hook) {
+      // No Linux o gancho lê as teclas pelo X11 (no Wayland, pelo XWayland: só as dos apps que rodam nele).
+      if (LINUX && !process.env.DISPLAY) {
+        if (!hookWarned) log.warn('Atalhos globais indisponíveis: sem X11 (DISPLAY vazio).');
+        hookWarned = true;
+        return;
+      }
       hook = require('uiohook-napi').uIOhook;
       hook.on('keydown', onGlobalKeydown);
       hook.on('keyup', onGlobalKeyup);
@@ -668,8 +706,16 @@ ipcMain.on('titlebar:install-update', installUpdate);
 // ---------------- atualização do app ----------------
 let updater = null;
 
+let debRelease = null; // .deb: a versão nova publicada (o app só avisa; quem atualiza é o pacote)
+
 function setupUpdates() {
   if (!app.isPackaged || STORE) return; // a Microsoft Store cuida das atualizações da versão da loja
+  // No Linux, só o AppImage se troca sozinho. O .deb (sem a variável APPIMAGE) só confere e avisa.
+  if (LINUX && !process.env.APPIMAGE) {
+    setTimeout(() => checkForUpdates(false), 10000);
+    setInterval(() => checkForUpdates(false), 2 * 60 * 60 * 1000);
+    return;
+  }
   updater = require('electron-updater').autoUpdater;
   updater.logger = log;
   // As versões novas ficam no mesmo servidor do site, em /download.
@@ -687,7 +733,33 @@ function setupUpdates() {
   setInterval(() => checkForUpdates(false), 2 * 60 * 60 * 1000);
 }
 
+// .deb: lê o latest-linux.yml do servidor e, com versão nova, mostra o item na bandeja (e avisa uma vez).
+async function checkDebRelease(manual) {
+  try {
+    const res = await net.fetch(new URL('/download/latest-linux.yml', ORIGIN).href, { cache: 'no-store' });
+    const version = res.ok ? linux.releaseVersion(await res.text()) : null;
+    if (version && linux.newerVersion(version, app.getVersion())) {
+      const first = debRelease !== version;
+      debRelease = version;
+      updateTray();
+      if ((first || manual) && Notification.isSupported()) {
+        const notice = new Notification({ title: 'Versão nova do Resenhex', body: `A versão ${version} está no site. Clique para baixar o pacote .deb novo.`, icon: path.join(ASSETS, 'icon.png') });
+        notice.on('click', () => shell.openExternal(new URL('/baixar', ORIGIN).href));
+        notice.show();
+      }
+      return true;
+    }
+  } catch { /* sem internet: tenta de novo mais tarde */ }
+  return false;
+}
+
 async function checkForUpdates(manual) {
+  if (LINUX && !updater) {
+    if (!(await checkDebRelease(manual)) && manual && Notification.isSupported()) {
+      new Notification({ title: 'Resenhex', body: `Você já está na versão mais nova (${app.getVersion()}).`, icon: path.join(ASSETS, 'icon.png') }).show();
+    }
+    return;
+  }
   if (!updater) return;
   try {
     const result = await updater.checkForUpdates();
@@ -800,13 +872,17 @@ app.on('window-all-closed', () => { if (quitting) app.quit(); });
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   setupSession();
-  const games = createGameList({ cacheFile: path.join(app.getPath('userData'), 'jogos.json'), origin: ORIGIN, fetch: (url) => net.fetch(url, { cache: 'no-store' }), log,
-    custom: () => myGames?.list() || [] });
-  setupMyGames(games);
-  overlay = createOverlay({ BrowserWindow, screen, origin: ORIGIN, preload: path.join(__dirname, 'overlay-preload.js'), games, log });
-  setupShareFollow(games);
-  setupNowPlaying(games);
-  setupElevatedHotkeys();
+  // Jogos (overlay, "Jogando agora", "Seus jogos" e a transmissão que segue a partida) dependem da janela
+  // da frente no Windows (lib/foreground.js). No Linux ficam desligados e o site esconde a aba Jogos.
+  if (WINDOWS) {
+    const games = createGameList({ cacheFile: path.join(app.getPath('userData'), 'jogos.json'), origin: ORIGIN, fetch: (url) => net.fetch(url, { cache: 'no-store' }), log,
+      custom: () => myGames?.list() || [] });
+    setupMyGames(games);
+    overlay = createOverlay({ BrowserWindow, screen, origin: ORIGIN, preload: path.join(__dirname, 'overlay-preload.js'), games, log });
+    setupShareFollow(games);
+    setupNowPlaying(games);
+    setupElevatedHotkeys();
+  }
   createTray();
   createWindow(process.argv.includes('--startup'));
   setupUpdates();

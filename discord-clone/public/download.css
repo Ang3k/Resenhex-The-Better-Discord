@@ -65,6 +65,9 @@ body.dl-page::before {
 .dl-button:active { transform: translateY(0) scale(.98); }
 .dl-button:hover .dl-button-icon .ico { animation: dl-nudge .7s ease-in-out 2; }
 .dl-button.disabled { pointer-events: none; background: var(--bg-input); color: var(--text-muted); box-shadow: none; }
+/* Segunda opção (o .deb do Linux): mesmo tamanho, sem disputar com o botão principal. */
+.dl-button.secondary { background: var(--bg-panel); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--divider); }
+.dl-button.secondary:hover { background: color-mix(in srgb, var(--text) 8%, var(--bg-panel)); box-shadow: inset 0 0 0 1px var(--divider), 0 8px 24px rgba(0, 0, 0, .2); }
 .dl-button-icon { display: grid; }
 .dl-meta { margin: 0; color: var(--text-muted); font-size: 13px; }
 .dl-alt {
@@ -93,6 +96,12 @@ body.dl-page::before {
 .dl-step-num {
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px;
   background: color-mix(in srgb, var(--brand) 18%, transparent); color: color-mix(in srgb, var(--brand) 70%, #fff); font-size: 14px; font-weight: 800;
+}
+/* Comando do terminal nos passos do Linux: dá para selecionar e copiar inteiro. */
+.dl-cmd {
+  display: block; margin-top: auto; padding: 10px 12px; border-radius: 10px; overflow-wrap: anywhere;
+  background: var(--bg-input); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--divider);
+  font: 600 13px/1.4 ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; user-select: all;
 }
 .dl-step-warning .dl-step-num { background: color-mix(in srgb, var(--yellow, #f0b232) 18%, transparent); color: var(--yellow, #f0b232); }
 
@@ -176,8 +185,9 @@ body.dl-page:has(.dl-dialog[open]) { overflow: hidden; }
 .dl-dialog-btn.secondary { background: var(--bg-panel); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--divider); }
 .dl-dialog-btn.secondary:hover { background: color-mix(in srgb, var(--text) 8%, var(--bg-panel)); }
 
-/* Windows ou Android: o script do <head> marca o sistema antes de pintar. */
-:root:not([data-os=android]) .dl-page .only-android, :root[data-os=android] .dl-page .only-windows { display: none !important; }
+/* Windows, Linux ou Android: o script do <head> marca o sistema antes de pintar. */
+:root:not([data-os=android]) .dl-page .only-android, :root:is([data-os=android], [data-os=linux]) .dl-page .only-windows,
+:root:not([data-os=linux]) .dl-page .only-linux { display: none !important; }
 
 /* ---------- Recursos ---------- */
 .dl-features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }

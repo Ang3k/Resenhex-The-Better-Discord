@@ -1,5 +1,5 @@
 // Integração com o app de desktop do Resenhex (pasta desktop/ do projeto).
-// No navegador, só mostra o botão "Baixar o app" para quem usa Windows. Dentro do app,
+// No navegador, só mostra o botão "Baixar o app" para quem usa Windows ou Linux. Dentro do app,
 // sincroniza as cores da barra de título e mostra a janela de escolha da tela a transmitir.
 // Fica no site para que a escolha de tela seja atualizada junto com cada deploy.
 window.DesktopApp = (() => {
@@ -28,7 +28,9 @@ window.DesktopApp = (() => {
   if (!desktop) {
     const ua = navigator.userAgent;
     const windows = /Windows NT/i.test(ua) && !/Mobile|Xbox/i.test(ua);
-    if (windows) $('#btn-download-app')?.classList.remove('hidden');
+    // Linux de computador (o Android e o ChromeOS também dizem "Linux" e ficam de fora).
+    const linux = /Linux/i.test(ua) && !/Android|CrOS|Mobile/i.test(ua);
+    if (windows || linux) $('#btn-download-app')?.classList.remove('hidden');
     return api;
   }
 
@@ -273,10 +275,13 @@ window.DesktopApp = (() => {
         if (followSetting) followSetting.hidden = tab !== 'window';
         grid.setAttribute('aria-busy', String(loading));
         if (loading) {
-          grid.replaceChildren(el('div', { class: 'share-loading', role: 'status', textContent: 'Buscando aplicativos e telas…' }));
+          grid.replaceChildren(el('div', { class: 'share-loading', role: 'status', textContent: options.portal ? 'Escolha a tela ou a janela na janela do sistema…' : 'Buscando aplicativos e telas…' }));
           return;
         }
         const list = tab === 'window' ? windows : screens;
+        // Uma fonte só (no Linux com Wayland, a que a pessoa escolheu na janela do sistema): já vem escolhida.
+        const only = !selected && screens.length + windows.length === 1 ? list[0] : null;
+        if (only) selected = only;
         grid.replaceChildren(...list.map((source) => {
           const card = el('button', {
             type: 'button', class: 'share-source' + (selected === source ? ' selected' : ''), role: 'option', ariaSelected: String(selected === source),
@@ -295,6 +300,10 @@ window.DesktopApp = (() => {
             el('span', { textContent: sourceLabel(source, screens) })));
           return card;
         }));
+        if (only) {
+          if (apps.length && !audioTouched) setAudioSource(apps.some((item) => item.pid === only.app) ? only.app : 'system');
+          updateAudioApps();
+        }
       }
 
       const audioHints = {
@@ -424,7 +433,9 @@ window.DesktopApp = (() => {
       const overlay = el('div', { class: 'confirm-overlay share-overlay', onmousedown: (event) => event.target === overlay && finish(null) },
         el('div', { class: 'confirm-card share-picker', role: 'dialog', ariaModal: 'true', ariaLabel: 'Escolher o que transmitir', tabIndex: -1 },
           el('div', { class: 'share-head' },
-            el('div', {}, el('h2', { textContent: 'Compartilhar tela' }), el('p', { textContent: 'Escolha um aplicativo ou uma tela inteira para transmitir na chamada.' })),
+            el('div', {}, el('h2', { textContent: 'Compartilhar tela' }), el('p', { textContent: options.portal
+              ? 'O que você escolheu na janela do sistema aparece abaixo. Confira a qualidade e o som e clique em Transmitir.'
+              : 'Escolha um aplicativo ou uma tela inteira para transmitir na chamada.' })),
             el('button', { type: 'button', class: 'share-close', ariaLabel: 'Fechar', onclick: () => finish(null) }, Icon('x', 20))),
           el('div', { class: 'share-bar' }, tabs, followSetting),
           grid,

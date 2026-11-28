@@ -9,13 +9,20 @@
   const platform = navigator.userAgentData?.platform || navigator.userAgent;
   const isWindows = /win/i.test(platform) && !/android|iphone|ipad/i.test(navigator.userAgent);
   const isAndroid = document.documentElement.dataset.os === 'android';
-  if (!isWindows && !isAndroid) document.getElementById('dl-other-os').classList.remove('hidden');
+  const isLinux = document.documentElement.dataset.os === 'linux';
+  if (!isWindows && !isAndroid && !isLinux) document.getElementById('dl-other-os').classList.remove('hidden');
   const disable = (link) => {
     link.classList.add('disabled');
     link.removeAttribute('href');
     link.lastElementChild.textContent = 'Você já está usando o app';
   };
-  if (window.resenhexDesktop) disable(button);
+  const linuxButton = document.getElementById('dl-linux');
+  const debButton = document.getElementById('dl-deb');
+  if (window.resenhexDesktop) {
+    disable(button);
+    disable(linuxButton);
+    debButton.classList.add('hidden');
+  }
   const inAndroidApp = !!window.ResenhexAndroid || matchMedia('(display-mode: standalone)').matches;
 
   const megabytes = (bytes) => (bytes / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' MB';
@@ -36,6 +43,20 @@
       link.href = android.url;
       link.classList.remove('hidden');
     }
+  };
+  // Linux: o AppImage é o botão principal e o .deb, o segundo (só quando a mesma versão foi enviada).
+  const showLinux = (linux) => {
+    if (window.resenhexDesktop) return;
+    if (!linux) {
+      for (const link of [linuxButton, debButton]) { link.classList.add('disabled'); link.removeAttribute('href'); }
+      if (isLinux) document.getElementById('dl-linux-soon').classList.remove('hidden');
+      return;
+    }
+    linuxButton.href = linux.url;
+    if (linux.deb) debButton.href = linux.deb.url;
+    else debButton.classList.add('hidden');
+    const sizes = linux.deb ? `AppImage ${megabytes(linux.size)}, .deb ${megabytes(linux.deb.size)}` : megabytes(linux.size);
+    document.getElementById('dl-linux-meta').textContent = `Versão ${linux.version} · ${sizes} · Linux de 64 bits (x86_64)`;
   };
   // Os passos de instalação seguem o que a pessoa escolheu: instalador da Microsoft Store ou .exe direto.
   const showSteps = (mode) => {
@@ -70,6 +91,7 @@
     .then((res) => res.ok ? res.json() : null)
     .then((info) => {
       showAndroid(info?.android);
+      showLinux(info?.linux);
       if (window.resenhexDesktop) return;
       const windowsMeta = 'Windows 10 e 11 (64 bits)';
       if (info?.store) useStore(info.store);

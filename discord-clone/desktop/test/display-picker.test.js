@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { AppAudioPlans, selectedAudioApps, MAX_AUDIO_APPS } = require('../lib/app-audio');
+const { usesScreenPortal } = require('../lib/linux');
 
 const main = fs.readFileSync(path.join(__dirname, '../main.js'), 'utf8');
 const pickerCode = main.slice(main.indexOf('const pendingPicks ='), main.indexOf('// ---------------- push-to-talk'));
@@ -20,7 +21,7 @@ const sources = [{ id: 'screen:1:0', name: 'Screen', thumbnail: thumb }, { id: '
 const metadata = sources.map(source => ({ ...source, thumbnail: emptyThumb }));
 const apps = [{ pid: 20, name: 'Jogo', windows: ['7'], path: null }];
 
-function harness(progressive = true, autoStart = true) {
+function harness(progressive = true, autoStart = true, system = { platform: 'win32', getSystemVersion: () => '10.0.26100' }) {
   const messages = [], callbacks = [], handlers = new Map();
   const video = deferred(), previews = deferred(), audio = deferred(), icons = deferred();
   const requests = [];
@@ -28,14 +29,14 @@ function harness(progressive = true, autoStart = true) {
   const contents = { send: (...args) => messages.push(args), isDestroyed: () => false };
   const context = { site: { webContents: contents }, win: { getMediaSourceId: () => 'window:99:0' }, tuneCapture: () => { tuned++; return { ok: true }; }, store: { get: () => true },
     ipcMain: { on: (name, handler) => handlers.set(name, handler), handle: (name, handler) => handlers.set(name, handler) }, fromSite: () => true, isAppUrl: () => true, fromVoiceSite: () => true,
-    AppAudioPlans, selectedAudioApps, MAX_AUDIO_APPS, Date: { now: () => Date.now() + elapsed },
+    AppAudioPlans, selectedAudioApps, MAX_AUDIO_APPS, usesScreenPortal, Date: { now: () => Date.now() + elapsed },
     desktopCapturer: { getSources: (options) => {
       requests.push(options);
       return options.thumbnailSize.width === 0 || !progressive ? video.promise : previews.promise;
     } }, setTimeout, clearTimeout,
     systemAudioDevice: () => 'loopbackWithoutChrome', appAudioDevice: (pid) => `applicationLoopback:${pid}`,
     windowHandle: (id) => /^window:(\d+):/.exec(id)?.[1] || null,
-    process: { platform: 'win32', getSystemVersion: () => '10.0.26100' }, log: { warn() {} } };
+    process: system, log: { warn() {} } };
   vm.createContext(context);
   vm.runInContext(pickerCode, context);
   context.listAudioApps = () => { audioCalls++; return audio.promise; };
@@ -241,4 +242,28 @@ test('a troca da partida entra no lugar do seletor; a escolha com "Seguir a part
   assert.deepEqual(calls.at(-1), ['stop']);
   assert.equal(await h.handlers.get('desktop:share-follow:accept')({ sender: h.contents }), true);
   assert.equal(await h.handlers.get('desktop:share-follow:ended')({ sender: h.contents }), true);
+});
+
+test('Linux com Wayland: a janela do sistema escolhe, então a lista vem uma vez só, com miniatura, e nada é preparado antes', async () => {
+  const wayland = { platform: 'linux', getSystemVersion: () => '6.8.0', env: { XDG_SESSION_TYPE: 'wayland', WAYLAND_DISPLAY: 'wayland-0' } };
+  const early = harness(true, false, wayland);
+  early.prepare();
+  await tick();
+  assert.equal(early.requests.length, 0, 'preparar abriria a janela do sistema sem a pessoa pedir');
+
+  const h = harness(true, true, wayland);
+  assert.equal(h.messages[0][3].portal, true);
+  await tick();
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].thumbnailSize.width, 384);
+  h.previews.resolve([sources[0]]);
+  h.audio.resolve([]);
+  h.icons.resolve(null);
+  await tick();
+  const update = h.messages.at(-1);
+  assert.equal(update[2].length, 1);
+  assert.equal(update[2][0].thumbnail, thumb.toDataURL());
+  h.choose({ id: 'screen:1:0', audio: true });
+  assert.equal(h.callbacks[0].video.id, 'screen:1:0');
+  assert.equal(h.requests.length, 1, 'escolher não abre a janela do sistema de novo');
 });
