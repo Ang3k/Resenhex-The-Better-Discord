@@ -81,6 +81,7 @@
     lastTextChannel: null, // para onde o chat volta ao fechar o chat da sala
     outputVolume: Math.min(100, Math.max(0, Number(localStorage.getItem('outputVolume') ?? 100))),
     shareAudio: localStorage.getItem('shareAudio') !== 'false',
+    shareAudioDevice: window.ShareAudio?.load() || null, // no navegador: o som da transmissão vem deste dispositivo ({ id, label })
     cameraPreview: localStorage.getItem('cameraPreview') !== 'false', // prévia local antes de ligar a câmera
     // Espelho só na própria tela (como um espelho de verdade); quem está na chamada sempre vê sem espelho.
     // Desligar ajuda quem mostra jogo, papel ou texto pela câmera.
@@ -7053,6 +7054,10 @@
       showMenuAt(rect.left, rect.top - menu.offsetHeight - 8);
       return;
     }
+    const rect = anchor.getBoundingClientRect();
+    const placeMenu = () => showMenuAt(rect.left, rect.top - menu.offsetHeight - 8);
+    // No navegador, a escolha do som fica aqui (no app, fica na janela de escolha da tela).
+    const sound = !PHONE_SHARE && !window.DesktopApp?.available && window.ShareAudio ? shareSoundField(live, placeMenu) : null;
     menu.replaceChildren(
       el('div', { class: 'menu-section', textContent: live ? 'QUALIDADE DA TRANSMISSÃO' : 'COMPARTILHAR TELA' }),
       ...sharePresetEntries().map(([key, p]) => el('button', {
@@ -7063,19 +7068,101 @@
           if (!live) startVideo('screen');
         },
       }, el('div', { textContent: p.label }), el('div', { class: 'muted-text', textContent: p.desc }))),
+      ...(sound ? [el('div', { class: 'menu-sep' }), sound] : []),
       ...(live
         ? [el('div', { class: 'menu-sep' }),
           // No celular a fonte é escolhida na pergunta do Android: para trocar, para e transmite de novo.
           ...(PHONE_SHARE ? [] : [menuItem('Trocar tela/aplicativo', 'refresh', () => switchScreen())]),
           el('button', { class: 'menu-item danger', textContent: '⏹ Parar transmissão', onclick: () => { closeMenu(); stopVideo('screen'); } })]
-        : [el('div', { class: 'menu-tip', textContent: PHONE_SHARE
+        : [...(sound ? [el('div', { class: 'menu-sep' })] : []), el('div', { class: 'menu-tip', textContent: PHONE_SHARE
           ? 'O Android pergunta o que transmitir. Quem assiste vê o que aparece na sua tela' + (window.AndroidScreen.audioAvailable ? ' e ouve o som dos jogos e vídeos (nunca a call).' : '. Neste Android a tela vai sem som.')
           : 'Dica: para jogos, escolha "Tela inteira" e use o jogo em modo janela sem bordas. Se você compartilhar só uma janela e minimizá-la, a transmissão pausa.' })]));
-    const rect = anchor.getBoundingClientRect();
+    if (sound) menu.style.width = '300px';
     // No celular o menu abre como folha embaixo (igual ao aviso acima).
     menu.classList.toggle('sheet-menu', PHONE_SHARE && !hasMouse() && matchMedia('(max-width:640px)').matches);
     menu.classList.remove('hidden');
-    showMenuAt(rect.left, rect.top - menu.offsetHeight - 8);
+    placeMenu();
+  }
+
+  // Som da transmissão no navegador (share-audio.js): o do seletor do navegador, o de um
+  // dispositivo de som do PC (a saída do computador vista como entrada) ou nenhum. Vale para a
+  // próxima captura; com a transmissão no ar, ao trocar de tela.
+  function shareSoundField(live, reposition) {
+    const kind = ShareAudio.support();
+    const linux = ShareAudio.linux();
+    let inputs = [];
+    const select = el('select', { id: 'share-sound-select', class: 'device-select', ariaLabel: 'Som da transmissão' });
+    const hint = el('small', { class: 'share-sound-hint', role: 'status' });
+    const help = el('div', { class: 'share-sound-help hidden' });
+    const current = () => !state.shareAudio ? 'none' : state.shareAudioDevice ? 'device:' + state.shareAudioDevice.id : 'browser';
+    const option = (value, textContent) => el('option', { value, textContent });
+    function fill() {
+      const pc = inputs.filter((input) => input.loopback), others = inputs.filter((input) => !input.loopback);
+      const saved = state.shareAudioDevice;
+      select.replaceChildren(...[
+        option('browser', kind === 'none' ? `Pelo ${ShareAudio.browserName()} (vai sem som)` : 'Pelo navegador'),
+        pc.length ? el('optgroup', { label: 'Som do PC' }, ...pc.map((input) => option('device:' + input.id, input.label))) : null,
+        others.length ? el('optgroup', { label: 'Outras entradas de som' }, ...others.map((input) => option('device:' + input.id, input.mic ? `${input.label} (seu microfone)` : input.label))) : null,
+        state.shareAudio && saved && !inputs.some((input) => input.id === saved.id) ? option('device:' + saved.id, `${saved.label || 'Dispositivo salvo'} (desconectado)`) : null,
+        option('none', 'Sem som'),
+      ].filter(Boolean));
+      select.value = current();
+      select.title = select.selectedOptions[0]?.textContent || '';
+      describe();
+    }
+    function describe() {
+      const value = current();
+      const input = inputs.find((item) => 'device:' + item.id === value);
+      const later = live ? ' Vale na próxima tela: use Trocar tela/aplicativo.' : '';
+      hint.textContent = (value === 'none' ? 'A transmissão vai sem som.'
+        : value === 'browser' ? ShareAudio.browserHint(kind)
+        : input?.mic ? 'É o seu microfone: a sua voz vai duas vezes. Prefira o som do PC.'
+        : input?.loopback ? 'Vai o som do PC. As vozes da chamada saem pelo filtro do Resenhex.'
+        : input ? 'Vai o som desta entrada junto com a tela.'
+        : 'Esse som não está ligado agora. A tela vai sem som até ele voltar.') + later;
+      if (inputs.length && inputs.every((item) => !item.named)) hint.textContent += ' Permita o microfone para ver os nomes.';
+      // Sem som do PC na lista e um navegador que não manda o dele: como conseguir um.
+      const needsHelp = value === 'browser' && kind !== 'full' && !inputs.some((item) => item.loopback);
+      help.classList.toggle('hidden', !needsHelp);
+      if (!needsHelp) { help.replaceChildren(); return; }
+      if (linux) {
+        help.replaceChildren(
+          el('p', { textContent: 'Para mandar o som do PC, rode este comando no terminal e escolha "Som_do_PC" na lista (vale até reiniciar o PC):' }),
+          el('code', { textContent: ShareAudio.LINUX_COMMAND }),
+          el('button', { type: 'button', class: 'share-sound-copy', onclick: async (event) => {
+            event.stopPropagation();
+            try { await navigator.clipboard.writeText(ShareAudio.LINUX_COMMAND); toast('Comando copiado. Cole no terminal e abra este menu de novo.', 'info'); }
+            catch { toast('Não deu para copiar. Selecione o comando e copie.', 'error'); }
+          } }, Icon('copy', 14), el('span', { textContent: 'Copiar comando' })),
+          el('p', { textContent: 'Ou use o app do Resenhex para Linux, que manda o som do PC sem comando: ' },
+            el('a', { href: '/baixar', target: '_blank', rel: 'noopener', textContent: 'baixar o app' })));
+      } else if (/Mac OS X|Macintosh/.test(navigator.userAgent)) {
+        help.replaceChildren(el('p', { textContent: 'No Mac, transmita pelo Chrome, que manda o som do PC, ou instale um cabo virtual de som e escolha ele aqui.' }));
+      } else {
+        help.replaceChildren(el('p', { textContent: 'Transmita pelo Chrome ou pelo Edge, que mandam o som do PC, ou ligue a "Mixagem estéreo" do Windows (Configurações › Som › Mais configurações de som › Gravação) e escolha ela aqui.' }));
+      }
+    }
+    select.onchange = () => {
+      const value = select.value;
+      const input = inputs.find((item) => 'device:' + item.id === value);
+      state.shareAudio = value !== 'none';
+      if (value === 'none' || value === 'browser') state.shareAudioDevice = null;
+      else if (input) state.shareAudioDevice = { id: input.id, label: input.named ? input.label : '' };
+      localStorage.setItem('shareAudio', String(state.shareAudio));
+      ShareAudio.save(state.shareAudioDevice);
+      select.title = select.selectedOptions[0]?.textContent || '';
+      describe();
+      reposition?.();
+    };
+    navigator.mediaDevices?.enumerateDevices?.().then((devices) => {
+      inputs = ShareAudio.inputs(devices, state.micDeviceId);
+      fill();
+      reposition?.();
+    }, () => {});
+    fill();
+    return el('div', { class: 'device-field share-sound' },
+      el('label', { class: 'device-field-label', htmlFor: 'share-sound-select' }, Icon('volume', 14), el('span', { textContent: 'Som da transmissão' })),
+      select, hint, help);
   }
 
   // ---------------- botões ----------------

@@ -365,11 +365,25 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     }
     if (!navigator.mediaDevices?.getDisplayMedia) throw new Error('Seu navegador não oferece captura de tela.');
     const fps = MediaPolicy.captureFps(preset.fps);
-    const capture = () => navigator.mediaDevices.getDisplayMedia({
+    // No navegador, o som pode vir de um dispositivo escolhido no menu (share-audio.js): então o
+    // seletor do navegador não oferece o dele, para o som não ir dobrado.
+    const inBrowser = !window.DesktopApp?.available;
+    const device = inBrowser && state.shareAudio ? state.shareAudioDevice || null : null;
+    const browserAudio = state.shareAudio && !device;
+    const options = {
       video: { width: { ideal: preset.width }, height: { ideal: preset.height }, frameRate: { ideal: fps, max: fps } },
       // restrictOwnAudio: o som do computador vai sem as vozes da própria chamada (evita eco para quem assiste).
-      audio: state.shareAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, restrictOwnAudio: true } : false,
-      selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: state.shareAudio ? 'include' : 'exclude',
+      audio: browserAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, restrictOwnAudio: true } : false,
+      selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: browserAudio ? 'include' : 'exclude',
+    };
+    // Numa janela, o Chrome e o Edge (141+) oferecem só o som daquele app no Windows 11 e no Mac, como
+    // no app do Resenhex; nos outros, o som do PC. Navegador que não conhece o valor recusa o pedido
+    // inteiro (TypeError, antes de abrir o seletor): então vai de novo sem ele.
+    if (browserAudio && inBrowser) options.windowAudio = 'window';
+    const capture = () => navigator.mediaDevices.getDisplayMedia(options).catch((error) => {
+      if (error?.name !== 'TypeError' || !options.windowAudio) throw error;
+      delete options.windowAudio;
+      return navigator.mediaDevices.getDisplayMedia(options);
     });
     const stream = await (window.DesktopApp?.captureScreen ? window.DesktopApp.captureScreen(capture) : capture());
     // A qualidade pode ter sido trocada na janela de escolha do app, depois de pedir a captura.
@@ -380,9 +394,27 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
         try { await stream.getVideoTracks()[0]?.applyConstraints({ width: { ideal: chosen.width }, height: { ideal: chosen.height }, frameRate: { ideal: chosenFps, max: chosenFps } }); }
         catch { /* o perfil completo é aplicado de novo quando a transmissão começa */ }
       }
+      if (device) await addDeviceAudio(stream, device);
+      else if (browserAudio && inBrowser && !stream.getAudioTracks().length && window.ShareAudio) {
+        stream.noAudioNotice = window.ShareAudio.missingNotice(window.ShareAudio.support(), stream.getVideoTracks()[0]?.getSettings?.().displaySurface);
+      }
       stream.audioMode = await audioMode(stream);
       return stream;
     } catch (error) { releaseCapture(stream); throw error; }
+  }
+  // O som escolhido no menu vai junto com a tela. Sem ele (desconectado, sem permissão), a tela
+  // segue sem som e a pessoa fica sabendo por quê.
+  async function addDeviceAudio(stream, device) {
+    try {
+      const track = await window.ShareAudio.open(navigator.mediaDevices, device);
+      track.shareAudioDevice = device.label || 'dispositivo escolhido';
+      stream.addTrack(track);
+    } catch (error) {
+      const name = device.label ? `"${device.label}"` : 'o som escolhido';
+      stream.noAudioNotice = error?.name === 'NotFoundError'
+        ? `A tela foi sem som: ${name} não está mais neste PC. Escolha outro em Compartilhar tela › Som da transmissão.`
+        : `A tela foi sem som: não deu para abrir ${name}. Escolha outro em Compartilhar tela › Som da transmissão.`;
+    }
   }
   // O som do computador leva junto o que o próprio Resenhex toca (as vozes da chamada), a menos que
   // o navegador (restrictOwnAudio, no Windows 11) ou o app de Windows o deixem de fora ('native');
@@ -406,7 +438,11 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     if (mode === 'mixed') mediaNotice('As vozes da chamada vão junto com o som do computador. Para transmitir sem eco, use o app do Resenhex ou compartilhe uma aba.');
     if (mode !== 'filter' || filterNoticeShown) return;
     filterNoticeShown = true;
-    mediaNotice(window.resenhexDesktop
+    // No Linux nada deixa as vozes de fora sozinho, nem o app: só o filtro.
+    const linux = window.resenhexDesktop ? window.resenhexDesktop.platform === 'linux' : !!window.ShareAudio?.linux();
+    mediaNotice(linux
+      ? 'O som do computador vem com as vozes da chamada. O Resenhex as tira, mas pode sobrar um pouco.'
+      : window.resenhexDesktop
       ? 'Neste Windows o som do computador vem com as vozes da chamada. O Resenhex as tira, mas pode sobrar um pouco. No Windows 10 22H2 ou 11 elas ficam de fora.'
       : 'Este navegador manda o som do computador com as vozes da chamada. O Resenhex as tira, mas pode sobrar um pouco. No app do Resenhex elas ficam de fora.');
   }
@@ -518,7 +554,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
       sendVoiceState();
       renderStage();
       mediaNotice(follow ? (follow.to === 'game' ? `A transmissão foi para a partida: ${follow.name}.` : `A partida acabou. A transmissão voltou para ${follow.name}.`)
-        : state.shareAudio && !current.getAudioTracks().length ? 'Tela trocada. A nova fonte não forneceu áudio.' : 'Tela trocada. Sua chamada continua conectada.');
+        : state.shareAudio && !current.getAudioTracks().length ? `Tela trocada. ${next.noAudioNotice || 'A nova fonte não forneceu áudio.'}` : 'Tela trocada. Sua chamada continua conectada.');
       setAudioMode(next.audioMode);
     } catch (error) {
       if (error.name === 'ShareCancelledError') return;

@@ -1166,3 +1166,82 @@ test('the Windows app following the match: a closed game window waits for the sw
   assert.equal(h.state.local.screen, null);
   assert.equal(h.state.captureBusy, false);
 });
+
+test('browser sound: window audio is asked for, retried without it when unknown, and a chosen device replaces the picker sound', async () => {
+  const h = mediaHarness();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/share-audio.js'), 'utf8'), h.context);
+  h.media.stopVideo('screen');
+  const asked = [];
+  const devices = h.context.navigator.mediaDevices;
+  const monitor = (stream) => { stream.getVideoTracks()[0].settings.displaySurface = 'monitor'; return stream; };
+
+  // Chrome/Edge: o seletor oferece o som; numa janela, só o daquele app.
+  devices.getDisplayMedia = async (options) => { asked.push(structuredClone(options)); return monitor(h.stream([h.track('video'), h.track('audio')])); };
+  await h.media.startVideo('screen');
+  assert.equal(asked[0].windowAudio, 'window');
+  assert.equal(asked[0].systemAudio, 'include');
+  assert.equal(asked[0].audio.restrictOwnAudio, true);
+  h.media.stopVideo('screen');
+
+  // Navegador que não conhece o valor "window": recusa antes do seletor, e vai de novo sem ele.
+  asked.length = 0;
+  devices.getDisplayMedia = async (options) => {
+    asked.push(structuredClone(options));
+    if (options.windowAudio) throw new TypeError("The provided value 'window' is not a valid enum value");
+    return monitor(h.stream([h.track('video'), h.track('audio')]));
+  };
+  await h.media.startVideo('screen');
+  assert.equal(asked.length, 2);
+  assert.equal('windowAudio' in asked[1], false);
+  assert.equal(h.state.local.screen.getAudioTracks().length, 1);
+  h.media.stopVideo('screen');
+
+  // Som escolhido no menu (a saída do PC): o seletor não oferece o dele, e o do dispositivo vai junto.
+  asked.length = 0;
+  const pcSound = h.track('audio');
+  const opened = [];
+  h.state.shareAudioDevice = { id: 'mix', label: 'Mixagem estéreo' };
+  devices.enumerateDevices = async () => [{ kind: 'audioinput', deviceId: 'mix', label: 'Mixagem estéreo' }];
+  devices.getUserMedia = async (constraints) => { opened.push(constraints); return h.stream([pcSound]); };
+  devices.getDisplayMedia = async (options) => { asked.push(structuredClone(options)); return monitor(h.stream([h.track('video')])); };
+  h.ownAudio.cleaned.length = 0;
+  await h.media.startVideo('screen');
+  assert.equal(asked[0].audio, false);
+  assert.equal(asked[0].systemAudio, 'exclude');
+  assert.equal('windowAudio' in asked[0], false);
+  assert.deepEqual(JSON.parse(JSON.stringify(opened[0].audio.deviceId)), { exact: 'mix' });
+  assert.deepEqual(h.state.local.screen.getAudioTracks(), [pcSound]);
+  assert.equal(h.ownAudio.cleaned.length, 1, 'the call voices are filtered out of the computer sound');
+  assert.equal(h.state.shareAudioMode, 'filter');
+  h.media.stopVideo('screen');
+  assert.equal(pcSound.readyState, 'ended', 'stopping the share closes the device');
+
+  // O dispositivo sumiu: a tela vai sem som e a pessoa sabe por quê.
+  devices.enumerateDevices = async () => [{ kind: 'audioinput', deviceId: 'mic', label: 'Microfone' }];
+  h.notices.length = 0;
+  await h.media.startVideo('screen');
+  assert.equal(h.state.local.screen.getAudioTracks().length, 0);
+  assert.ok(h.notices.some((text) => text.includes('"Mixagem estéreo" não está mais neste PC')), h.notices.join(' | '));
+  h.media.stopVideo('screen');
+
+  // Linux com o Chrome, sem som do seletor: o aviso diz como mandar o som do PC.
+  h.state.shareAudioDevice = null;
+  h.context.navigator.userAgent = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36';
+  devices.getDisplayMedia = async () => monitor(h.stream([h.track('video')]));
+  h.notices.length = 0;
+  await h.media.startVideo('screen');
+  assert.ok(h.notices.some((text) => text.startsWith('No Linux, o Chrome só manda o som de uma aba')), h.notices.join(' | '));
+  h.media.stopVideo('screen');
+
+  // No app de Windows a escolha é do próprio app: nada de windowAudio nem do dispositivo do navegador.
+  asked.length = 0;
+  h.state.shareAudioDevice = { id: 'mix', label: 'Mixagem estéreo' };
+  h.context.window.DesktopApp = { available: true, captureScreen: (capture) => capture() };
+  devices.getDisplayMedia = async (options) => { asked.push(structuredClone(options)); return monitor(h.stream([h.track('video'), h.track('audio')])); };
+  opened.length = 0;
+  await h.media.startVideo('screen');
+  assert.equal('windowAudio' in asked[0], false);
+  assert.ok(asked[0].audio, 'the app still asks for its own sound');
+  assert.equal(opened.length, 0);
+  h.media.stopVideo('screen');
+});
