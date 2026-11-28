@@ -42,7 +42,7 @@ Caminhos relativos a `discord-clone/`.
 | Chamadas privadas | `server/dm-calls.js` | `public/dm-call.js` | `test/dm-call.test.js`, `test/dm-calls.test.js` |
 | Voz, câmera e tela (P2P) | `server.js` (sinalização) | `public/app.js`, `public/media-policy.js`, `public/media-session.js` | `test/media.test.js`; qualidade medida com `tools/stream-lab/` |
 | Servidor de mídia LiveKit (SFU) | `server/media-sfu.js`, `deploy/instalar-sfu.sh` | `public/media-sfu.js` | `test/media-sfu.test.js`, `test/media-sfu-server.test.js`, `test/media-sfu-client.test.js` |
-| Som do computador na transmissão | — | `public/own-audio*.js` | `test/own-audio.test.js` |
+| Som do computador na transmissão (no navegador, a escolha da fonte de som fica em `share-audio.js`) | — | `public/own-audio*.js`, `public/share-audio.js` | `test/own-audio.test.js`, `test/share-audio.test.js` |
 | Efeitos de voz | — | `public/voice-fx.js`, `public/voice-fx-*.mjs`, `public/voice-fx-assets/`, `public/vendor/autotalent/` | `test/voice-chosen.test.js` |
 | DJ (YouTube) | `server/dj.js`, `server/youtube.js` | `public/music.js` | `test/dj.test.js`, `test/dj-server.test.js` |
 | Mudae | `server/mudae.js`, `server/mudae-catalogo.json`, `server/mudae-catalogo-banco.js` | `public/mudae.js`, `public/mudae-salao.js` | `test/mudae*.test.js` |
