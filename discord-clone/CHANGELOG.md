@@ -3,6 +3,27 @@
 Histórico de versões. A mesma lista aparece dentro do app em **Novidades** (menu do servidor ou rodapé das Configurações).
 O Resenhex chegou à versão 1.0 em 4 de outubro de 2026.
 
+## v2.9.0 — App do Resenhex para Linux e escolha do som da transmissão no navegador
+
+28 de novembro de 2026.
+
+Esta versão traz o app do Resenhex para Linux e resolve o som da transmissão de tela no navegador. No Linux, o app transmite a tela com o som do computador, deixa o push-to-talk funcionando com o jogo aberto e fica na bandeja. No navegador, quem transmite agora escolhe de onde vem o som, inclusive no Linux e no Firefox, onde antes a tela ia sem som.
+
+### Novidades
+
+- App do Resenhex para Linux, de 64 bits: AppImage, que se atualiza sozinho, e .deb, que avisa quando sai versão nova. Está na página Baixar. O app transmite a tela com o som do computador (as vozes da chamada saem pelo filtro do Resenhex), deixa o push-to-talk e os atalhos funcionando com o jogo aberto (nos apps que rodam no X11), fica na bandeja avisando das menções e pode iniciar junto com o computador. Overlay, "Jogando agora" e som de um app só continuam só no app de Windows.
+- Som da transmissão no navegador: no menu de Compartilhar tela aparece "Som da transmissão", para escolher de onde vem o som: pelo navegador, por um som do PC (como a Mixagem estéreo do Windows ou o "Monitor" do Linux) ou sem som. A escolha fica salva no aparelho.
+
+### Melhorias
+
+- No Chrome e no Edge, ao transmitir uma janela, o navegador oferece mandar só o som daquele app (no Windows 11 e no Mac).
+- No Chrome do Linux, o menu mostra um comando para copiar e colar no terminal, que cria o "Som_do_PC" e deixa o Chrome mandar o som do computador.
+- Quando a tela vai sem som, o aviso explica o que fazer, conforme o navegador.
+
+### Correções
+
+- No Linux e no Firefox, não havia como escolher o som ao transmitir a tela pelo navegador: o Chrome do Linux só manda o som de uma aba, e o Firefox nunca manda som. Agora o som pode vir de um som do PC escolhido no menu.
+
 ## v2.8.0 — Conquistas, chaves e soulmates, curtidas, desejos novos, ajuda dentro do Salão e muito mais no Mudae
 
 26 de novembro de 2026.

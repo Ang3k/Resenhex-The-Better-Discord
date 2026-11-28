@@ -4147,13 +4147,15 @@
     const server = state.server.serverId && !state.home ? serverName() : (state.server.servers || [])[0]?.name;
     const windows = /Windows/i.test(navigator.userAgent);
     const android = !!window.ResenhexAndroid || /Android/i.test(navigator.userAgent);
+    const linux = !android && /Linux/i.test(navigator.userAgent) && !/CrOS|Mobile/i.test(navigator.userAgent);
     const app = window.resenhexDesktop
       ? step('gamepad', 'green', 'Jogando agora', 'Quando você abrir um jogo, a galera vê o que você está jogando. Dá para desligar nas Configurações.')
       : window.ResenhexAndroid ? step('phone', 'green', 'Call com a tela bloqueada', 'No app, a chamada continua com o celular no bolso. Silenciar e sair ficam na notificação.')
         : windows ? step('download', 'green', 'Baixe o app do Windows', 'Mute dentro do jogo, veja quem fala por cima dele e mostre para a galera o que você está jogando.', ['Baixar', () => window.open('/baixar', '_blank', 'noopener')])
           : android ? step('download', 'green', 'Baixe o app do Android', 'Fique na call com a tela bloqueada e receba os avisos no celular.', ['Baixar', () => window.open('/baixar', '_blank', 'noopener')])
-            : null;
-    // O passo do app fica de fora no Mac e no Linux, que não têm app.
+            : linux ? step('download', 'green', 'Baixe o app do Linux', 'Transmita a tela com o som do computador e fale com o push-to-talk com o jogo aberto.', ['Baixar', () => window.open('/baixar', '_blank', 'noopener')])
+              : null;
+    // O passo do app fica de fora no Mac, que não tem app.
     const dialog = serverDialog(`Bem-vindo(a) ao Resenhex, ${firstName}!`, `Seu canto para conversar, jogar e fazer call com a galera. ${app ? 'Três' : 'Duas'} coisas para começar:`, { icon: 'sparkles' });
     dialog.body.append(el('div', { class: 'welcome-steps' },
       server
