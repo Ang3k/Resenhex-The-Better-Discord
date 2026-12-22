@@ -9,97 +9,132 @@ window.Sounds = (() => {
   let boardEpoch = 0;
   const customBuffers = new Map();
 
-  // Cada som é uma sequência de notas: [frequência em Hz, início em s, duração em s].
-  const PRESETS = {
-    join: [[587, 0, 0.1], [880, 0.09, 0.14]],
-    leave: [[880, 0, 0.1], [587, 0.09, 0.14]],
-    mute: [[440, 0, 0.07], [330, 0.06, 0.09]],
-    unmute: [[330, 0, 0.07], [440, 0.06, 0.09]],
-    deafen: [[392, 0, 0.08], [262, 0.07, 0.12]],
-    undeafen: [[262, 0, 0.08], [392, 0.07, 0.12]],
-    stream: [[523, 0, 0.08], [659, 0.07, 0.08], [784, 0.14, 0.12]],
-    message: [[740, 0, 0.07]],
+  // Um instrumento só para o app inteiro: uma tecla de madeira macia com um fundo de vidro. Cada nota tem o toque
+  // (uma batida grave e curta, que dá o "clique bom" no dedo), o corpo (dois senos quase iguais, um de cada lado,
+  // que abrem o som) e uma sala pequena. As notas são todas de mi maior pentatônica, a mesma do cristal do Mudae,
+  // então dois avisos seguidos combinam. O desenho conta o que houve: abrir sobe e clareia, fechar desce e abafa.
+  // Cada som: notes = [frequência em Hz, início em s, cauda em s, força]; soft = ataque em s (padrão, quase na hora);
+  // tone = brilho em Hz (dois valores: o brilho anda de um até o outro); room = quanto de sala; body = timbre.
+  const [E3, B3, E4, FS4, GS4, B4, CS5, E5, FS5, GS5, B5, CS6, E6, FS6, GS6, B6] =
+    [164.8, 246.9, 329.6, 370, 415.3, 493.9, 554.4, 659.3, 740, 830.6, 987.8, 1108.7, 1318.5, 1480, 1661.2, 1975.5];
+  const TUNES = {
+    // Chamada: entrar sobe, sair desce com as mesmas notas.
+    join: { tone: 3400, room: 0.3, notes: [[B4, 0, 0.34, 0.75], [E5, 0.09, 0.62, 1]] },
+    leave: { tone: 2300, room: 0.24, notes: [[E5, 0, 0.24, 0.7], [B4, 0.09, 0.46, 1]] },
+    // Microfone: fechado soa abafado e seco; aberto soa claro.
+    mute: { tone: 1250, room: 0.06, notes: [[GS4, 0, 0.12, 0.8], [E4, 0.06, 0.2, 1]] },
+    unmute: { tone: 3600, room: 0.12, notes: [[E4, 0, 0.12, 0.75], [GS4, 0.06, 0.3, 1]] },
+    // Ensurdecer: a mesma ideia, com o som inteiro mergulhando (e voltando à tona).
+    deafen: { tone: [2600, 320], room: 0.16, notes: [[E4, 0, 0.16, 0.8], [B3, 0.075, 0.22, 0.9], [E3, 0.15, 0.4, 1]] },
+    undeafen: { tone: [420, 3600], room: 0.2, notes: [[E3, 0, 0.16, 0.9], [B3, 0.07, 0.2, 0.85], [E4, 0.14, 0.46, 1]] },
+    // Alguém começou a transmitir: três degraus sobre um fundo que acende.
+    stream: { tone: [1800, 4200], room: 0.34, notes: [[E4, 0, 0.8, 0.35], [E5, 0, 0.26, 0.7], [GS5, 0.085, 0.3, 0.8], [B5, 0.17, 0.75, 1]] },
+    message: { tone: 3000, room: 0.2, notes: [[GS5, 0, 0.3, 1]] },
+    // Menção: precisa furar a conversa sem assustar. Quinta aberta em vidro, com cauda.
+    mention: { body: 'glass', tone: 4600, room: 0.42, notes: [[E5, 0, 0.36, 0.8], [B5, 0.095, 0.95, 1], [E6, 0.1, 0.6, 0.22]] },
+    // Chamada privada: o toque de quem recebe (uma frase curta, que repete) e a espera de quem liga.
+    ring: { body: 'glass', tone: 4200, room: 0.36, notes: [[E5, 0, 0.4, 0.8], [GS5, 0.15, 0.4, 0.85], [B5, 0.3, 0.7, 1], [E5, 0.72, 0.4, 0.75], [GS5, 0.87, 0.4, 0.85], [CS6, 1.02, 0.95, 1], [E4, 0, 0.9, 0.3], [CS5, 0.72, 0.9, 0.25]] },
+    ringback: { tone: 1700, room: 0.3, soft: 0.09, notes: [[E4, 0, 1.1, 0.8], [B4, 0.03, 1.1, 0.7], [GS4, 0.55, 1.1, 0.6]] },
     // Enquete na chamada: abriu (duas notas) e acabou (subida curta, o resultado).
-    pollOpen: [[659, 0, 0.08], [880, 0.08, 0.12]],
-    pollEnd: [[784, 0, 0.08], [988, 0.09, 0.08], [1319, 0.18, 0.22]],
-    // Salão do Mudae: tique da roleta, revelação por raridade, casamento e a fanfarra do lendário.
-    mudaeTick: [[1568, 0, 0.025]],
-    mudaeCommon: [[523, 0, 0.1], [659, 0.07, 0.14]],
-    mudaeRare: [[587, 0, 0.09], [740, 0.07, 0.09], [880, 0.14, 0.18]],
-    mudaeEpic: [[523, 0, 0.09], [659, 0.07, 0.09], [784, 0.14, 0.09], [1047, 0.21, 0.3]],
-    mudaeLegendary: [[523, 0, 0.11], [659, 0.1, 0.11], [784, 0.2, 0.11], [1047, 0.3, 0.16], [784, 0.47, 0.09], [1047, 0.56, 0.55], [1319, 0.56, 0.55], [1568, 0.7, 0.45]],
-    mudaeClaim: [[880, 0, 0.08], [1175, 0.08, 0.08], [1760, 0.16, 0.26]],
-    // Forja: o fogo subindo (notas graves que sobem) e a batida do martelo na bigorna (metal curto e agudo).
-    mudaeForge: [[98, 0, 0.22], [131, 0.12, 0.24], [175, 0.26, 0.26], [262, 0.42, 0.32]],
-    mudaeHammer: [[1760, 0, 0.03], [2489, 0, 0.05], [880, 0.01, 0.09]],
+    pollOpen: { tone: 3400, room: 0.24, notes: [[FS5, 0, 0.22, 0.75], [B5, 0.085, 0.45, 1]] },
+    pollEnd: { body: 'glass', tone: 4200, room: 0.32, notes: [[E5, 0, 0.22, 0.7], [GS5, 0.08, 0.22, 0.75], [B5, 0.16, 0.26, 0.85], [E6, 0.24, 0.7, 1]] },
+    // Salão do Mudae: tique da roleta, revelação por raridade (quanto mais raro, mais vidro e mais notas),
+    // casamento e a fanfarra do lendário.
+    mudaeTick: { tone: 3800, room: 0, notes: [[E6, 0, 0.05, 1]] },
+    mudaeCommon: { tone: 2600, room: 0.2, notes: [[B4, 0, 0.2, 0.8], [E5, 0.075, 0.34, 1]] },
+    mudaeRare: { tone: 3600, room: 0.28, notes: [[E5, 0, 0.22, 0.75], [FS5, 0.075, 0.22, 0.85], [B5, 0.15, 0.5, 1]] },
+    mudaeEpic: { body: 'glass', tone: 4400, room: 0.36, notes: [[E5, 0, 0.24, 0.7], [GS5, 0.075, 0.24, 0.75], [B5, 0.15, 0.28, 0.85], [E6, 0.225, 0.85, 1], [B4, 0.225, 0.8, 0.3]] },
+    mudaeLegendary: { body: 'glass', tone: 5000, room: 0.45, notes: [[E5, 0, 0.3, 0.7], [GS5, 0.1, 0.3, 0.75], [B5, 0.2, 0.3, 0.8], [E6, 0.3, 0.45, 0.95], [B5, 0.47, 0.3, 0.7], [E6, 0.57, 1.4, 1], [GS6, 0.6, 1.3, 0.6], [B5, 0.57, 1.3, 0.55], [E5, 0.57, 1.5, 0.5], [E4, 0.57, 1.5, 0.45], [B6, 0.78, 1, 0.28]] },
+    mudaeClaim: { body: 'glass', tone: 4600, room: 0.4, notes: [[B5, 0, 0.2, 0.75], [E6, 0.085, 0.24, 0.85], [GS6, 0.17, 0.75, 1], [E5, 0.17, 0.7, 0.35]] },
+    // Forja: o fogo subindo (notas graves que sobem) e a batida do martelo na bigorna (metal curto).
+    mudaeForge: { tone: [500, 2200], room: 0.3, soft: 0.04, notes: [[82.4, 0, 0.4, 1], [E3, 0.12, 0.4, 0.9], [B3, 0.26, 0.4, 0.8], [E4, 0.42, 0.65, 0.8]] },
+    mudaeHammer: { body: 'metal', tone: 5200, room: 0.22, notes: [[GS5, 0, 0.26, 1], [E4, 0, 0.12, 0.6]] },
     // Superpoderes: usar um poder (um brilho que sobe), o cadeado travando (clique e batida grave),
     // a corda do Laço (subida rápida) e o poder ganho (fanfarra curta).
-    mudaePower: [[784, 0, 0.07], [1175, 0.06, 0.09], [1568, 0.13, 0.18]],
-    mudaeLock: [[1245, 0, 0.03], [311, 0.02, 0.07], [233, 0.07, 0.12]],
-    mudaeLasso: [[392, 0, 0.06], [587, 0.05, 0.06], [880, 0.1, 0.06], [1319, 0.15, 0.12]],
-    mudaeUnlock: [[659, 0, 0.1], [880, 0.09, 0.1], [1319, 0.18, 0.12], [1760, 0.3, 0.4], [1319, 0.3, 0.4]],
+    mudaePower: { body: 'glass', tone: [2400, 5200], room: 0.38, notes: [[GS5, 0, 0.22, 0.7], [CS6, 0.065, 0.26, 0.8], [FS6, 0.13, 0.65, 1]] },
+    mudaeLock: { body: 'metal', tone: 2600, room: 0.12, notes: [[B5, 0, 0.06, 0.5], [E4, 0.03, 0.14, 0.8], [B3, 0.08, 0.26, 1]] },
+    mudaeLasso: { tone: [1800, 4600], room: 0.24, notes: [[FS4, 0, 0.12, 0.7], [CS5, 0.05, 0.12, 0.8], [FS5, 0.1, 0.14, 0.9], [CS6, 0.15, 0.42, 1]] },
+    mudaeUnlock: { body: 'glass', tone: 4800, room: 0.42, notes: [[E5, 0, 0.28, 0.7], [GS5, 0.09, 0.28, 0.75], [B5, 0.18, 0.3, 0.85], [E6, 0.3, 1.1, 1], [GS6, 0.32, 0.9, 0.4], [E5, 0.3, 1.1, 0.4]] },
     // Gacha 3D: o botão da máquina, a cápsula quicando, balançando, travando (lendário) e abrindo.
-    gachaClack: [[196, 0, 0.035], [147, 0.12, 0.035], [196, 0.24, 0.035], [147, 0.36, 0.035]],
-    gachaBounce: [[262, 0, 0.06]],
-    gachaWobble: [[392, 0, 0.05], [349, 0.09, 0.07]],
-    gachaLock: [[1047, 0, 0.05], [1047, 0.12, 0.05], [1047, 0.24, 0.05], [1568, 0.4, 0.2]],
-    gachaPop: [[784, 0, 0.04], [1568, 0.03, 0.12]],
+    gachaClack: { tone: 1500, room: 0.08, notes: [[E3, 0, 0.09, 1], [B3, 0.12, 0.08, 0.8], [E3, 0.24, 0.09, 1], [B3, 0.36, 0.08, 0.8]] },
+    gachaBounce: { tone: 1500, room: 0.1, notes: [[B3, 0, 0.14, 1]] },
+    gachaWobble: { tone: 2000, room: 0.12, notes: [[GS4, 0, 0.12, 0.8], [FS4, 0.09, 0.18, 1]] },
+    gachaLock: { body: 'glass', tone: 3800, room: 0.28, notes: [[B5, 0, 0.12, 0.8], [B5, 0.12, 0.12, 0.85], [B5, 0.24, 0.12, 0.9], [E6, 0.4, 0.6, 1]] },
+    gachaPop: { tone: 4000, room: 0.26, notes: [[B4, 0, 0.09, 0.8], [E6, 0.035, 0.4, 1]] },
   };
-
-  // Sons de notificação com timbre de sino de vidro: cada nota soma alguns harmônicos que somem
-  // mais rápido que a fundamental, passa por um filtro que tira o brilho áspero e ganha um eco curto.
-  // [frequência em Hz, início em s, duração do decaimento em s, volume relativo]
-  const CHIMES = {
-    mention: [[784, 0, 0.32, 0.8], [1175, 0.085, 0.75, 1]],
-    // Chamada privada: o toque de quem recebe (duas subidas, como um telefone) e a espera de quem liga.
-    ring: [[659, 0, 0.3, 0.75], [988, 0.14, 0.55, 0.9], [659, 0.62, 0.3, 0.75], [988, 0.76, 0.75, 0.9]],
-    ringback: [[523, 0, 0.9, 0.45], [659, 0.02, 0.9, 0.3]],
+  // Timbres: [múltiplo da nota, volume, fração da cauda]. Os de cima somem antes, então a nota nasce clara e fica macia.
+  const BODIES = {
+    wood: [[2, 0.1, 0.36], [3.98, 0.12, 0.16], [9.2, 0.03, 0.06]],
+    glass: [[2, 0.18, 0.5], [2.99, 0.08, 0.34], [5.42, 0.06, 0.2]],
+    metal: [[2.76, 0.4, 0.62], [5.4, 0.16, 0.36], [8.9, 0.05, 0.2]],
   };
-  const PARTIALS = [[1, 1, 1], [2, 0.22, 0.45], [3, 0.07, 0.3], [4.2, 0.03, 0.18]]; // [múltiplo, volume, fração do decaimento]
+  const FELT = 2.2; // força do encostar da baqueta
+  // Volume de cada som, acertado com medidor (LUFS do trecho mais alto): menção -23,5, entrar -25, mutar -27.
+  const VOLUME = { join: 1.26, leave: 0.96, mute: 1.07, unmute: 1.06, deafen: 1.02, undeafen: 1.09, stream: 1.09, message: 0.86, mention: 1.36, ring: 1.18, ringback: 0.55, pollOpen: 1.1, pollEnd: 1.11, mudaeTick: 1, mudaeCommon: 1.01, mudaeRare: 1.13, mudaeEpic: 1.17, mudaeLegendary: 1.24, mudaeClaim: 1.13, mudaeForge: 1.51, mudaeHammer: 1.05, mudaePower: 0.93, mudaeLock: 1, mudaeLasso: 0.94, mudaeUnlock: 1.27, gachaClack: 1.22, gachaBounce: 1.07, gachaWobble: 1.01, gachaLock: 1.17, gachaPop: 1.12 };
 
-  function chime(c, out, notes, at) {
+  function tune(c, out, { notes, tone, room = 0, body = 'wood', soft = 0.005 }, vol, at) {
+    const end = Math.max(...notes.map(([, start, decay]) => start + decay));
     const bus = c.createGain();
-    bus.gain.value = 0.07;
+    bus.gain.value = vol;
     const lowpass = c.createBiquadFilter();
     lowpass.type = 'lowpass';
-    lowpass.frequency.value = 4200;
-    lowpass.Q.value = 0.5;
-    const echo = c.createDelay(0.5);
-    echo.delayTime.value = 0.13;
-    const feedback = c.createGain();
-    feedback.gain.value = 0.22;
-    const echoTone = c.createBiquadFilter();
-    echoTone.type = 'lowpass';
-    echoTone.frequency.value = 2200;
+    lowpass.Q.value = 0.4;
+    const [from, to] = Array.isArray(tone) ? tone : [tone, tone];
+    lowpass.frequency.setValueAtTime(from, at);
+    if (to !== from) lowpass.frequency.exponentialRampToValueAtTime(to, at + end * 0.45);
     bus.connect(lowpass).connect(out);
-    lowpass.connect(echo).connect(echoTone).connect(feedback).connect(echo);
-    echoTone.connect(out);
-    let end = at;
-    for (const [freq, start, decay, level] of notes) {
-      for (const [ratio, vol, share] of PARTIALS) {
-        const t0 = at + start;
-        const t1 = t0 + Math.max(0.06, decay * share);
-        const osc = c.createOscillator();
-        const gain = c.createGain();
-        osc.frequency.value = freq * ratio;
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.exponentialRampToValueAtTime(vol * level, t0 + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t1);
-        osc.connect(gain).connect(bus);
-        osc.start(t0);
-        osc.stop(t1 + 0.02);
-        osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-        end = Math.max(end, t1);
-      }
+    const chain = [bus, lowpass];
+    if (room) {
+      const space = crystalRoom(c), wet = c.createGain();
+      wet.gain.value = room * 1.6;
+      lowpass.connect(space).connect(wet).connect(out);
+      chain.push(space, wet);
     }
-    // Desliga a cadeia depois que o eco some.
+    // Um seno com ataque macio e cauda que some sozinha (nunca começa nem termina num estalo).
+    const voice = (freq, t0, decay, level, { glide = 1, pan = 0, sag = false } = {}) => {
+      const osc = c.createOscillator(), gain = c.createGain(), side = pan && c.createStereoPanner?.();
+      osc.frequency.setValueAtTime(freq * glide, t0);
+      if (glide !== 1) osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.03);
+      if (sag) osc.frequency.linearRampToValueAtTime(freq * 0.9972, t0 + decay);
+      gain.gain.setValueAtTime(0, t0);
+      gain.gain.linearRampToValueAtTime(level, t0 + soft);
+      if (sag) gain.gain.exponentialRampToValueAtTime(level * 0.38, t0 + soft + Math.min(0.09, decay * 0.3));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(soft + 0.03, decay));
+      osc.connect(gain);
+      if (side) { side.pan.value = pan; gain.connect(side).connect(bus); } else gain.connect(bus);
+      osc.start(t0);
+      osc.stop(t0 + Math.max(soft + 0.03, decay) + 0.02);
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); if (side) side.disconnect(); };
+    };
+    for (const [freq, start, decay, level] of notes) {
+      const t0 = at + start;
+      // O corpo cai em duas fases (rápido, depois devagar) e a afinação cede um fio, como numa tecla de verdade.
+      voice(freq * 0.9985, t0, decay, level * 0.55, { glide: 1.012, pan: -0.5, sag: soft < 0.02 });
+      voice(freq * 1.0015, t0, decay * 0.92, level * 0.55, { glide: 1.012, pan: 0.5, sag: soft < 0.02 });
+      for (const [ratio, part, share] of BODIES[body]) if (freq * ratio < 9000) voice(freq * ratio, t0, decay * share, level * part);
+      if (soft >= 0.02) continue;
+      // O toque: a batida grave e o encostar da baqueta (20 ms do ruído macio da sala, sem agudo).
+      voice(Math.max(90, freq * 0.25), t0, 0.05, level * 0.34, { glide: 1.9 });
+      const felt = c.createBufferSource(), tap = c.createGain(), dull = c.createBiquadFilter();
+      crystalRoom(c);
+      felt.buffer = crystalRooms.get(c);
+      dull.type = 'bandpass';
+      dull.frequency.value = Math.min(1700, freq * 1.6);
+      dull.Q.value = 0.8;
+      tap.gain.setValueAtTime(0, t0);
+      tap.gain.linearRampToValueAtTime(level * FELT, t0 + 0.002);
+      tap.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.028);
+      felt.connect(dull).connect(tap).connect(bus);
+      felt.start(t0, 0.02, 0.04);
+      felt.onended = () => { felt.disconnect(); dull.disconnect(); tap.disconnect(); };
+    }
+    // Desliga a cadeia depois que a última nota e a sala acabam.
     const silence = c.createConstantSource();
     silence.offset.value = 0;
     silence.connect(out);
     silence.start(at);
-    silence.stop(end + 1);
-    silence.onended = () => { for (const node of [silence, bus, lowpass, echo, feedback, echoTone]) node.disconnect(); };
-    return end + 1;
+    silence.stop(at + end + 1.3);
+    silence.onended = () => { silence.disconnect(); for (const node of chain) node.disconnect(); };
   }
 
   // Cristal errante, quando aparece no Salão: sininhos de vento que chegam baixinho, vão crescendo até ~45% do som
@@ -213,7 +248,7 @@ window.Sounds = (() => {
   const preloadBoard = () => { for (const id of Object.keys(BOARD)) fetchBytes(boardUrl(id)); };
 
   function play(name) {
-    if (!enabled || !(PRESETS[name] || CHIMES[name] || SPECIAL[name])) return;
+    if (!enabled || !(TUNES[name] || SPECIAL[name])) return;
     try {
       ctx ||= new AudioContext(); touch();
       if (ctx.state === 'suspended') ctx.resume();
@@ -224,26 +259,9 @@ window.Sounds = (() => {
   }
 
   function synth(name) {
-    const notes = PRESETS[name];
-    try {
-      const now = ctx.currentTime + 0.01;
-      if (CHIMES[name]) { chime(ctx, destination(), CHIMES[name], now); return; }
-      if (SPECIAL[name]) { SPECIAL[name](ctx, destination(), now); return; }
-      for (const [freq, start, dur] of notes) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0, now + start);
-        gain.gain.linearRampToValueAtTime(0.12, now + start + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
-        osc.connect(gain).connect(destination());
-        osc.start(now + start);
-        osc.stop(now + start + dur + 0.02);
-      }
-    } catch {
-      // Sem áudio disponível: ignora.
-    }
+    const now = ctx.currentTime + 0.01;
+    if (SPECIAL[name]) SPECIAL[name](ctx, destination(), now);
+    else tune(ctx, destination(), TUNES[name], 0.1 * (VOLUME[name] ?? 1), now);
   }
 
   // Repete um som até a função devolvida ser chamada (o toque de uma chamada).

@@ -284,7 +284,8 @@ window.ChannelNavigation = function ({ state, el, Icon, call, toast, hasPerm, re
     dragSource(entry, 'channel', c.id);
     dropTarget(row, c.categoryId, c.id);
     if (canManage() || c.type === 'text') touchMenu(row, (event) => channelMenu(c, event));
-    return el('li', { class: 'group-channel-item' }, row, admin ? null : voiceUsers(c));
+    const people = admin ? null : voiceUsers(c);
+    return el('li', { class: 'group-channel-item' + (people?.childElementCount ? ' has-people' : '') + (!admin && state.voiceChannel === c.id ? ' my-room' : '') }, row, people);
   }
 
   function renderGroups(admin = false, query = '') {
