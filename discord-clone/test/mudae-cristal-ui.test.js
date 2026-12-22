@@ -348,7 +348,7 @@ async function chatApp(t, { simple = false, take = () => ({ error: 'Esse cristal
   const w = dom.window, d = w.document;
   w.localStorage.setItem('token', 'sessao-de-teste');
   w.localStorage.setItem('mudaeSimples', simple ? '1' : '0');
-  for (const script of d.querySelectorAll('script:not([src]):not([type="importmap"])')) w.eval(script.textContent);
+  for (const script of d.querySelectorAll('script:not([src]):not([type="importmap"]):not([type="application/ld+json"])')) w.eval(script.textContent);
   const events = [], handlers = new Map();
   const replies = {
     'chat:unread': () => ({ unread: {} }),
