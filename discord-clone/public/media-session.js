@@ -19,7 +19,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
   sfu?.configureSubscriptions(() => sfu.subscriptions(isWatching, requestedQuality));
   const active = (peer) => state.peers.get(peer.sid) === peer && peer.pc.signalingState !== 'closed';
 
-  const getWatchQuality = (sid) => watchQuality.get(sid) || 'auto';
+  const getWatchQuality = (sid) => watchQuality.get(sid) || MediaPolicy.defaultWatchMode(!!document.documentElement?.classList?.contains('touch'));
   function requestedQuality(sid) {
     const video = document.querySelector(`[data-key="screen-${sid}"] video`);
     const rect = video?.getBoundingClientRect?.() || { width: 0, height: 0 };
@@ -108,6 +108,14 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
   };
   // O pedido do espectador, a 30 fps quando a escada do Movimento precisou liberar processador para o 1080p.
   const demandOf = (sid) => state.peers.get(sid)?.adaptation?.half ? { ...demands.get(sid), fps: 30 } : demands.get(sid);
+  // Dica de conteúdo da captura para o perfil atual (MediaPolicy.screenHint). O servidor de mídia codifica no
+  // processador; na ligação direta vale o que as medições mostraram (state.screenSoftware).
+  const WINDOWS = /Windows NT/.test(window.navigator?.userAgent || '');
+  function hintScreen() {
+    const track = state.local.screen?.getVideoTracks()[0];
+    const hint = MediaPolicy.screenHint(presets[state.sharePreset], { windows: WINDOWS, software: !!sfu?.active() || !!state.screenSoftware });
+    if (track && track.contentHint !== hint) track.contentHint = hint;
+  }
   // Jogo ou vídeo detectado num perfil de texto: cada espectador volta a receber o tamanho do seu bloco.
   const activePreset = () => state.screenMotion ? { ...presets[state.sharePreset], motion: true } : presets[state.sharePreset];
   // Tipo do que um sender leva (audio/video), mesmo parado em replaceTrack(null).
@@ -157,6 +165,16 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     tuneSenders();
   }
 
+  // Quem começa a assistir no mesmo instante mede a mesma internet ao mesmo tempo, e uma medida estraga a outra:
+  // 8 em 9 partidas de três pessoas juntas começaram em 3 Mbps numa subida de 40. Então elas começam em fila,
+  // com pouca diferença; quem entra sozinho não espera nada.
+  let nextStart = 0;
+  async function startTurn() {
+    const now = performance.now(), at = Math.min(Math.max(now, nextStart), now + MediaPolicy.UPLINK.longest);
+    nextStart = at + MediaPolicy.UPLINK.gap;
+    if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
+  }
+
   function syncScreenSubscriptions() {
     if (sfu?.active()) {
       sfu.subscriptions(isWatching, requestedQuality);
@@ -173,6 +191,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
       if (peer.screenKey === key) continue;
       peer.screenKey = key;
       MediaPolicy.enqueue(peer, async () => {
+        if (enabled && !peer.senders.screen.some((sender) => sender.track)) await startTurn();
         if (!active(peer)) return;
         // Read the latest desired state inside the queue: rapid stop/start cannot resurrect old tracks.
         const current = state.local.screen;
@@ -190,7 +209,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
         }
         // Quem para de assistir zera as medições: as contagens de 5 s (processador, conteúdo pesado)
         // recomeçam quando a pessoa volta, em vez de somar o tempo em que ela não estava assistindo.
-        if (!watching) { peer.adaptation = {}; peer.estimate = null; peer.cpu = {}; peer.heavy = {}; peer.encodeSample = null; peer.softwareSamples = 0; }
+        if (!watching) { peer.adaptation = {}; peer.band = {}; peer.estimate = null; peer.cpu = {}; peer.heavy = {}; peer.encodeSample = null; peer.softwareSamples = 0; }
       }).then(tuneSenders).catch(() => {
         peer.screenKey = null;
         if (active(peer)) mediaNotice('Não foi possível atualizar um espectador. Tentaremos novamente.');
@@ -200,24 +219,30 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     syncViewerQuality();
   }
 
+  let uplink = {}; // orçamento da subida com várias pessoas assistindo (MediaPolicy.uplinkWatch)
+  const watchers = () => [...state.peers.keys()].filter((sid) => viewers().includes(sid)).length;
   function videoBitrates() {
     return MediaPolicy.allocate(state.uploadMbps, [...state.peers].map(([sid, peer]) => ({ sid, watching: viewers().includes(sid),
       demand: demandOf(sid), level: peer.adaptation.level || 0 })),
-    { screen: !!state.local.screen, screenAudio: !!state.local.screen?.getAudioTracks().length, camera: !!state.local.camera, preset: activePreset() });
+    { screen: !!state.local.screen, screenAudio: !!state.local.screen?.getAudioTracks().length, camera: !!state.local.camera, preset: activePreset(), uplink: MediaPolicy.uplinkBudget(uplink, watchers()) });
   }
   // Resposta do espectador com a taxa inicial da tela em H.264 (MediaPolicy.startBitrate): 90% do que
-  // ele vai receber. O valor fica fixo por trilha, porque trocá-lo numa renegociação seguinte recriaria
-  // o codificador. Com a câmera ligada a estimativa já está aquecida e nada muda.
+  // ele vai receber, até START_BITRATE. O valor fica fixo por trilha, porque trocá-lo numa renegociação
+  // seguinte recriaria o codificador. Com a câmera ligada a estimativa já está aquecida e nada muda.
   function remoteDescription(peer, description) {
-    if (description?.type !== 'answer' || sfu?.active() || !state.local.screen) return description;
-    const rates = {};
+    if (!description?.sdp || sfu?.active() || !state.local.screen) return description;
+    const rates = {}, ceilings = {};
     for (const transceiver of peer.pc.getTransceivers()) {
       const { sender, mid } = transceiver;
-      if (mid == null || sender.track?.kind !== 'video' || !peer.senders.screen.includes(sender)) continue;
-      if (sender.startKbps === undefined) sender.startKbps = state.local.camera ? 0 : Math.max(300, Math.round((videoBitrates().get(peer.sid)?.screen || 0) * .9 / 1000));
+      if (mid == null || !peer.senders.screen.includes(sender) || senderKind(peer, sender) !== 'video') continue;
+      // Teto que deixa o navegador medir a internet (MediaPolicy.bandwidthCeiling), nas ofertas e nas respostas.
+      // Só depois que a transmissão começou: quem põe e sobe o teto é o medidor (probeBand).
+      if (peer.bandCeiling) ceilings[mid] = peer.bandCeiling;
+      if (description.type !== 'answer' || !sender.track) continue;
+      if (sender.startKbps === undefined) sender.startKbps = state.local.camera ? 0 : Math.max(300, Math.round(Math.min(MediaPolicy.START_BITRATE, videoBitrates().get(peer.sid)?.screen || 0) * .9 / 1000));
       if (sender.startKbps) rates[mid] = sender.startKbps;
     }
-    return Object.keys(rates).length ? { type: 'answer', sdp: MediaPolicy.startBitrate(description.sdp, rates) } : description;
+    return Object.keys({ ...ceilings, ...rates }).length ? { type: description.type, sdp: MediaPolicy.bandwidthCeiling(MediaPolicy.startBitrate(description.sdp, rates), ceilings) } : description;
   }
 
   async function setEncoding(sender, encoding, degradation) {
@@ -281,6 +306,8 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
                 : MediaPolicy.encoding({ fps: 30 }, rates.camera);
               // Ligação pelo retransmissor: a transmissão para esta pessoa vai mais leve (MediaPolicy.relayCap).
               if (kind === 'screen' && peer.relayed) encoding = MediaPolicy.relayCap(encoding, sender.track.getSettings?.().height);
+              // Durante um teste da internet: a rajada vai até o dobro deste teto (probeBand).
+              if (kind === 'screen' && peer.bandCap) encoding.maxBitrate = Math.min(encoding.maxBitrate, peer.bandCap);
               await setEncoding(sender, encoding, kind === 'screen' ? preset.degradation : 'balanced');
             }
           }
@@ -293,6 +320,28 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
         console.warn('Media parameters:', error.name);
       }).finally(() => { peer.tuning = false; if (peer.tuneAgain && active(peer)) tuneSenders(peer); });
     }
+  }
+
+  // Testa se a internet voltou a caber mais (MediaPolicy.bandWatch). O Chromium manda uma rajada curta quando o
+  // teto b=AS sobe, de até o dobro da taxa máxima do vídeo. Por isso a taxa máxima desce antes até a estimativa
+  // (a imagem não muda: o codificador já estava preso a ela) e volta logo depois. A negociação é a de sempre,
+  // e quem assiste só responde com a mesma descrição. O teto novo é só o necessário para a qualidade
+  // cheia ("goal"): uma rajada maior encheria a fila de quem divide a mesma internet.
+  async function probeBand(peer, available, goal) {
+    const { pc } = peer;
+    if (!peer.negotiate || peer.bandCap) return;
+    // O primeiro teste de quem assiste sozinho vai até 3× a taxa inicial (24 Mbps). Nos outros, uma estimativa
+    // pequena demais para testar com o dobro dela vai direto à taxa inicial.
+    const reach = !peer.bandCeiling && watchers() < 2 ? 3 : 1;
+    peer.bandCap = Math.round(Math.max(available, Math.min(goal, MediaPolicy.START_BITRATE * reach / 2)));
+    tuneSenders(peer);
+    try {
+      await peer.mediaQueue;
+      if (!active(peer) || pc.signalingState !== 'stable' || peer.makingOffer) return;
+      peer.bandCeiling = Math.max((peer.bandCeiling || 0) + 1, Math.min(MediaPolicy.BAND.ceiling, Math.round(goal * MediaPolicy.BAND.spare / 1000)));
+      await peer.negotiate();
+      await new Promise((resolve) => setTimeout(resolve, 900));
+    } finally { peer.bandCap = null; if (active(peer)) tuneSenders(peer); }
   }
 
   function captureAspect(track, preset) {
@@ -319,7 +368,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
       const aspect = captureAspect(track, preset);
       const height = Math.max(2, Math.floor(Math.min(preset.height, preset.width / aspect)));
       const width = Math.max(2, Math.round(height * aspect));
-      track.contentHint = preset.hint;
+      hintScreen();
       const fps = MediaPolicy.captureFps(sfu?.active() && !viewers().length ? 5 : preset.fps);
       try { await track.applyConstraints({ width: { ideal: width, max: width }, height: { ideal: height, max: height }, frameRate: { ideal: fps, max: fps } }); }
       catch { if (track.readyState !== 'ended') mediaNotice('A captura manteve a qualidade disponível. O navegador não aceitou o perfil completo.'); }
@@ -343,7 +392,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
   function setSharePreset(key) {
     if (!presets[key]) return;
     state.sharePreset = key;
-    state.screenCodecFallback = state.screenMotion = null;
+    state.screenCodecFallback = state.screenMotion = state.screenSoftware = null;
     localStorage.setItem('sharePreset', key);
     for (const peer of state.peers.values()) peer.adaptation = {};
     applySharePreset();
@@ -447,7 +496,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
       : 'Este navegador manda o som do computador com as vozes da chamada. O Resenhex as tira, mas pode sobrar um pouco. No app do Resenhex elas ficam de fora.');
   }
   function watchScreenTrack(track) {
-    track.contentHint = presets[state.sharePreset].hint;
+    hintScreen();
     if (track.androidScreen) {
       // Tela do celular: parada pelo botão da notificação, pelo Android ou por erro (endNotice diz o motivo).
       track.onended = () => { stopVideo('screen'); if (track.endNotice) mediaNotice(track.endNotice); };
@@ -587,7 +636,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     if (sfu?.active()) sfu.stop(kind).catch(() => {});
     if (!stream) return;
     releaseCapture(stream);
-    if (kind === 'screen') { window.DesktopApp?.shareStopped?.(); state.sharePaused = false; state.shareAudioMode = null; state.screenCodecFallback = state.screenMotion = null; state.videoEncoder = ''; ownAudio?.sync(null); syncScreenSubscriptions(); }
+    if (kind === 'screen') { window.DesktopApp?.shareStopped?.(); state.sharePaused = false; state.shareAudioMode = null; state.screenCodecFallback = state.screenMotion = state.screenSoftware = null; state.videoEncoder = ''; ownAudio?.sync(null); syncScreenSubscriptions(); }
     else for (const peer of state.peers.values()) {
       for (const sender of peer.senders.camera) { if (active(peer)) peer.pc.removeTrack(sender); }
       peer.senders.camera = [];
@@ -693,13 +742,13 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
   // renegociar, para outro perfil negociado que a placa codifica; no máximo duas trocas por conexão.
   // Vale para NVIDIA, AMD e Intel: no Windows todas passam pelo Media Foundation do Chromium.
   function escapeSoftwareH264(peer, sender, fmtp) {
-    peer.softwareSamples = 0;
     const avoid = sender.softwareH264 ||= [];
-    if (!fmtp || avoid.length >= 2 || avoid.includes(fmtp)) return;
+    if (!fmtp || avoid.length >= 2 || avoid.includes(fmtp)) return false;
     const next = MediaPolicy.pickCodec(sender.getParameters().codecs, screenCodecs(peer.sid), [...avoid, fmtp]);
-    if (!MediaPolicy.hardwareH264(next) || next.sdpFmtpLine === fmtp) return;
+    if (!MediaPolicy.hardwareH264(next) || next.sdpFmtpLine === fmtp) return false;
     avoid.push(fmtp);
     tuneSenders(peer);
+    return true;
   }
 
   // Laboratório da transmissão do celular (lab-tela.js): números de envio da tela para cada espectador e de
@@ -775,7 +824,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     const now = performance.now();
     try {
       if (sfu?.active()) { await sfu.stats(); syncScreenSubscriptions(); if (!$('#settings')?.classList.contains('hidden')) renderDiagnostics(); return; }
-      const ladders = [];
+      const ladders = [], sharing = [];
       await Promise.allSettled([...state.peers].map(async ([sid, peer]) => {
         const report = await peer.pc.getStats();
         if (!active(peer)) return;
@@ -825,14 +874,33 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
           // H.264 no processador em vez da placa de vídeo, por duas amostras seguidas do perfil pedido
           // (logo depois de uma troca, a amostra ainda pode ser do codificador anterior).
           const asked = screenSender.getParameters().encodings?.[0]?.codec?.sdpFmtpLine;
-          const software = codec === 'video/H264' && r.powerEfficientEncoder === false && (!asked || asked === codecStats?.sdpFmtpLine);
+          const h264 = codec === 'video/H264';
+          const software = r.powerEfficientEncoder === false && (!h264 || !asked || asked === codecStats?.sdpFmtpLine);
           peer.softwareSamples = software ? (peer.softwareSamples || 0) + 1 : 0;
-          if (peer.softwareSamples >= 2) escapeSoftwareH264(peer, screenSender, codecStats.sdpFmtpLine);
+          if (peer.softwareSamples >= 2) {
+            peer.softwareSamples = 0;
+            // Sem placa que codifique (ou com um espectador em VP8), a captura volta para a dica do perfil.
+            if (!(h264 && escapeSoftwareH264(peer, screenSender, codecStats.sdpFmtpLine)) && !state.screenSoftware) { state.screenSoftware = true; hintScreen(); }
+          }
           // Processador no limite com AV1/VP9: primeiro troca para o codec leve, mantendo a resolução.
           peer.cpu = MediaPolicy.cpuStrain(peer.cpu, { limited: load.cpu && !state.screenCodecFallback, codec }, now);
           if (peer.cpu.fallback) lighterCodec(codec);
           peer.heavy = MediaPolicy.sustained(peer.heavy, load.heavy && preset.hint === 'detail' && !state.screenMotion, now);
           if (peer.heavy.reached) heavyContent();
+          // Um teste da internet por vez: dois juntos se atrapalhariam na mesma subida.
+          const estimated = peer.estimate && now - peer.estimate.at < 8000 ? peer.estimate.bitrate : null;
+          const cap = peer.relayed ? MediaPolicy.RELAY.bitrate : Infinity;
+          const share = Math.min(cap, videoBitrates().get(sid)?.screen || 0), full = Math.min(cap, MediaPolicy.screenTarget(preset, demandOf(sid), peer.adaptation.level || 0).bitrate);
+          // Com várias pessoas, primeiro cada uma alcança a parte dela, a começar por quem está pior; depois
+          // mede já para o próximo passo do orçamento.
+          const lack = (id, bitrate) => { const cut = videoBitrates().get(id)?.screen; return cut > 0 && bitrate > 0 ? bitrate / cut : Infinity; };
+          const others = [...state.peers].filter(([id, other]) => other !== peer && viewers().includes(id) && !(other.band?.fails > 0)).map(([id, other]) => lack(id, other.estimate?.bitrate));
+          const worst = Math.min(Infinity, ...others), behind = worst < 1.05 && worst < lack(sid, estimated);
+          const wanted = Math.min(full, watchers() > 1 && worst >= 1.05 ? share * MediaPolicy.UPLINK.up : share);
+          peer.band = MediaPolicy.bandWatch(peer.band, { active: stats.screen.progressing, available: estimated, rtt: stats.rtt, ceiling: (peer.bandCeiling || 0) * 1000,
+            wanted, canProbe: !behind && ![...state.peers.values()].some((other) => other.bandCap || (other !== peer && other.band?.probe)) }, now);
+          sharing.push({ sid, available: estimated, sent: stats.screen.bitrate, rtt: stats.rtt, share, wanted: full, tested: peer.band.fails > 0 });
+          if (peer.band.ask) probeBand(peer, estimated, full).catch((error) => console.warn('Teste da internet:', error.name));
           const awaitingCodec = peer.cpu.since != null;
           if (preset.adaptive && !awaitingCodec) {
             const demand = demandOf(sid), level = peer.adaptation.level || 0;
@@ -868,6 +936,10 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
           }
         }
       }));
+      // A subida é uma só: um orçamento para todos, em vez de cada conexão tentar pegar tudo.
+      const budget = MediaPolicy.uplinkBudget(uplink, watchers());
+      uplink = MediaPolicy.uplinkWatch(uplink, sharing, now);
+      if (MediaPolicy.uplinkBudget(uplink, watchers()) !== budget) tuneSenders();
       // O processador e a internet de envio são de todos os espectadores. Quando vários engasgam juntos,
       // desce primeiro o bloco menor, que libera processador e banda com a menor perda visível; um de cada
       // vez, com ~3 s entre uma descida e outra. Assim o 1080p só desce se ainda faltar. Na volta, o maior

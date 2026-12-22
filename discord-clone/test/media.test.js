@@ -214,9 +214,42 @@ test('H.264 goes to the profiles the graphics card encodes: Main, then Baseline 
 test('viewer demand follows the displayed image, pixel density and selected mode', () => {
   assert.deepEqual(policy.viewerDemand({ width: 640, height: 500 }), { mode: 'auto', maxHeight: 360, background: false });
   assert.equal(policy.viewerDemand({ width: 640, height: 500, pixelRatio: 2 }).maxHeight, 720);
-  assert.equal(policy.viewerDemand({ mode: 'source', width: 160, height: 90 }).maxHeight, 1080);
+  assert.deepEqual(policy.viewerDemand({ mode: 'source', width: 480, height: 300 }), { mode: 'source', maxHeight: 1080, background: false });
+  assert.deepEqual(policy.viewerDemand({ mode: 'source', width: 160, height: 90 }), { mode: 'auto', maxHeight: 180, background: false }, 'a thumbnail does not take bandwidth from the big stream');
+  assert.deepEqual(policy.viewerDemand({ mode: 'source' }), { mode: 'source', maxHeight: 1080, background: false }, 'before the video has a size');
   assert.equal(policy.viewerDemand({ mode: 'economy', width: 1920, height: 1080 }).maxHeight, 720);
   assert.equal(policy.screenTarget(policy.presets.p1080_60, { background: true }).fps, 5);
+});
+
+test('watching starts in Mais nitidez on a computer and Automática on a phone; only Mais nitidez gets the full 30 Mbps', () => {
+  assert.equal(policy.defaultWatchMode(false), 'source');
+  assert.equal(policy.defaultWatchMode(true), 'auto');
+  const motion = policy.presets.p1080_60;
+  assert.deepEqual(policy.screenTarget(motion, { mode: 'source', maxHeight: 1080 }), { height: 1080, fps: 60, bitrate: 30_000_000 });
+  assert.deepEqual(policy.screenTarget(motion, { mode: 'auto', maxHeight: 1080 }), { height: 1080, fps: 60, bitrate: 8_000_000 });
+  assert.equal(policy.screenTarget(motion, { mode: 'source', maxHeight: 1080, background: true }).height, 360, 'a hidden page still saves');
+  // Três pessoas em Mais nitidez no limite padrão: cada uma com a imagem cheia.
+  const peers = ['a', 'b', 'c'].map((sid) => ({ sid, watching: true, demand: { mode: 'source', maxHeight: 1080 } }));
+  const rates = policy.allocate(policy.DEFAULT_UPLOAD, peers, { screen: true, screenAudio: true, preset: motion });
+  assert.deepEqual([...rates.values()].map((r) => r.screen), [30_000_000, 30_000_000, 30_000_000]);
+});
+
+test('the upload limit defaults to 200 Mbps, replaces the old saved default once and keeps what the person chose', () => {
+  assert.equal(policy.uploadLimit(null), 200);
+  assert.equal(policy.uploadLimit('50', false), 200, 'saved by 2.9.0 or older without a choice');
+  assert.equal(policy.uploadLimit('50', true), 50, 'chosen after the change');
+  assert.deepEqual(['3', '5', '10', '20', '100'].map((v) => policy.uploadLimit(v, false)), [3, 5, 10, 20, 100]);
+  assert.equal(policy.uploadLimit('99999'), 1000);
+  assert.equal(policy.uploadLimit('lixo'), 200);
+});
+
+test('on Windows, Movimento leaves the frame rate control to the graphics card; software encoders keep the motion hint', () => {
+  const { p1080_60, p1080, phone720 } = policy.presets;
+  assert.equal(policy.screenHint(p1080_60, { windows: true }), '');
+  assert.equal(policy.screenHint(p1080_60, { windows: true, software: true }), 'motion');
+  assert.equal(policy.screenHint(p1080_60, { windows: false }), 'motion');
+  assert.equal(policy.screenHint(p1080, { windows: true }), 'detail');
+  assert.equal(policy.screenHint(phone720, { windows: true }), 'motion');
 });
 
 test('allocation gives unused thumbnail bandwidth to larger viewers, reserves screen audio and ignores browser estimates', () => {
@@ -337,6 +370,94 @@ test('the start bitrate goes only on the H.264 payloads of the chosen video sect
   assert.equal(policy.startBitrate(sdp, { 2: 5400 }), sdp, 'idempotent');
   assert.equal(policy.startBitrate(answerSdp, {}), answerSdp);
   assert.equal(policy.startBitrate(answerSdp.replace(/\r\n/g, '\n'), { 2: 5400 }), sdp.replace(/\r\n/g, '\n'));
+});
+
+test('the bandwidth ceiling goes only on the chosen video sections, before the attributes', () => {
+  const sdp = policy.bandwidthCeiling(answerSdp, { 2: 60_000 });
+  const sections = sdp.split('\r\nm=');
+  assert.equal(sections[0] + sections[1] + sections[2], answerSdp.split('\r\nm=').slice(0, 3).join(''), 'session, audio and camera untouched');
+  assert.match(sections[3], /^video [^\r]*\r\nb=AS:60000\r\na=mid:2\r\n/);
+  assert.equal(policy.bandwidthCeiling(sdp, { 2: 60_000 }), sdp, 'idempotent');
+  assert.equal(policy.bandwidthCeiling(sdp, { 2: 60_001 }), sdp.replace('b=AS:60000', 'b=AS:60001'), 'a new value replaces the old one');
+  // Como o Chrome escreve de verdade: a linha c= vem antes, e o b= dela fica entre c= e a=.
+  const real = answerSdp.replace('a=mid:2', 'c=IN IP4 0.0.0.0\r\na=mid:2');
+  assert.match(policy.bandwidthCeiling(real, { 2: 60_000 }), /c=IN IP4 0\.0\.0\.0\r\nb=AS:60000\r\na=mid:2/);
+  assert.equal(policy.bandwidthCeiling(answerSdp, {}), answerSdp);
+  assert.equal(policy.bandwidthCeiling(answerSdp, { 0: 60_000 }), answerSdp, 'never on audio');
+  assert.equal(policy.bandwidthCeiling(answerSdp.replace(/\r\n/g, '\n'), { 2: 60_000 }), sdp.replace(/\r\n/g, '\n'));
+});
+
+test('the internet meter tests again after a squeeze, and gives up slowly when the internet really is that', () => {
+  const at = (watch, now, available, extra = {}) => policy.bandWatch(watch, { active: true, available, wanted: 30e6, rtt: .03, ceiling: 60e6, ...extra }, now);
+  let watch = at(undefined, 0, 60e6);
+  assert.equal(watch.ask, false, 'room to spare: nothing to test');
+  watch = at(watch, 1500, 7e6);
+  assert.equal(watch.ask, false, 'it just fell');
+  const queued = at(watch, 3000, 7e6, { rtt: .2 });
+  assert.equal(queued.ask, false, 'packets are queued: still settling');
+  assert.equal(at(queued, 4500, 7e6).ask, false, 'the queue just drained');
+  assert.equal(at(queued, 6000, 7e6).ask, true);
+  watch = at(watch, 4500, 7e6);
+  assert.equal(watch.ask, true, 'it fell without a queue and stopped falling: a hiccup of the computer');
+  watch = at(watch, 5000, 14e6);
+  assert.equal(watch.ask, false, 'the result is still coming');
+  watch = at(watch, 6000, 14e6);
+  assert.equal(watch.ask, true, 'it worked: test the next step right away');
+  watch = at(watch, 10_500, 40e6);
+  assert.deepEqual([watch.ask, watch.fails], [false, 0], 'it fits again: stop');
+  // Medida errada do começo: 3 Mbps logo depois de entrar testa de novo sem esperar; o mesmo valor mais tarde, não.
+  assert.equal(at(undefined, 0, 3e6).ask, false, 'the first test is still running');
+  assert.equal(at(at(undefined, 0, 3e6), 1500, 3e6).ask, true);
+  assert.equal(at(at(undefined, 0, 6e6), 1500, 6e6).ask, false, 'close to the starting rate: normal');
+  assert.equal(at(at(at(undefined, 0, 60e6), 6000, 60e6), 7500, 3e6).ask, false);
+  // Conexão que acabou de abrir, ainda sem teto: o primeiro teste sai depois de 1 s, sem esperar os 3 s de calma.
+  assert.equal(at(at(undefined, 0, 7e6, { ceiling: 0 }), 900, 7e6, { ceiling: 0 }).ask, false);
+  assert.equal(at(at(undefined, 0, 7e6, { ceiling: 0 }), 1500, 7e6, { ceiling: 0 }).ask, true);
+  // Encostado no teto que nós mesmos pusemos: a internet aguenta mais, testa sem esperar.
+  assert.equal(at(at(undefined, 0, 24e6, { ceiling: 24e6 }), 1500, 24e6, { ceiling: 24e6 }).ask, true);
+  // Internet que é aquilo mesmo: os testes rareiam até um a cada 80 s.
+  let slow = at(undefined, 0, 8e6), asks = [];
+  for (let now = 1500; now <= 300_000; now += 1500) { slow = at(slow, now, 8e6); if (slow.ask) asks.push(now); }
+  assert.ok(asks.length >= 5 && asks.length <= 8, `${asks.length} tests in 5 min`);
+  assert.ok(asks.at(-1) - asks.at(-2) >= 80_000);
+  // Com os pacotes em fila (ida e volta subiu), com outro teste em andamento ou sem ninguém assistindo, não testa.
+  assert.equal(at(at(undefined, 0, 8e6), 9000, 8e6, { rtt: .2 }).ask, false);
+  assert.equal(at(at(undefined, 0, 8e6), 9000, 8e6, { canProbe: false }).ask, false);
+  assert.equal(at(at(undefined, 0, 8e6), 9000, 8e6, { active: false }).ask, false);
+});
+
+test('several viewers share one upload budget that grows while it fits and backs off when they squeeze together', () => {
+  assert.equal(policy.uplinkBudget({}, 1), Infinity, 'a single viewer is left to the browser');
+  assert.equal(policy.uplinkBudget({}, 3), 24e6, '8 Mbps each, as always');
+  assert.equal(policy.uplinkBudget({ known: 48e6 }, 2), 38.4e6, 'or what the first viewer already proved');
+  // Simulação: três pessoas querendo 30 Mbps e uma subida de "link". O teste de cada conexão mede ~60% dela.
+  const run = (link, seconds, slow = {}) => {
+    // Antes da transmissão a chamada já mediu a ida e volta sem fila.
+    let uplink = policy.uplinkWatch({}, ['a', 'b', 'c'].map((sid) => ({ sid, available: 60e6, sent: 0, rtt: .03, share: 8e6, wanted: 30e6 })), -1500); const history = [];
+    for (let now = 0; now <= seconds * 1000; now += 1500) {
+      const budget = policy.uplinkBudget(uplink, 3), share = Math.min(30e6, budget / 3), squeezed = share * 3 > link;
+      const viewers = ['a', 'b', 'c'].map((sid) => {
+        const room = slow[sid] || (squeezed ? link / 3 * .85 : 60e6), sent = Math.min(share, room);
+        return { sid, available: Math.min(room, Math.max(share, link * .6)), sent, rtt: squeezed ? .2 : .03, share, wanted: 30e6, tested: !!slow[sid] };
+      });
+      uplink = policy.uplinkWatch(uplink, viewers, now);
+      history.push({ now, budget: policy.uplinkBudget(uplink, 3), squeezed });
+    }
+    return history;
+  };
+  const fast = run(200e6, 30);
+  assert.equal(fast.at(-1).budget, 90e6, 'fast internet: everyone gets the full 30 Mbps');
+  assert.ok(fast.find((x) => x.budget === 90e6).now <= 18_000);
+  const narrow = run(40e6, 300);
+  assert.ok(narrow.at(-1).budget > 30e6 && narrow.at(-1).budget < 46e6, `stays around the 40 Mbps link (${narrow.at(-1).budget})`);
+  assert.ok(narrow.slice(-100).filter((x) => x.squeezed).length <= 10, 'and rarely goes over it');
+  // Só uma pessoa com internet lenta: as outras duas sobem do mesmo jeito.
+  assert.ok(run(200e6, 30, { b: 4e6 }).at(-1).budget / 3 > 27e6);
+  // A divisão respeita o orçamento, e o limite de upload escolhido continua valendo.
+  const peers = ['a', 'b', 'c'].map((sid) => ({ sid, watching: true, demand: { mode: 'source', maxHeight: 1080 } }));
+  const options = { screen: true, preset: policy.presets.p1080_60 };
+  assert.deepEqual([...policy.allocate(200, peers, { ...options, uplink: 36e6 }).values()].map((x) => x.screen), [12e6, 12e6, 12e6]);
+  assert.ok([...policy.allocate(10, peers, { ...options, uplink: 36e6 }).values()].every((x) => x.screen < 3e6));
 });
 
 // Oferta de quem transmite como o Chrome gera: voz (mid 0), tela (mid 1) e som da tela (mid 2), com RED.
@@ -715,7 +836,8 @@ test('a screen joining a call that only carried audio tells the encoder where to
   const video = h.peer.senders.screen.find((s) => s.track.kind === 'video');
   h.peer.pc.getTransceivers().find((t) => t.sender === video).mid = '2';
   const offer = { type: 'offer', sdp: answerSdp };
-  assert.equal(h.media.remoteDescription(h.peer, offer), offer, 'offers are not touched');
+  const ceiling = (sdp) => policy.bandwidthCeiling(sdp, { 2: 24_000 });
+  assert.equal(h.media.remoteDescription(h.peer, offer), offer, 'the connection opens without a ceiling: with one, lossy Wi-Fi started frozen');
   const kbps = Math.round(h.media.videoBitrates().get('viewer').screen * .9 / 1000);
   assert.ok(kbps >= 3000, `90% of the viewer's screen budget (${kbps} kbps)`);
   const answer = h.media.remoteDescription(h.peer, { type: 'answer', sdp: answerSdp });
@@ -723,6 +845,9 @@ test('a screen joining a call that only carried audio tells the encoder where to
   assert.equal(answer.sdp, policy.startBitrate(answerSdp, { 2: kbps }));
   h.state.uploadMbps = 3;
   assert.equal(h.media.remoteDescription(h.peer, { type: 'answer', sdp: answerSdp }).sdp, answer.sdp, 'renegotiations keep the first value');
+  h.peer.bandCeiling = 24_000; // o medidor pôs um teto (probeBand): vale nas ofertas e nas respostas
+  assert.equal(h.media.remoteDescription(h.peer, offer).sdp, ceiling(answerSdp));
+  assert.equal(h.media.remoteDescription(h.peer, { type: 'answer', sdp: answerSdp }).sdp, ceiling(answer.sdp));
   const warm = mediaHarness();
   warm.state.local.camera = warm.stream([warm.track('video')]);
   warm.self.viewers = ['viewer']; warm.media.syncScreenSubscriptions(); await settle(warm);
@@ -730,6 +855,25 @@ test('a screen joining a call that only carried audio tells the encoder where to
   warm.peer.pc.getTransceivers().find((t) => t.sender === screenSender).mid = '2';
   const plainAnswer = { type: 'answer', sdp: answerSdp };
   assert.equal(warm.media.remoteDescription(warm.peer, plainAnswer), plainAnswer, 'a camera already warmed the estimate');
+  warm.state.local.screen = null;
+  assert.equal(warm.media.remoteDescription(warm.peer, plainAnswer), plainAnswer, 'without a screen nothing changes');
+});
+
+test('viewers who join at the same moment start one after the other; whoever joins alone does not wait', async () => {
+  const h = mediaHarness(), waits = [];
+  h.context.setTimeout = (fn, ms) => { if (ms >= 700) waits.push(ms); fn(); };
+  const others = ['b', 'c', 'd', 'e'].map((sid) => h.makePeer(sid));
+  for (const peer of others) h.state.peers.set(peer.sid, peer);
+  h.clock(5000);
+  h.self.viewers = ['viewer', 'b', 'c', 'd', 'e'];
+  h.media.syncScreenSubscriptions(); await settle(h); await Promise.all(others.map((peer) => peer.mediaQueue));
+  assert.deepEqual(waits, [700, 1400, 2100, 2100], 'never more than 2.1 s');
+  assert.ok(others.every((peer) => peer.senders.screen.some((sender) => sender.track?.kind === 'video')), 'everyone gets the screen');
+  // Bem depois: quem sai e volta sozinho começa na hora.
+  waits.length = 0; h.clock(60_000);
+  h.self.viewers = ['viewer']; h.media.syncScreenSubscriptions(); await Promise.all(others.map((peer) => peer.mediaQueue));
+  h.self.viewers = ['viewer', 'b']; h.media.syncScreenSubscriptions(); await others[0].mediaQueue;
+  assert.deepEqual(waits, []);
 });
 
 test('Movimento with several viewers: a tile without steps goes to 30 fps first, so 1080p keeps its resolution', async () => {
@@ -856,6 +1000,9 @@ test('viewer resize and background requests are coalesced without stopping the s
   // Harness voiceEntry is fixed; wire a second MediaSession with a receiver entry.
   const media = h.context.window.MediaSession({ state: h.state, socket, call: () => { throw Error('automatic requests must be quiet'); }, el: () => ({}), toast() {},
     voiceEntry: (sid) => sid === 'viewer' ? entry : h.self, member: () => ({}), render() {}, renderStage() {}, sendVoiceState() {}, preferCodec() {} });
+  // Em Automática a qualidade acompanha o tamanho do bloco (no computador o padrão é "Mais nitidez").
+  assert.equal(media.getWatchQuality('viewer'), 'source');
+  media.setWatchQuality('viewer', 'auto');
   media.syncViewerQuality(); width = 640; media.syncViewerQuality();
   await new Promise((r) => setTimeout(r, 300));
   assert.equal(h.calls.length, 1);

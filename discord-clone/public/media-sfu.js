@@ -170,7 +170,7 @@ window.MediaSfu = function ({ state, renderStage, applyAudio, watchSpeaking, unw
       return { ...base, videoCodec: 'vp8', backupCodec: false, simulcast: true, videoSimulcastLayers: height > 360 ? [layer(360, Math.min(450_000, bitrate / 2), 30)] : [],
         videoEncoding: { maxBitrate: bitrate, maxFramerate: 30 }, degradationPreference: 'balanced' };
     }
-    const top = { maxBitrate: Math.min(preset.bitrate, cap), maxFramerate: preset.fps };
+    const top = { maxBitrate: Math.min(preset.sfuBitrate || preset.bitrate, cap), maxFramerate: preset.fps };
     if (preset.hint === 'detail') {
       const codec = canSend('video/av1') ? 'av1' : canSend('video/vp9') ? 'vp9' : null;
       if (codec && oneLayerSvc()) return { ...base, videoCodec: codec, backupCodec: { codec: 'vp8', encoding: top }, simulcast: true, scalabilityMode: 'L1T1', screenShareSimulcastLayers: [], screenShareEncoding: top, degradationPreference: preset.degradation };

@@ -18,7 +18,11 @@
     auto: { label: 'Automática', desc: 'Fluida para cada espectador: reduz a resolução antes do FPS', width: 1920, height: 1080, fps: 30, hint: 'detail', degradation: 'maintain-resolution', adaptive: true, bitrate: 4_000_000, codecs: TEXT_CODECS },
     p720: { label: 'Economia · 720p / 30', desc: 'Menor uso de internet e processamento', width: 1280, height: 720, fps: 30, hint: 'detail', degradation: 'maintain-resolution', adaptive: true, bitrate: 2_500_000, codecs: TEXT_CODECS },
     p1080: { label: 'Nitidez · 1080p / 30', desc: 'Textos, trabalho e apresentações', width: 1920, height: 1080, fps: 30, hint: 'detail', degradation: 'maintain-resolution', adaptive: false, bitrate: 4_000_000, codecs: TEXT_CODECS },
-    p1080_60: { label: 'Movimento · 1080p / 60', desc: 'Jogos e vídeos; exige mais do computador', width: 1920, height: 1080, fps: 60, hint: 'motion', degradation: 'maintain-framerate-and-resolution', adaptive: true, steps: [1080, 900, 720], bitrate: 8_000_000, codecs: ['video/H264', 'video/VP8'] },
+    // Movimento: até 30 Mbps para quem assiste em "Mais nitidez" (o padrão no computador). Medido na call
+    // de verdade, com um jogo a 1080p60 pela placa: 8 Mbps = VMAF 77, 12 = 87, 20 = 95, 30 = 99 (igual ao
+    // original); 40 não melhora (docs/relatorios/TRANSMISSAO-MAXIMA-2026-12-21.md). "auto" é o teto de quem
+    // assiste em Automática (celulares) e "sfu" o do servidor de mídia, que codifica no processador.
+    p1080_60: { label: 'Movimento · 1080p / 60', desc: 'Jogos e vídeos; exige mais do computador', width: 1920, height: 1080, fps: 60, hint: 'motion', degradation: 'maintain-framerate-and-resolution', adaptive: true, steps: [1080, 900, 720], bitrate: 30_000_000, autoBitrate: 8_000_000, sfuBitrate: 8_000_000, codecs: ['video/H264', 'video/VP8'] },
     // Celular (app de Android, public/android-screen.js): H.264 ou VP8, que o celular codifica pelo chip
     // de vídeo (AV1 e VP9 sairiam no processador e esquentariam o aparelho). A captura cabe na caixa do
     // perfil nas duas posições: deitado 1280×576, em pé 320×720. Quando falta processador ou internet, a
@@ -41,17 +45,24 @@
   const watchModes = {
     auto: { label: 'Automática', desc: 'Acompanha o tamanho do vídeo e sua conexão' },
     economy: { label: 'Economia', desc: 'Até 720p e 15 fps, para gastar menos internet' },
-    source: { label: 'Mais nitidez', desc: 'Solicita a resolução da fonte, dentro da banda disponível' },
+    source: { label: 'Mais nitidez', desc: 'A melhor imagem que a sua internet e a de quem transmite aguentam' },
   };
+  // Padrão de quem assiste: "Mais nitidez" no computador. No celular segue a Automática: 30 Mbps gastariam
+  // mais de 200 MB por minuto nos dados móveis, e a tela pequena não mostra a diferença.
+  const defaultWatchMode = (touch) => (touch ? 'auto' : 'source');
 
   // Degraus fixos de resolução. Valores estáveis evitam reconfigurar o codificador a cada amostra.
   const STEPS = [1080, 720, 540, 360];
   const CODECS = ['video/H264', 'video/VP9', 'video/VP8', 'video/AV1'];
   const MAX_LEVEL = STEPS.length - 1;
 
+  // "Mais nitidez" num bloco com menos de 270 pontos de altura (miniatura) segue o tamanho dele: a imagem inteira
+  // ali não aparece e tiraria internet da transmissão que está grande. Ao crescer, volta a pedir a fonte.
+  const THUMBNAIL = 270;
   function viewerDemand({ mode = 'auto', width = 0, height = 0, pixelRatio = 1, aspect = 16 / 9, background = false, codecs = [] } = {}) {
     if (!watchModes[mode]) mode = 'auto';
     const pixels = Math.min(height, width / aspect) * Math.min(2, Math.max(1, pixelRatio));
+    if (mode === 'source' && pixels > 0 && pixels < THUMBNAIL) mode = 'auto';
     const maxHeight = mode === 'source' || !pixels ? 1080 : [180, 360, 540, 720, 1080].find((h) => h >= pixels) || 1080;
     const demand = { mode, maxHeight: mode === 'economy' ? Math.min(720, maxHeight) : maxHeight, background: !!background };
     if (codecs.length) demand.codecs = codecs.filter((c) => CODECS.includes(c)).slice(0, 4);
@@ -77,7 +88,8 @@
     if (demand.background) { height = Math.min(360, height); fps = Math.min(5, fps); }
     if (demand.fps > 0) fps = Math.min(fps, demand.fps); // bloco sem degraus a 30 fps para o 1080p manter os quadros
     if (level && preset.adaptive) height = stepHeight(height, level, preset.steps);
-    const bitrate = Math.max(150_000, Math.round(preset.bitrate * (height / preset.height) ** 1.5 * (fps / preset.fps) ** .7));
+    const ceiling = demand.mode === 'source' ? preset.bitrate : preset.autoBitrate || preset.bitrate;
+    const bitrate = Math.max(150_000, Math.round(ceiling * (height / preset.height) ** 1.5 * (fps / preset.fps) ** .7));
     return { height, fps, bitrate };
   }
 
@@ -98,16 +110,27 @@
     return rates;
   }
 
+  // Limite de upload (Configurações › Transmissão), em Mbps. O padrão era 50 até a 2.9.0, e toda vez que
+  // alguém salvava as configurações ele ficava gravado como se fosse escolha: um 50 gravado antes da troca
+  // ("migrated" falso) vira o padrão novo. Os outros valores são escolha da pessoa e ficam.
+  const MAX_UPLOAD = 1000, DEFAULT_UPLOAD = 200;
+  function uploadLimit(stored, migrated = true) {
+    const value = Number(stored);
+    if (!(value > 0) || (!migrated && value === 50)) return DEFAULT_UPLOAD;
+    return Math.min(MAX_UPLOAD, Math.max(3, value));
+  }
+
   // Tetos de bitrate a partir do upload informado. A estimativa de banda do navegador NÃO entra
   // aqui: limitar o codificador a ela impede a própria estimativa de subir (o erro da 0.9).
   // O controle de congestionamento do WebRTC já mantém o envio abaixo do que a rede aguenta.
-  function allocate(uploadMbps, peers, { screen = false, screenAudio = false, camera = false, preset = presets.auto } = {}) {
-    const upload = Math.min(100, Math.max(1, Number(uploadMbps) || 10)) * 1e6;
+  function allocate(uploadMbps, peers, { screen = false, screenAudio = false, camera = false, preset = presets.auto, uplink = Infinity } = {}) {
+    const upload = Math.min(MAX_UPLOAD, Math.max(1, Number(uploadMbps) || 10)) * 1e6;
     const reserves = peers.map((p) => 80_000 + (screenAudio && screen && p.watching ? 96_000 : 0));
+    // "uplink": quanto a subida aguenta de transmissão com várias pessoas assistindo (uplinkWatch).
     const pool = Math.max(0, upload * .85 - reserves.reduce((a, b) => a + b, 0));
     const targets = peers.map((p) => screen && p.watching ? screenTarget(preset, p.demand, p.level || 0) : null);
     const screenCaps = targets.map((target) => target ? target.bitrate : 0);
-    const screens = distribute(pool * (camera && screenCaps.some((cap) => cap > 0) ? .8 : 1), screenCaps);
+    const screens = distribute(Math.min(uplink, pool * (camera && screenCaps.some((cap) => cap > 0) ? .8 : 1)), screenCaps);
     const cameras = camera ? distribute(pool - screens.reduce((a, b) => a + b, 0), peers.map(() => 1_200_000)) : peers.map(() => 0);
     return new Map(peers.map((p, i) => [p.sid, { screen: screens[i], camera: cameras[i], target: targets[i] }]));
   }
@@ -248,6 +271,14 @@
     const index = H264_HARDWARE.indexOf(/profile-level-id=([0-9a-f]{4})/i.exec(fmtp)?.[1].toLowerCase());
     return (index < 0 ? H264_HARDWARE.length : index) + (/packetization-mode=1/.test(fmtp) ? 0 : H264_HARDWARE.length + 1);
   }
+  // Dica de conteúdo da captura (track.contentHint). No Windows, com "motion" o Chromium trata a tela como
+  // câmera e entrega o controle de taxa do H.264 da placa a um programa que joga quadros fora: 5 de cada 8
+  // transmissões perderam de 3,7% a 5,3% dos quadros; sem a dica, quem controla é a placa e foram 0 de 8
+  // (docs/relatorios/TRANSMISSAO-MAXIMA-2026-12-21.md). Com o codificador no processador (software) a dica
+  // continua: sem ela o OpenH264 e o VP8 entram no modo de texto, que é pior para jogo.
+  function screenHint(preset, { windows = false, software = false } = {}) {
+    return preset.hint === 'motion' && !preset.phone && windows && !software ? '' : preset.hint;
+  }
   const hardwareH264 = (codec) => String(codec?.mimeType).toLowerCase() === 'video/h264' && h264Rank(codec) < H264_HARDWARE.length;
   // Codec de envio entre os negociados (encodings[0].codec): o primeiro tipo pedido que a conexão tem;
   // no H.264, o perfil mais bem colocado que ainda não caiu no processador nesta conexão (avoid: fmtp).
@@ -292,6 +323,9 @@
   // seções de vídeo indicadas ({ mid: kbps }). O Chrome só lê esse parâmetro da descrição remota.
   // Uma tela em H.264 que entra numa conexão que só levava áudio começa a ~300 kbps e leva uns 20 s
   // para passar de 3 Mbps; VP8 e AV1 chegam lá sozinhos em 1–2 s.
+  // Começa em até 8 Mbps e sobe dali: começar perto dos 30 deixou a tela congelada por 5 s numa internet
+  // de 10 Mbps (medido), e quem tem mais chega lá em segundos.
+  const START_BITRATE = 8_000_000;
   function startBitrate(sdp, rates, codec = 'H264') {
     if (typeof sdp !== 'string' || !rates || !Object.keys(rates).length) return sdp;
     const eol = sdp.includes('\r\n') ? '\r\n' : '\n';
@@ -302,6 +336,125 @@
       const types = new Set(lines.map((line) => /^a=rtpmap:(\d+) ([\w-]+)\//.exec(line)).filter((m) => m?.[2].toUpperCase() === codec.toUpperCase()).map((m) => m[1]));
       return lines.map((line) => types.has(/^a=fmtp:(\d+) /.exec(line)?.[1]) && !line.includes('x-google-start-bitrate') ? `${line};x-google-start-bitrate=${kbps}` : line).join(eol);
     }).join(eol + 'm=');
+  }
+  // Teto de banda (b=AS, em kbps) nas seções de vídeo indicadas ({ mid: kbps }) da descrição remota. Sem ele, o
+  // Chromium só testa a internet até 5 Mbps (kDefaultMaxProbingBitrate) e o resto sobe ~8% por segundo: a
+  // transmissão levava uns 20 s para chegar a 30 Mbps. Com ele, o navegador mede a internet logo no começo
+  // e acerta nos dois sentidos (docs/relatorios/TRANSMISSAO-MAXIMA-2026-12-21.md). Quem decide quando informar
+  // e subir o teto é o medidor (bandWatch).
+  function bandwidthCeiling(sdp, ceilings) {
+    if (typeof sdp !== 'string' || !ceilings || !Object.keys(ceilings).length) return sdp;
+    const eol = sdp.includes('\r\n') ? '\r\n' : '\n';
+    return sdp.split(eol + 'm=').map((section, index) => {
+      if (!index || !section.startsWith('video')) return section;
+      const lines = section.split(eol), kbps = Math.round(ceilings[lines.find((line) => line.startsWith('a=mid:'))?.slice(6)]);
+      if (!(kbps > 0)) return section;
+      const kept = lines.filter((line) => !/^b=(AS|TIAS):/.test(line));
+      // Ordem do SDP: m=, i=, c=, b=, a=.
+      let at = 1;
+      while (/^[ic]=/.test(kept[at] || '')) at++;
+      kept.splice(at, 0, `b=AS:${kbps}`);
+      return kept.join(eol);
+    }).join(eol + 'm=');
+  }
+
+  // Medidor da internet durante a transmissão. Depois de um aperto, o navegador fica com uma estimativa baixa e
+  // a sobe a uns 40 kbps por segundo, mesmo com a internet de volta (issues.webrtc.org/589656810): a imagem
+  // demorava minutos para voltar. Quando a estimativa não comporta a taxa pedida ("wanted") e parou de cair, o
+  // medidor pede um teste ("ask"): uma rajada curta, de até o dobro da estimativa. Deu certo, testa de novo em
+  // seguida, até caber; não deu, espera cada vez mais (a internet é essa mesmo).
+  // A conexão abre sem teto nenhum, e o primeiro teste sai 1 s depois ("first"). Com o teto já na abertura, 18
+  // de 24 transmissões no Wi-Fi com 1% de perda começavam com ~5 s quase parados; sem ele, 23 de 55, como sempre
+  // foi (12 de 27 na 2.9.0). O app do Windows e do Linux resolve o resto (force-fieldtrials no desktop/main.js).
+  // A medida do começo às vezes sai errada (3 Mbps numa internet de 40, 1 em cada 5 partidas): se ela vier bem
+  // abaixo da taxa inicial, testa de novo logo no começo ("first"). Antes de 1 s o navegador ainda espera o
+  // resultado da primeira e ignora o pedido.
+  const BAND = { ceiling: 60_000, spare: 1.25, wait: 1_400, calm: 3_000, first: [1_000, 6_000], low: .6, gain: 1.15, queue: .06, retry: [5_000, 10_000, 20_000, 40_000, 80_000] };
+  function bandWatch(previous = {}, { active, available, wanted, rtt, ceiling = 0, canProbe = true } = {}, now) {
+    const next = { last: null, rtt: null, probe: null, fails: 0, began: null, until: now + BAND.calm, ...previous, ask: false };
+    if (!active || !(available > 0) || !(wanted > 0)) return { ...next, last: null, probe: null, began: null, until: now + BAND.calm };
+    next.began ??= now;
+    if (rtt >= 0) next.rtt = Math.min(next.rtt ?? rtt, rtt);
+    if (next.probe) {
+      if (now - next.probe.at < BAND.wait) return next;
+      const won = available >= next.probe.from * BAND.gain;
+      next.fails = won ? 0 : next.fails + 1;
+      next.until = won ? now : now + BAND.retry[Math.min(next.fails, BAND.retry.length) - 1];
+      next.probe = null;
+      next.last = available;
+    }
+    const falling = next.last > 0 && available < next.last * .97;
+    next.last = available;
+    if (available >= wanted * 1.1) return { ...next, fails: 0, until: now };
+    // Ainda sem teto, ou encostado no nosso próprio teto: não é a internet que limita, não precisa esperar.
+    if (available >= ceiling * .95 && !next.fails) next.until = now;
+    if (now - next.began < BAND.first[0]) return next;
+    if (now - next.began < BAND.first[1] && !next.fails && available < Math.min(wanted, START_BITRATE) * BAND.low) next.until = now;
+    // Pacotes em fila (a ida e volta subiu): espera assentar antes de testar. Queda sem fila costuma ser um
+    // engasgo do computador (jogo pesado), e basta não cair mais.
+    if (rtt > next.rtt + BAND.queue) return { ...next, until: Math.max(next.until, now + BAND.calm) };
+    if (falling) return next;
+    return canProbe && now >= next.until ? { ...next, ask: true, probe: { at: now, from: available } } : next;
+  }
+
+  // Subida dividida entre quem assiste. Cada conexão mede a internet sozinha, como se fosse a única: com três
+  // pessoas a 30 Mbps numa subida de 40, uma ficava com 4 Mbps, outra com 14, e todas congelavam (medido). Aqui
+  // há um orçamento só, repartido por igual (allocate): começa nos 8 Mbps por pessoa de sempre, cresce enquanto
+  // cabe e recua quando duas ou mais conexões apertam juntas. Uma sozinha apertada é a internet de quem assiste,
+  // e não mexe na dos outros. "edge" é onde não coube: perto dele cresce devagar e espera cada vez mais.
+  // Nunca desce dos 8 Mbps por pessoa: abaixo disso cada conexão se vira como sempre se virou. Com uma pessoa
+  // só não há orçamento: o navegador já acerta sozinho.
+  const UPLINK = { share: 8_000_000, gap: 700, longest: 2_100, known: .8, up: 1.5, near: 1.12, back: .88, used: .6, queue: .06, window: 3_500, calm: 3_000, episode: 5_000, retry: [8_000, 16_000, 32_000, 64_000] };
+  const sum = (values) => values.reduce((a, b) => a + b, 0);
+  function uplinkBudget(uplink = {}, count = 0) {
+    if (count < 2) return Infinity;
+    return uplink.edge ? uplink.budget : Math.max(uplink.budget || 0, UPLINK.share * count, (uplink.known || 0) * UPLINK.known);
+  }
+  // Cada espectador: { sid, available (estimativa), sent (bits/s enviados), rtt, share (o que lhe cabe hoje),
+  // wanted (o que ele aproveitaria), tested (o medidor já viu que a internet dele não passa disso) }.
+  function uplinkWatch(previous = {}, viewers = [], now) {
+    const next = { budget: 0, edge: 0, known: 0, until: now + UPLINK.calm, tightAt: -Infinity, grewAt: -Infinity, edgeAt: 0, fails: 0, sent: 0, ...previous, seen: {} };
+    for (const viewer of viewers) {
+      const old = previous.seen?.[viewer.sid] || {}, rtt = viewer.rtt >= 0 ? Math.min(old.rtt ?? viewer.rtt, viewer.rtt) : old.rtt;
+      // Aperto de verdade derruba a estimativa para perto do que está saindo; oscilar lá em cima não conta.
+      const fell = old.available > 0 && viewer.available > 0 && viewer.available < old.available * .95 && viewer.available < viewer.share * 1.2;
+      const hit = fell || viewer.rtt > rtt + UPLINK.queue;
+      next.seen[viewer.sid] = { rtt, available: viewer.available || old.available, at: hit ? now : old.at ?? -Infinity };
+    }
+    const count = viewers.length, sent = sum(viewers.map((viewer) => viewer.sent || 0)), peak = Math.max(sent, next.sent);
+    next.sent = sent;
+    if (count < 2) return { ...next, budget: 0, edge: 0, fails: 0, until: now + UPLINK.calm, known: viewers[0]?.available || next.known };
+    next.budget = uplinkBudget(next, count);
+    const tight = Object.values(next.seen).filter((viewer) => now - viewer.at <= UPLINK.window).length;
+    if (tight >= Math.max(2, Math.ceil(count / 2))) {
+      const floor = UPLINK.share * count;
+      if (next.budget <= floor) return { ...next, tightAt: now, until: now + UPLINK.calm };
+      // Um aperto dura várias amostras. O ponto que não coube é o da primeira; nas outras só o orçamento
+      // acompanha o que passa de fato, para voltar depressa quando a fila esvaziar. Cresceu no meio e apertou
+      // de novo: é outro ponto que não coube.
+      const again = now - next.tightAt < UPLINK.episode && next.grewAt <= next.tightAt;
+      const room = again ? sent : Math.min(next.budget, peak) * UPLINK.back;
+      // Não coube o orçamento inteiro; ou, se ele nem estava em uso, a internet é que encolheu.
+      if (!again) { next.edge = peak >= next.budget * .75 ? next.budget : peak || next.budget; next.edgeAt = now; next.fails++; }
+      return { ...next, tightAt: now, budget: Math.max(floor, Math.min(next.budget, room || next.budget)), until: now + UPLINK.calm };
+    }
+    const wanted = sum(viewers.map((viewer) => viewer.wanted || 0));
+    if (now < next.until || next.budget >= wanted) return next;
+    // Só cresce com o orçamento de hoje em uso e com cada conexão já medida para a parte dela.
+    const usable = sum(viewers.map((viewer) => Math.min(viewer.share, viewer.available || viewer.share)));
+    if (sent < usable * UPLINK.used || !viewers.every((viewer) => viewer.tested || viewer.available >= viewer.share * .95)) return next;
+    // O que uma conexão mediu mais o que as outras mandavam junto é o que a subida já mostrou aguentar.
+    const proven = Math.max(...viewers.map((viewer) => (viewer.available || 0) + sent - (viewer.sent || 0))) * .9;
+    // Passou do ponto que não cabia, e coube; ou um teste mostrou folga: o aperto foi passageiro.
+    if (next.edge && (next.budget > next.edge * 1.02 || proven > next.edge * 1.1)) next.edge = next.fails = 0;
+    let budget = Math.min(wanted, next.budget * UPLINK.up, Math.max(proven, next.budget));
+    const safe = next.edge * .9;
+    if (next.edge && budget > safe) {
+      if (next.budget < safe * .98) budget = safe;
+      else if (now - next.edgeAt < UPLINK.retry[Math.min(next.fails, UPLINK.retry.length) - 1]) return next;
+      else { budget = Math.min(wanted, next.budget * UPLINK.near); next.edgeAt = now; }
+    }
+    return { ...next, budget, grewAt: now, until: now + UPLINK.calm };
   }
   // Som da tela em estéreo no P2P. O Chrome só decodifica Opus em estéreo quando a descrição LOCAL de
   // quem recebe pede (stereo=1), e só codifica em estéreo quando a REMOTA de quem envia pede. Sem isso o
@@ -348,5 +501,5 @@
     const captured = measurements.some((item) => Number.isFinite(item.sourceFps)) ? `captura ${range('sourceFps')} fps` : '';
     return [size, `${range('fps')} fps`, captured, rate, codecs].filter(Boolean).join(' · ');
   }
-  return { presets, sharePresetKeys, defaultSharePreset, sharePresetFor, watchModes, CODECS, captureFps, viewerDemand, screenTarget, stepHeights, allocate, screenEncoding, relayCap, RELAY, screenCodecs, h264Rank, hardwareH264, pickCodec, cpuFallback, cpuStrain, sustained, encoderLoad, strained, adapt, ladder, encoding, enqueue, startBitrate, audioMids, opusStereo, formatVideoStats };
+  return { presets, sharePresetKeys, defaultSharePreset, sharePresetFor, watchModes, defaultWatchMode, uploadLimit, DEFAULT_UPLOAD, CODECS, captureFps, viewerDemand, screenTarget, stepHeights, allocate, screenEncoding, relayCap, RELAY, screenCodecs, h264Rank, screenHint, hardwareH264, pickCodec, cpuFallback, cpuStrain, sustained, encoderLoad, strained, adapt, ladder, encoding, enqueue, startBitrate, START_BITRATE, bandwidthCeiling, BAND, bandWatch, UPLINK, uplinkBudget, uplinkWatch, audioMids, opusStereo, formatVideoStats };
 });
