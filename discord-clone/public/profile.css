@@ -122,7 +122,7 @@ button.pc-role.add:hover { background: rgba(255, 255, 255, .12); color: var(--te
 #profile-card.has-bg .pc-btn:not(.primary):hover { background: rgb(0 0 0 / .62); }
 #profile-card.has-bg .pc-timeout { background: rgb(44 32 8 / .75); backdrop-filter: blur(10px); }
 #profile-card.has-bg .pc-panel { text-shadow: 0 1px 3px rgb(0 0 0 / .9); }
-#profile-card.has-bg .pc-panel :is(.pc-label, .pc-since, .muted-text) { color: var(--text-strong); }
+#profile-card.has-bg .pc-panel .pc-label, #profile-card.has-bg .pc-panel .pc-since, #profile-card.has-bg .pc-panel .muted-text { color: var(--text-strong); }
 #profile-card.has-bg .pc-bio { color: var(--text-strong); }
 #profile-card.has-bg .pc-playing-text span { color: var(--text); }
 #profile-card.has-bg .pc-playing-icon { background: rgb(0 0 0 / .45); backdrop-filter: blur(10px); }

@@ -45,8 +45,11 @@
 #server-settings .admin-content .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 10px; color: var(--interactive); font-size: 14px; font-weight: 600; transition: transform .12s; }
 #server-settings .admin-content .btn-ghost:hover:not(:disabled) { background: var(--hover-strong); color: var(--text-strong); }
 #server-settings .admin-content .btn-ghost.danger { color: var(--red); }
-#server-settings :is(.btn-primary, .btn-save, .btn-secondary, .btn-danger-outline, .btn-ghost):active:not(:disabled) { transform: scale(.97); }
-#server-settings :is(.btn-primary, .btn-save, .btn-secondary, .btn-danger-outline, .btn-ghost):disabled { opacity: .45; box-shadow: none; }
+#server-settings .btn-primary:active:not(:disabled), #server-settings .btn-save:active:not(:disabled),
+#server-settings .btn-secondary:active:not(:disabled), #server-settings .btn-danger-outline:active:not(:disabled),
+#server-settings .btn-ghost:active:not(:disabled) { transform: scale(.97); }
+#server-settings .btn-primary:disabled, #server-settings .btn-save:disabled, #server-settings .btn-secondary:disabled,
+#server-settings .btn-danger-outline:disabled, #server-settings .btn-ghost:disabled { opacity: .45; box-shadow: none; }
 #server-settings .icon-btn { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--interactive); background: var(--bg-panel); transition: none; }
 #server-settings .admin-content .icon-btn:hover:not(:disabled) { background: var(--hover-strong); color: var(--text-strong); }
 #server-settings .admin-content .icon-btn.danger:hover:not(:disabled) { background: var(--red-dark); color: #fff; }

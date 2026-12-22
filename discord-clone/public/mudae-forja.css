@@ -177,7 +177,7 @@ svg.forja-medal .fm-edge-run { animation: forja-edge-run calc(var(--motion-large
 .forja-hearth .fh-brick { fill: color-mix(in srgb, var(--bg-input) 88%, var(--text-muted)); }
 .forja-hearth .fh-brick.t1 { fill: color-mix(in srgb, var(--bg-input) 94%, var(--text-muted)); }
 .forja-hearth .fh-brick.t2 { fill: color-mix(in srgb, var(--bg-input) 80%, var(--text-muted)); }
-.forja-hearth :is(.ff-stone, .fh-sill, .fh-cap) { fill: color-mix(in srgb, var(--bg-input) 78%, var(--text-muted)); stroke: color-mix(in srgb, var(--bg-rail) 70%, black); stroke-width: 1.1; stroke-linejoin: round; }
+.forja-hearth .ff-stone, .forja-hearth .fh-sill, .forja-hearth .fh-cap { fill: color-mix(in srgb, var(--bg-input) 78%, var(--text-muted)); stroke: color-mix(in srgb, var(--bg-rail) 70%, black); stroke-width: 1.1; stroke-linejoin: round; }
 .forja-hearth .ff-stone.alt { fill: color-mix(in srgb, var(--bg-input) 86%, var(--text-muted)); }
 .forja-hearth .fh-cap-top { fill: color-mix(in srgb, var(--bg-input) 62%, var(--text-muted)); stroke: color-mix(in srgb, var(--bg-rail) 70%, black); stroke-width: 1.1; stroke-linejoin: round; }
 .forja-hearth .fh-sill-top { stroke: color-mix(in srgb, var(--text-strong) 22%, transparent); stroke-width: 1; }
@@ -195,9 +195,9 @@ svg.forja-medal .fm-edge-run { animation: forja-edge-run calc(var(--motion-large
 .forja-scene.cold .forja-hearth .ff-heat { opacity: .06; animation: none; }
 .forja-scene.cold .forja-hearth .ff-flames { opacity: 0; transform: scale(1, .4); }
 .forja-scene.cold .forja-hearth .ff-flame { animation: none; }
-.forja-scene.hot .forja-hearth :is(.ff-fire, .ff-warm, .ff-flames) { opacity: 1; }
+.forja-scene.hot .forja-hearth .ff-fire, .forja-scene.hot .forja-hearth .ff-warm, .forja-scene.hot .forja-hearth .ff-flames { opacity: 1; }
 .forja-scene.hot .forja-hearth .ff-flames { transform: scale(1.1, 1.45); }
-.forja-scene.hot .forja-hearth :is(.ff-heat, .ff-flame) { animation-duration: .5s; }
+.forja-scene.hot .forja-hearth .ff-heat, .forja-scene.hot .forja-hearth .ff-flame { animation-duration: .5s; }
 
 /* O chão de lajes (do tema), com o reflexo do fogo. */
 .forja-floor { position: absolute; inset: auto 0 0; display: block; width: 100%; height: calc(var(--anvil-b) + 12px); }
@@ -233,10 +233,10 @@ svg.forja-medal .fm-edge-run { animation: forja-edge-run calc(var(--motion-large
 
 /* A bigorna: deslocada para a esquerda para a face (e não o chifre) ficar no meio. */
 .forja-anvil { position: absolute; left: 50%; bottom: var(--anvil-b); display: block; width: var(--anvil-w); height: auto; margin-left: calc(var(--anvil-w) * -.66); overflow: visible; }
-.forja-anvil :is(.fa-warm, .fa-rim) { opacity: .55; transition: opacity var(--motion-large) var(--ease-enter); }
+.forja-anvil .fa-warm, .forja-anvil .fa-rim { opacity: .55; transition: opacity var(--motion-large) var(--ease-enter); }
 .forja-scene.cold .forja-anvil .fa-warm { opacity: 0; }
 .forja-scene.cold .forja-anvil .fa-rim { opacity: .08; }
-.forja-scene.hot .forja-anvil :is(.fa-warm, .fa-rim) { opacity: 1; }
+.forja-scene.hot .forja-anvil .fa-warm, .forja-scene.hot .forja-anvil .fa-rim { opacity: 1; }
 /* A sombra da medalha na face, que encolhe quando ela sobe. */
 .forja-medal-shadow {
   position: absolute; left: 50%; bottom: calc(var(--anvil-b) + var(--anvil-w) * .405 - 3px); width: calc(var(--medal-w) * .62); height: 7px; margin-left: calc(var(--medal-w) * -.31);
@@ -258,7 +258,7 @@ svg.forja-medal .fm-edge-run { animation: forja-edge-run calc(var(--motion-large
 .forja-scene:is(.cold, .forging) .forja-float { animation: none; transform: translateY(var(--lift)); }
 .forja-stage-medal { position: relative; z-index: 1; transform-origin: 50% 82%; }
 .forja-stage-medal > svg { display: block; width: 100%; height: auto; }
-.forja-stage-medal > :is(.forja-molten, .forja-shine) { position: absolute; inset: 0; height: 100%; pointer-events: none; }
+.forja-stage-medal > .forja-molten, .forja-stage-medal > .forja-shine { position: absolute; inset: 0; height: 100%; pointer-events: none; }
 .forja-scene.cold .forja-stage-medal > svg.forja-medal { opacity: .9; filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--text-strong) 12%, transparent)) brightness(.85); }
 .forja-mold { filter: brightness(.85); transition: filter var(--motion-large) var(--ease-enter); }
 .forja-scene.hot .forja-mold { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--yellow) 70%, var(--red))) brightness(1.1); }
@@ -354,7 +354,7 @@ svg.forja-medal .fm-edge-run { animation: forja-edge-run calc(var(--motion-large
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 8px;
   font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-enter), filter var(--motion-fast) var(--ease-enter);
 }
-html.touch :is(.forja-forge, .forja-reforge, .forja-choose, .forja-power-equip, .forja-slot-cancel) { min-height: 44px; }
+html.touch .forja-forge, html.touch .forja-reforge, html.touch .forja-choose, html.touch .forja-power-equip, html.touch .forja-slot-cancel { min-height: 44px; }
 .forja-forge {
   flex: 1 1 180px; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
   background: linear-gradient(135deg, color-mix(in srgb, var(--yellow) 85%, var(--red)), var(--red-dark));

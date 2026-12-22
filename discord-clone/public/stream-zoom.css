@@ -70,11 +70,11 @@
 @keyframes sz-in { from { opacity: 0; transform: scale(.94); } }
 
 /* Na faixa de miniaturas e no modo imersivo do celular não há zoom. */
-.tile:not(.sz-on) :is(.sz-hud, .sz-mini, .sz-select) { display: none; }
+.tile:not(.sz-on) .sz-hud, .tile:not(.sz-on) .sz-mini, .tile:not(.sz-on) .sz-select { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .sz-hud, .sz-mini { transition: none; }
   .sz-mini, .sz-hint { animation: none; }
 }
-:root[data-reduce-motion="true"] :is(.sz-hud, .sz-mini) { transition: none; }
-:root[data-reduce-motion="true"] :is(.sz-mini, .sz-hint) { animation: none; }
+:root[data-reduce-motion="true"] .sz-hud, :root[data-reduce-motion="true"] .sz-mini { transition: none; }
+:root[data-reduce-motion="true"] .sz-mini, :root[data-reduce-motion="true"] .sz-hint { animation: none; }

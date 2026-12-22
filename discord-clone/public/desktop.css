@@ -135,7 +135,8 @@ a.download-app { text-decoration: none; }
 
 @keyframes share-in { from { opacity: 0; transform: translateY(6px) scale(.98); } }
 :root[data-reduce-motion=true] :is(.share-overlay, .share-source, .download-app .ico) { animation: none !important; }
-:root[data-reduce-motion=true] :is(.share-source, .share-close, .share-chip, .share-quality-thumb) { transition: none; }
+:root[data-reduce-motion=true] .share-source, :root[data-reduce-motion=true] .share-close, :root[data-reduce-motion=true] .share-chip,
+:root[data-reduce-motion=true] .share-quality-thumb { transition: none; }
 .share-picker .confirm-actions .btn-primary:disabled { opacity: .45; box-shadow: none; cursor: not-allowed; }
 
 /* Seguir a partida (só no app): ao lado das abas, só na de aplicativos, da mesma altura delas. */

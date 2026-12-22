@@ -161,7 +161,7 @@ html.touch .sound-trim-wave { height: 88px; }
 
 /* Grupos */
 #page-profile .profile-group { display: grid; gap: 10px; }
-#page-profile :is(.profile-media-list, .profile-swatches, .profile-name-row) { border: 1px solid var(--divider); border-radius: 14px; background: var(--bg-panel); }
+#page-profile .profile-media-list, #page-profile .profile-swatches, #page-profile .profile-name-row { border: 1px solid var(--divider); border-radius: 14px; background: var(--bg-panel); }
 #page-profile .profile-group.hidden { display: none; }
 #page-profile .profile-group-head h2 { margin: 0; color: var(--text-strong); font-size: 15px; font-weight: 700; letter-spacing: -.005em; }
 #page-profile .profile-group-head p { margin: 3px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.45; }
@@ -196,7 +196,7 @@ html.touch .sound-trim-wave { height: 88px; }
 #settings .settings-content .profile-media-actions .profile-media-remove:hover:not(:disabled) { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 35%, transparent); }
 #page-profile .profile-media-card .if-empty, #page-profile .profile-media-card.is-empty .if-filled { display: none; }
 #page-profile .profile-media-card.is-empty .if-empty { display: inline; }
-#page-profile .profile-media-card.is-empty :is(.profile-media-adjust, .profile-media-remove) { display: none; }
+#page-profile .profile-media-card.is-empty .profile-media-adjust, #page-profile .profile-media-card.is-empty .profile-media-remove { display: none; }
 #page-profile .profile-format-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; line-height: 1.5; }
 #page-profile .profile-format-note .ico { flex-shrink: 0; margin-top: 2px; }
 /* Linha estreita: os botões descem para baixo da miniatura e ocupam a largura toda. */
@@ -270,8 +270,8 @@ html.touch .sound-trim-wave { height: 88px; }
 #page-profile .profile-preview-avatar-wrap:hover .profile-preview-edit-photo,
 #page-profile:has(.profile-media-photo:hover) .profile-preview-edit-photo,
 #settings .settings-content .profile-preview-edit-photo:focus-visible { opacity: 1; }
-#settings .settings-content :is(.profile-preview-spot, .profile-preview-edit-photo):disabled { opacity: 0; }
-@media (hover: none) { #settings .settings-content :is(.profile-preview-spot, .profile-preview-edit-photo):not(:disabled) { opacity: 1; } }
+#settings .settings-content .profile-preview-spot:disabled, #settings .settings-content .profile-preview-edit-photo:disabled { opacity: 0; }
+@media (hover: none) { #settings .settings-content .profile-preview-spot:not(:disabled), #settings .settings-content .profile-preview-edit-photo:not(:disabled) { opacity: 1; } }
 
 /* Como a pessoa aparece no chat */
 #page-profile .profile-chat-preview { display: grid; gap: 8px; margin-top: 2px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--bg-main) 70%, transparent); }
@@ -281,7 +281,7 @@ html.touch .sound-trim-wave { height: 88px; }
 #page-profile .profile-preview-bio.hidden { display: none; }
 #page-profile .profile-preview-bio p { margin: 0; color: var(--text); font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* O texto formatado não herda o tamanho do nome e da presença da prévia. */
-#page-profile .profile-preview-bio p :is(strong, span) { font-size: inherit; }
+#page-profile .profile-preview-bio p strong, #page-profile .profile-preview-bio p span { font-size: inherit; }
 #page-profile .profile-preview-bio p span:not([class]) { color: inherit; }
 #page-profile .profile-preview-bio p .spoiler:not(.revealed) { color: transparent; }
 #page-profile .profile-preview.has-bg .profile-preview-bio p { color: var(--text-strong); text-shadow: 0 1px 3px rgb(0 0 0 / .8); }

@@ -15,9 +15,9 @@
   .in-app #app, .in-app #app.hide-members { padding: var(--frame) var(--frame) var(--frame) 0; column-gap: var(--frame); background: var(--base); box-sizing: border-box; }
   .in-app #app { grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr) 244px; }
   .in-app #app.hide-members { grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr); }
-  .in-app :is(#sidebar, #main, #members) { border: 0; border-radius: var(--r-panel); box-shadow: none; overflow: hidden; }
-  .in-app :is(#sidebar, #main, #members) { position: relative; }
-  .in-app :is(#sidebar, #main)::after { content: ''; position: absolute; inset: 0; z-index: 4; border-radius: inherit; box-shadow: var(--edge-panel); pointer-events: none; }
+  .in-app #sidebar, .in-app #main, .in-app #members { border: 0; border-radius: var(--r-panel); box-shadow: none; overflow: hidden; }
+  .in-app #sidebar, .in-app #main, .in-app #members { position: relative; }
+  .in-app #sidebar::after, .in-app #main::after { content: ''; position: absolute; inset: 0; z-index: 4; border-radius: inherit; box-shadow: var(--edge-panel); pointer-events: none; }
   .in-app #members { overflow-y: auto; box-shadow: var(--edge-panel); }
   .in-app #dock { padding: var(--frame) 0 0 var(--frame); background: none; }
 }

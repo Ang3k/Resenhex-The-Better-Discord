@@ -71,7 +71,7 @@
   margin: 24px -28px -24px; padding: 16px 28px; background: var(--bg-sidebar); border-top: 1px solid var(--divider);
 }
 .server-dialog .dialog-actions > .secondary { margin-right: auto; }
-.server-dialog :is(.btn-primary, .btn-danger, .secondary, .btn-ghost) {
+.server-dialog .btn-primary, .server-dialog .btn-danger, .server-dialog .secondary, .server-dialog .btn-ghost {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 96px; height: 40px; margin: 0; padding: 0 18px;
   border: 0; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
   transition: transform .12s, opacity .15s;
@@ -87,8 +87,8 @@
 .server-dialog .btn-ghost { background: transparent; color: var(--text); }
 .server-dialog .btn-ghost:hover { background: var(--hover-strong); }
 .server-dialog button:active:not(:disabled) { transform: scale(.97); }
-.server-dialog :is(.btn-primary, .btn-danger):disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
-.server-dialog :is(button, input):focus-visible { outline: 2px solid color-mix(in srgb, var(--brand) 70%, #fff); outline-offset: 2px; }
+.server-dialog .btn-primary:disabled, .server-dialog .btn-danger:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.server-dialog button:focus-visible, .server-dialog input:focus-visible { outline: 2px solid color-mix(in srgb, var(--brand) 70%, #fff); outline-offset: 2px; }
 
 /* ---------- Opções clicáveis ---------- */
 .choice-list { display: flex; flex-direction: column; gap: 8px; }

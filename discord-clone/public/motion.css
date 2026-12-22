@@ -68,13 +68,13 @@
 }
 
 /* Microfone: balança na base, como quem testa o som. */
-:is(.icon-btn, .sc-btn):hover:not(:disabled) :is(.ico-mic, .ico-micOff) { animation: mic-sway .62s cubic-bezier(.36, .07, .19, .97); }
+:is(.icon-btn, .sc-btn):hover:not(:disabled) .ico-mic, :is(.icon-btn, .sc-btn):hover:not(:disabled) .ico-micOff { animation: mic-sway .62s cubic-bezier(.36, .07, .19, .97); }
 @keyframes mic-sway { 25% { transform: rotate(-14deg); } 50% { transform: rotate(10deg); } 75% { transform: rotate(-5deg); } }
 :is(.icon-btn, .sc-btn):hover:not(:disabled) :is(.ico-mic, .ico-micOff) rect { animation: mic-capsule .62s ease-out; }
 @keyframes mic-capsule { 30% { transform: translateY(-1.5px); } }
 
 /* Fone: dá um pulinho e assenta. */
-:is(.icon-btn, .sc-btn):hover:not(:disabled) :is(.ico-headphones, .ico-headphonesOff) { animation: headset-bob .55s var(--spring); }
+:is(.icon-btn, .sc-btn):hover:not(:disabled) .ico-headphones, :is(.icon-btn, .sc-btn):hover:not(:disabled) .ico-headphonesOff { animation: headset-bob .55s var(--spring); }
 @keyframes headset-bob { 35% { transform: translateY(-3px) scale(1.08) rotate(-6deg); } 70% { transform: translateY(1px) scale(.97) rotate(3deg); } }
 
 /* Engrenagem: gira até o próximo dente. */
@@ -92,7 +92,7 @@
 @keyframes hangup-ring { 20% { transform: rotate(150deg); } 45% { transform: rotate(122deg); } 70% { transform: rotate(142deg); } 100% { transform: rotate(135deg); } }
 
 /* Câmera: a lente pisca. */
-:is(.vp-btn, .sc-btn):hover:not(:disabled) :is(.ico-camera, .ico-cameraOff) { animation: cam-flash .5s var(--spring); }
+:is(.vp-btn, .sc-btn):hover:not(:disabled) .ico-camera, :is(.vp-btn, .sc-btn):hover:not(:disabled) .ico-cameraOff { animation: cam-flash .5s var(--spring); }
 @keyframes cam-flash { 40% { transform: scale(1.14) translateX(1px); } }
 
 /* Compartilhar tela: a seta sai por cima e volta por baixo. */
@@ -111,7 +111,7 @@
 @keyframes eq { from { transform: scaleY(.35); } to { transform: scaleY(1.1); } }
 
 /* Efeitos sonoros: as notas dançam. */
-.sc-btn:hover:not(:disabled) :is(.ico-music, .ico-volumeX) { animation: notes-dance .6s var(--spring); }
+.sc-btn:hover:not(:disabled) .ico-music, .sc-btn:hover:not(:disabled) .ico-volumeX { animation: notes-dance .6s var(--spring); }
 @keyframes notes-dance { 30% { transform: translateY(-3px) rotate(-10deg); } 65% { transform: translateY(1px) rotate(6deg); } }
 
 /* Membros, anexar e emoji */
@@ -134,13 +134,16 @@
    inteiro se mexe com transform; partes só onde a metáfora pede (tampa da lixeira). Somam-se aos de cima
    (microfone, fone, claquete, engrenagem…). "Reduzir animações" desliga tudo pela regra global. */
 .ico-trash .lid { transform-box: view-box; transform-origin: 20px 6px; transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
-:is(.ico-plus, .ico-x, .ico-refresh) { transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
+.ico-plus, .ico-x, .ico-refresh { transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
 @media (hover: hover) and (pointer: fine) {
   :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-reply { animation: g-reply .5s var(--spring); }
-  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) :is(.ico-smilePlus, .ico-userPlus, .ico-check) { animation: g-pop .45s var(--spring); }
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-smilePlus,
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-userPlus,
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-check { animation: g-pop .45s var(--spring); }
   :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-pencil { animation: g-write .55s ease-in-out; }
   :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-trash .lid { transform: translateY(-1.5px) rotate(14deg); }
-  :is(button, a, [role="button"]):not(.dialog-close):hover:not(:disabled) > :is(.ico-plus, .ico-x),
+  :is(button, a, [role="button"]):not(.dialog-close):hover:not(:disabled) > .ico-plus,
+  :is(button, a, [role="button"]):not(.dialog-close):hover:not(:disabled) > .ico-x,
   :is(button, a, [role="button"]):hover:not(:disabled) > .rail-icon > .ico-plus { transform: rotate(90deg); }
   :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-refresh { transform: rotate(180deg); }
   :is(#btn-dm-call, .ic-btn.accept, .dcb-btn):hover .ico-phone { animation: g-ring .6s ease-in-out; }
@@ -150,13 +153,19 @@
   #btn-voice-msg:hover:not(:disabled) .ico-mic { animation: mic-sway .62s cubic-bezier(.36, .07, .19, .97); }
   :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-download { animation: g-drop .5s var(--spring); }
   :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-upload { animation: g-rise .5s var(--spring); }
-  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) :is(.ico-link, .ico-copy, .ico-externalLink) { animation: g-nudge .45s var(--spring); }
-  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) :is(.ico-eye, .ico-eyeOff) { animation: g-blink .4s ease-in-out; }
-  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) :is(.ico-pin, .ico-pinOff) { animation: g-poke .45s var(--spring); }
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-link, :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-copy,
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-externalLink { animation: g-nudge .45s var(--spring); }
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-eye,
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-eyeOff { animation: g-blink .4s ease-in-out; }
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-pin,
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-pinOff { animation: g-poke .45s var(--spring); }
   :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-sparkles { animation: g-twinkle .6s var(--spring); }
   :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-dice { animation: g-roll .6s var(--spring-snappy); }
-  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) :is(.ico-maximize, .ico-zoomIn) { animation: g-grow .45s var(--spring); }
-  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) :is(.ico-minimize, .ico-zoomOut, .ico-shrink) { animation: g-shrink .45s var(--spring); }
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-maximize,
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-zoomIn { animation: g-grow .45s var(--spring); }
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-minimize,
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-zoomOut,
+  :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-shrink { animation: g-shrink .45s var(--spring); }
   :is(button, a, [role="button"], .menu-item):hover:not(:disabled) .ico-gamepad { animation: g-shake .45s ease-in-out; }
 }
 @keyframes g-reply { 40% { transform: translateX(-3px) rotate(-10deg); } 70% { transform: translateX(1px); } }
@@ -193,7 +202,8 @@
 :is(.icon-btn, .vp-btn, .friend-btn, .pc-icon-btn, .msg-actions button, #chat-form button, .tc-btn, .cat-add, .group-action):active:not(:disabled) {
   transform: scale(var(--press-icon)); transition-duration: 70ms; transition-timing-function: ease-out;
 }
-:is(.pc-btn, .ft-tab, .friends-add-submit, .friend-text-btn, .watch-btn):active:not(:disabled) { transform: scale(var(--press)); transition-duration: 70ms; transition-timing-function: ease-out; }
+.pc-btn:active:not(:disabled), .ft-tab:active:not(:disabled), .friends-add-submit:active:not(:disabled), .friend-text-btn:active:not(:disabled),
+.watch-btn:active:not(:disabled) { transform: scale(var(--press)); transition-duration: 70ms; transition-timing-function: ease-out; }
 .sc-btn { position: relative; transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
 /* A sombra do botão que sobe é uma camada pronta que só esmaece: animar box-shadow repintaria a cada quadro. */
 .sc-btn::after {
@@ -274,8 +284,8 @@
 
 /* ---------- Entradas ---------- */
 /* Menus e cartões saem do ponto em que foram abertos; os que abrem para cima (emoji, GIF, sugestões) sobem. */
-:is(#context-menu, #context-submenu, #profile-card, #emoji-picker, #gif-picker, #autocomplete) { animation: menu-in var(--spring-soft-dur) var(--spring-soft); }
-:is(#emoji-picker, #gif-picker, #autocomplete) { --pop-y: 4px; }
+#context-menu, #context-submenu, #profile-card, #emoji-picker, #gif-picker, #autocomplete { animation: menu-in var(--spring-soft-dur) var(--spring-soft); }
+#emoji-picker, #gif-picker, #autocomplete { --pop-y: 4px; }
 #context-menu, #context-submenu { transform-origin: top left; }
 #context-menu.sheet-menu { animation: sheet-up var(--motion-slow) var(--ease-enter); }
 .msg-new { animation: rise-in var(--motion-slow) var(--ease-enter); }
@@ -302,7 +312,7 @@
 }
 :is(#context-submenu, #profile-card, #emoji-picker, #gif-picker, #autocomplete, #tooltip, #toast,
     #create-channel, #changelog, .settings-overlay, #feedback, #lightbox, #sidebar-backdrop).hidden { opacity: 0; pointer-events: none; }
-:is(#context-submenu, #profile-card, #emoji-picker, #gif-picker, #autocomplete).hidden { transform: scale(.98); }
+#context-submenu.hidden, #profile-card.hidden, #emoji-picker.hidden, #gif-picker.hidden, #autocomplete.hidden { transform: scale(.98); }
 /* O cartão das janelas encolhe junto com o fundo. */
 :is(#create-channel .card, #changelog .cl-card, .settings-overlay .settings-shell, #feedback .feedback-card) { transition: transform var(--motion-exit) var(--ease-exit); }
 :is(#create-channel.hidden .card, #changelog.hidden .cl-card, .settings-overlay.hidden .settings-shell, #feedback.hidden .feedback-card) { transform: scale(.97); }
@@ -329,8 +339,8 @@
 /* Cada tela entra subindo de leve ao aparecer; trocar de canal recomeça a da lista (Motion.replay no app.js).
    A chamada só esmaece: um transform nela tiraria do lugar o palco em tela cheia e o player do DJ durante a entrada. */
 #app { animation: fade-in var(--motion-slow) var(--ease-enter); } /* depois de entrar na conta */
-:is(#messages, #friends-view) { animation: rise-in var(--motion-slow) var(--ease-enter); }
-:is(#voice-view, #salon-view) { animation: fade-in var(--motion-slow) var(--ease-enter); }
+#messages, #friends-view { animation: rise-in var(--motion-slow) var(--ease-enter); }
+#voice-view, #salon-view { animation: fade-in var(--motion-slow) var(--ease-enter); }
 :is(#settings, #server-settings) .settings-content section:not(.hidden) { animation: rise-in var(--motion-slow) var(--ease-enter); }
 
 /* ---------- Gavetas do celular ---------- */
@@ -344,8 +354,8 @@
   #main:is(.voice-chat, .salon-mode.salon-side-open) > #chat-view { animation: drawer-right var(--motion-slow) var(--ease-enter); }
 }
 @media (max-width: 640px) {
-  :is(#sidebar, #dock) { transform: translateX(-100%); transition: transform var(--motion-exit) var(--ease-exit), display var(--motion-exit) allow-discrete; }
-  #app.channels-open :is(#sidebar, #dock) { transform: none; animation: drawer-left var(--motion-slow) var(--ease-enter); }
+  #sidebar, #dock { transform: translateX(-100%); transition: transform var(--motion-exit) var(--ease-exit), display var(--motion-exit) allow-discrete; }
+  #app.channels-open #sidebar, #app.channels-open #dock { transform: none; animation: drawer-left var(--motion-slow) var(--ease-enter); }
 }
 
 /* Avisos (toast): sobem com um ícone, sem cobrir os controles da chamada. */
@@ -360,7 +370,7 @@
 #toast.info .ico { color: #fff; background: var(--brand); }
 #toast.error { border-color: color-mix(in srgb, var(--red) 35%, transparent); }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px) scale(.97); } to { transform: translateX(-50%); } }
-#app:has(#voice-view:not(.hidden)) ~ #toast { bottom: 108px; }
+#app:has(> #main > #voice-view:not(.hidden)) ~ #toast { bottom: 108px; }
 /* max-content: com left 50%, a largura "cabia" só na metade da tela e o aviso quebrava em 4 linhas no celular. */
 #toast { width: max-content; max-width: min(640px, calc(100vw - 32px)); }
 /* Celular: o aviso sobe acima da caixa de mensagem, em vez de cobri-la. */
@@ -384,11 +394,11 @@
 html:not(.touch) .tile.screen.has-preview:hover .stream-preview .sp-img { transform: scale(1.03); }
 
 /* ---------- Janela em segundo plano (motion.js liga .bg-window) ---------- */
-/* Só sobram animações infinitas de atividade real (quem fala, carregando, DJ tocando, chamada tocando, gravação,
+/* Só sobram animações infinitas de atividade real (carregando, DJ tocando, chamada tocando, gravação,
    roleta do Mudae). Com a janela escondida ou sem foco elas param onde estão e voltam dali. Toda animação
    infinita nova entra nesta lista (uma lista explícita não obriga o navegador a recalcular a página inteira).
    Animação de entrada (a carta virando, o orbe piscando uma vez) NÃO entra: pausada no começo, a coisa fica invisível. */
-.bg-window :is(.speak-bars i, .watch-spinner, .campv-spinner, .lb-spinner, .ic-pulse, .dcb-icon, .dm-call-flag, .keybind-wait,
+.bg-window :is(.watch-spinner, .campv-spinner, .lb-spinner, .ic-pulse, .dcb-icon, .dm-call-flag, .keybind-wait,
   .dj-stage-badge .ico, .ico-disc, .dj-avatar .ico, .dj-eq i, .salon-reel, .salon-card-back, .salon-card-back svg,
   .voice-rec-dot, .typing-dots i, .boot-mark, .boot-glow, #conn-banner .ico,
   .mudae-crystal-glow, .mudae-crystal-gem, .mudae-crystal-gem .g-shine,
@@ -396,4 +406,4 @@ html:not(.touch) .tile.screen.has-preview:hover .stream-preview .sp-img { transf
   .forja-float, .forja-halo, .forja-cinder, .forja-medal-shadow, .forja-hearth .ff-heat, .forja-hearth .ff-flame,
   .poder-slot.armed .poder-orb, .poder-slot.timed.ready .poder-orb, .poder-capsule i, .mi .mi-spark, .mi .mi-key, .mi .mi-leaves, .mi .mi-drop, .mi .mi-star, .mi .mi-arrows, .mi .mi-front,
   .mi .mi-loop, .mi .mi-glint, .mi-flame) { animation-play-state: paused; }
-.bg-window :is(.salon-reel, .salon-card, .ic-pulse, .boot-mark)::after { animation-play-state: paused; }
+.bg-window .salon-reel::after, .bg-window .salon-card::after, .bg-window .ic-pulse::after, .bg-window .boot-mark::after { animation-play-state: paused; }

@@ -29,7 +29,7 @@
 /* Cores dos símbolos (só no texto: no palco quem manda é o lugar). */
 .mi-inline > .mi-wish, .mi-inline > .mi-trophy, .mi-inline > .mi-bolt, .mi-inline > .mi-ring, .mi-inline > .mi-medal { color: var(--yellow); }
 .mi-inline > .mi-heart, .mi-inline > .mi-gift { color: var(--poder-desejo); }
-.mi-inline > :is(.mi-heartBreak, .mi-thief) { color: var(--red); }
+.mi-inline > .mi-heartBreak, .mi-inline > .mi-thief { color: var(--red); }
 .mi-inline > .mi-flame { color: color-mix(in srgb, var(--yellow), var(--red) 40%); }
 .mi-inline > .mi-emerald { color: var(--green); }
 .mi-inline > .mi-sparkles { color: var(--yellow); }
@@ -48,15 +48,17 @@
   :is(button, a, [role="button"]):hover:not(:disabled) .mi-kakera .mi-face-l { fill-opacity: .6; }
   :is(button, a, [role="button"]):hover:not(:disabled) .mi-ring .mi-glint { animation: mi-glint .7s var(--spring-pop); }
   :is(button, a, [role="button"]):hover:not(:disabled) .mi-wish { animation: g-twinkle .6s var(--spring); }
-  :is(button, a, [role="button"]):hover:not(:disabled) :is(.mi-heart, .mi-gift) { animation: g-pop .45s var(--spring); }
+  :is(button, a, [role="button"]):hover:not(:disabled) .mi-heart, :is(button, a, [role="button"]):hover:not(:disabled) .mi-gift { animation: g-pop .45s var(--spring); }
   :is(button, a, [role="button"]):hover:not(:disabled) .mi-trade { animation: g-nudge .45s var(--spring); }
-  :is(button, a, [role="button"]):hover:not(:disabled) :is(.mi-torii, .mi-comic, .mi-tv) { animation: g-bounce .5s var(--spring); }
+  :is(button, a, [role="button"]):hover:not(:disabled) .mi-torii, :is(button, a, [role="button"]):hover:not(:disabled) .mi-comic,
+  :is(button, a, [role="button"]):hover:not(:disabled) .mi-tv { animation: g-bounce .5s var(--spring); }
 }
 .salon-status-pill.bump .mi-kakera .mi-glint { animation: mi-glint .7s var(--spring-pop); }
 /* O botão "Pegar" de um cristal que ainda está na tela pisca de tempos em tempos. */
 .mudae-crystal-take:not(:disabled):not(.done) .mi-kakera .mi-glint { animation: mi-glint-idle 2.4s ease-in-out infinite; }
-/* O lendário arde. */
-:is(.salon-banner, .salon-stage-caption) .mi-flame { transform-origin: 50% 90%; animation: mi-flicker 1.4s ease-in-out infinite; }
+/* O lendário arde. Em degraus: contínua, essa chaminha sozinha fazia o Salão parado gastar 15 vezes mais processador do
+   que uma conversa parada (medido em 22/12). */
+:is(.salon-banner, .salon-stage-caption) .mi-flame { transform-origin: 50% 90%; animation: mi-flicker 1.4s steps(3) infinite; }
 
 /* ---------- os poderes ---------- */
 /* No trilho: traço branco, cor do poder por baixo e um brilho em volta. */
@@ -66,7 +68,7 @@
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55));
 }
 .poder-ico .mi .mi-tone { fill-opacity: .9; }
-.poder-ico .mi :is(.mi-drop, .mi-spark) { fill: #fff; }
+.poder-ico .mi .mi-drop, .poder-ico .mi .mi-spark { fill: #fff; }
 .poder-fly .poder-ico .mi { width: 30px; height: 30px; }
 /* Na Forja: o selo de cada poder na cor dele. */
 .forja-power-badge .mi { width: 26px; height: 26px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
@@ -87,8 +89,8 @@
 .poder-capsule i .mi .mi-tone { fill-opacity: .9; }
 
 /* Partes que se mexem (giram em volta do próprio desenho, no quadro de 24). */
-.mi :is(.mi-spark, .mi-key, .mi-drop, .mi-star) { transform-box: fill-box; transform-origin: center; }
-.mi :is(.mi-leaves, .mi-arrows) { transform-box: view-box; transform-origin: 12px 12px; }
+.mi .mi-spark, .mi .mi-key, .mi .mi-drop, .mi .mi-star { transform-box: fill-box; transform-origin: center; }
+.mi .mi-leaves, .mi .mi-arrows { transform-box: view-box; transform-origin: 12px 12px; }
 .mi .mi-front { transform-box: view-box; transform-origin: 9.5px 21.5px; }
 .mi .mi-loop { transform-box: view-box; transform-origin: 9.2px 13.2px; }
 .mi .mi-shackle { transform-box: view-box; }

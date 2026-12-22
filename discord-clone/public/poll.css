@@ -91,8 +91,8 @@
 #call-poll {
   position: absolute; top: 12px; left: 50%; z-index: 6; width: min(360px, calc(100% - 24px)); transform: translateX(-50%);
   display: flex; flex-direction: column; gap: 6px; padding: 8px;
-  border: 1px solid var(--divider); border-radius: 14px; background: color-mix(in srgb, var(--bg-floating) 94%, transparent);
-  box-shadow: var(--shadow-float); backdrop-filter: blur(10px);
+  border: 1px solid var(--divider); border-radius: 14px; background: var(--bg-floating);
+  box-shadow: var(--shadow-float); /* sem borrão atrás: com 94% de fundo ele nem aparecia, e era refeito a cada quadro da transmissão */
   animation: call-poll-in var(--motion-base) var(--ease-enter);
 }
 #voice-view:has(#stage-toolbar:not(.hidden)) #call-poll { top: 52px; }

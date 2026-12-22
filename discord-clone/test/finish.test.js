@@ -52,3 +52,16 @@ test('com "Reduzir animações" nada desliza', () => {
   run('b'); assert.equal(moved, 1);
   w.document.documentElement.dataset.reduceMotion = 'true'; run('c'); assert.equal(moved, 1);
 });
+
+test('as barrinhas seguem o volume da voz e só mexem na página quando a altura muda', () => {
+  const { w } = setup();
+  Object.defineProperty(w.document, 'hidden', { value: false });
+  const row = w.document.createElement('span'); row.innerHTML = '<i></i><i></i><i></i>';
+  const tall = () => [...row.children].reduce((sum, bar) => sum + Number(bar.style.transform.match(/[\d.]+/)[0]), 0);
+  w.Finish.bars([[row, -48]]); const low = tall();
+  w.Finish.bars([[row, -16]]); assert.ok(tall() > low + .8, 'voz alta, barra alta');
+  let writes = 0; const style = w.CSSStyleDeclaration.prototype, own = Object.getOwnPropertyDescriptor(style, 'transform');
+  if (own) Object.defineProperty(style, 'transform', { ...own, set(v) { writes++; own.set.call(this, v); } });
+  w.Finish.bars([[row, -100]]); writes = 0; w.Finish.bars([[row, -100]]); assert.equal(writes, 0, 'silêncio parado não redesenha nada');
+  w.document.documentElement.classList.add('bg-window'); const before = row.innerHTML; w.Finish.bars([[row, -10]]); assert.equal(row.innerHTML, before, 'janela atrás do jogo: parado');
+});

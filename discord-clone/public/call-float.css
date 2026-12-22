@@ -120,7 +120,8 @@
 }
 /* Com os botões à vista, o nome, o AO VIVO e quem fala saem da frente (os botões de baixo ficariam por cima deles). */
 .cf-screen-name, .cf-live, .cf-talker, .cf-self { transition: opacity var(--motion-fast, .14s) ease; }
-#call-float.menu-open :is(.cf-screen-name, .cf-live, .cf-talker, .cf-self, .cf-head, .cf-people) { opacity: 0; }
+#call-float.menu-open .cf-screen-name, #call-float.menu-open .cf-live, #call-float.menu-open .cf-talker, #call-float.menu-open .cf-self,
+#call-float.menu-open .cf-head, #call-float.menu-open .cf-people { opacity: 0; }
 #call-float.menu-open .cf-menu { opacity: 1; visibility: visible; transition: opacity var(--motion-fast, .14s) ease, visibility 0s; }
 .cf-menu button {
   all: unset; box-sizing: border-box; position: absolute;

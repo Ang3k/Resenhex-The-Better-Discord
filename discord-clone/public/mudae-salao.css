@@ -85,7 +85,7 @@
 }
 :is(.salon-crystals, .salon-energy) strong { margin-left: 5px; color: var(--text-strong); font-variant-numeric: tabular-nums; }
 .salon-crystals .mi-inline > .mi { color: var(--brand); }
-:is(.salon-crystals, .salon-energy):hover { background: var(--hover); color: var(--text); }
+.salon-crystals:hover, .salon-energy:hover { background: var(--hover); color: var(--text); }
 /* Energia: o anel em volta do cristal enche até o máximo (--p, de 0 a 100); abaixo de 15 fica vermelho. */
 .salon-energy { padding-left: 3px; }
 .salon-energy-ring { position: relative; display: grid; place-items: center; flex: none; width: 22px; height: 22px; margin-right: 4px; color: var(--brand-text); }
@@ -799,7 +799,7 @@ html[data-reduce-motion=true] .salon-sug-panel { animation: none; }
 /* Ajuda (popup): o mesmo molde da janela de Novidades (changelog.css): véu sem desfoque, cartão no fundo do app,
    a lista de assuntos à esquerda no tom da barra lateral e a seleção neutra. Entrada e saída no motion.css. */
 /* Ajuda e Modo simplificado moram no cabeçalho do app; em janela estreita ficam só com o ícone. */
-.header-tools > :is(.salon-help, .salon-simple) { margin-right: 6px; }
+.header-tools > .salon-help, .header-tools > .salon-simple { margin-right: 6px; }
 @media (max-width: 900px) { .header-tools > :is(.salon-help, .salon-simple) span { display: none; } }
 .mudae-help-overlay { position: fixed; inset: 0; z-index: 44; display: grid; place-items: center; padding: 20px; background: rgba(10, 10, 12, .84); }
 .mudae-help-panel {

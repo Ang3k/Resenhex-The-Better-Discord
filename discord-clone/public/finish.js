@@ -97,5 +97,23 @@ window.Finish = (() => {
     };
   }
 
-  return { light, slide, reflow };
+  // ---------- Barrinhas de quem fala: seguem o volume da voz ----------
+  // Eram uma animação sem fim: três riscos de 12 px faziam o navegador redesenhar a tela a cada quadro, mais da metade do
+  // processador gasto na chamada (medido em 22/12). Aqui mudam junto com a medida da voz (10 vezes por segundo), e só
+  // quando a altura muda. Sem transição de propósito: ela traria de volta o redesenho a cada quadro.
+  const SHAPES = [[.62, 1, .74], [.88, .7, 1], [.7, .92, .56], [1, .78, .86]];
+  let beat = 0;
+  function bars(rows) { // [[nó das barrinhas, volume em dB], …]
+    if (!rows.length || calm()) return;
+    beat++;
+    rows.forEach(([node, db], person) => {
+      const level = Math.min(1, Math.max(0, (db + 52) / 34)), shape = SHAPES[(beat + person) % SHAPES.length];
+      [...node.children].forEach((bar, i) => {
+        const height = `scaleY(${(Math.round((.25 + .75 * level * shape[i]) * 8) / 8).toFixed(3)})`;
+        if (bar.style.transform !== height) bar.style.transform = height;
+      });
+    });
+  }
+
+  return { light, slide, reflow, bars };
 })();

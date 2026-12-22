@@ -5840,6 +5840,7 @@
     if (clipped && ![...clipStreams.values()].some((c) => c.accountId === clipped)) clipBuffer.untrack(clipped);
     analysers.get(sid)?.source.disconnect();
     analysers.delete(sid);
+    loudness.delete(sid);
     lastLoud.delete(sid);
     state.speaking.delete(sid);
   }
@@ -5849,6 +5850,7 @@
   // A partir daqui já dá para ouvir (quarto quieto fica perto de -70 dB). Antes o verde só acendia acima de -30 dB,
   // e o microfone abre a partir de -58 dB: um barbeador ou a fala baixa chegavam aos outros sem o verde acender.
   const SPEAKING_DB = -55;
+  const loudness = new Map(); // sid -> volume da última leitura (dB), para as barrinhas ao lado do nome
   let speakingDirty = false; // anel de quem fala por aplicar (a página estava escondida)
 
   // ---------------- CLIPAR: os últimos 30 s da chamada ----------------
@@ -5959,6 +5961,7 @@
       let sum = 0;
       for (const x of data) sum += x * x;
       const db = 20 * Math.log10(Math.sqrt(sum / data.length) + 1e-9);
+      loudness.set(sid, db);
       const v = voiceEntry(sid);
       const muted = sid === state.me?.sid
         ? selfSilent()
@@ -5980,6 +5983,7 @@
       document.querySelectorAll('.avatar[data-sid]').forEach((node) => node.classList.toggle('speaking', state.speaking.has(node.dataset.sid)));
       document.querySelectorAll('#stage .tile[data-key^="user-"]').forEach((node) => node.classList.toggle('speaking', state.speaking.has(node.dataset.key.slice(5))));
     }
+    if (state.speaking.size && !micInBackground()) Finish.bars([...document.querySelectorAll('#stage .tile.speaking .speak-bars')].map((node) => [node, loudness.get(node.closest('.tile').dataset.key.slice(5)) ?? -100]));
   }, 100);
 
   // ---------------- overlay de voz em jogos (app de desktop) ----------------

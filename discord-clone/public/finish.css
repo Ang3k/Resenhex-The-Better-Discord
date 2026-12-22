@@ -89,7 +89,7 @@
 .in-app :is(.eyebrow, .settings-brand div span, .settings-nav-label, .pc-label, .menu-section, .account-label, .preview-tag, .field-title, .device-field-label, .share-setting-title, .admin-label, .delete-list-title, .cl-versions-title) { font-size: 12.5px !important; font-weight: 550 !important; letter-spacing: 0 !important; text-transform: lowercase; }
 /* O título roxo do alto das configurações (.eyebrow), o aviso vermelho de apagar servidor e os rótulos por cima da
    imagem de fundo do cartão ficam com a cor deles. O dono sentiu falta do roxo (22/12). */
-.in-app :is(.account-label, .preview-tag, .field-title, .device-field-label, .share-setting-title, .admin-label) { color: var(--text-muted) !important; }
+.in-app .account-label, .in-app .preview-tag, .in-app .field-title, .in-app .device-field-label, .in-app .share-setting-title, .in-app .admin-label { color: var(--text-muted) !important; }
 .in-app :is(.eyebrow, .settings-brand div span, .settings-nav-label, .pc-label, .menu-section, .account-label, .preview-tag, .field-title, .device-field-label, .share-setting-title, .admin-label, .delete-list-title, .cl-versions-title)::first-letter { text-transform: uppercase; }
 .in-app :is(#page-calls, #page-health, #page-lab) .eyebrow { text-transform: none; }
 /* Já escritos em frase, ou com nome de gente: a caixa das letras fica como veio. O rótulo solto precisa ser bloco para a
@@ -98,7 +98,7 @@
 .in-app .admin-label { display: inline-block; }
 .in-app .admin-table-head > * { font-size: 12.5px; font-weight: 550; letter-spacing: 0; text-transform: lowercase; }
 .in-app .admin-table-head > *::first-letter { text-transform: uppercase; }
-.in-app #page-profile :is(.profile-preview-label, .profile-chat-label) { font-size: 12.5px; font-weight: 550; letter-spacing: 0; text-transform: none; }
+.in-app #page-profile .profile-preview-label, .in-app #page-profile .profile-chat-label { font-size: 12.5px; font-weight: 550; letter-spacing: 0; text-transform: none; }
 
 /* ---------- Chamada ---------- */
 .in-app #voice-view { background: var(--base); }
@@ -140,5 +140,5 @@
   .in-app #main:not(.dm-call) #stage-controls .sc-caret { position: static; width: 24px; height: 42px; margin-left: -7px; border-radius: 0 999px 999px 0; }
   .in-app #main:not(.dm-call) #stage-controls #sc-leave { width: 68px; border-radius: 999px; margin-left: 17px; }
   .in-app #main:not(.dm-call) #stage-controls #sc-clip { margin-left: 17px; }
-  .in-app #main:not(.dm-call) #stage-controls :is(#sc-leave, #sc-clip)::before { content: ''; position: absolute; left: -10px; top: 50%; width: 1px; height: 22px; margin-top: -11px; background: rgba(255, 255, 255, .15); }
+  .in-app #main:not(.dm-call) #stage-controls #sc-leave::before, .in-app #main:not(.dm-call) #stage-controls #sc-clip::before { content: ''; position: absolute; left: -10px; top: 50%; width: 1px; height: 22px; margin-top: -11px; background: rgba(255, 255, 255, .15); }
 }
