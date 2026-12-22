@@ -145,11 +145,7 @@ body.dl-page:has(.dl-dialog[open]) { overflow: hidden; }
 .dl-web .st-p { margin-top: 12px; }
 
 /* ---------- /compartilhar-tela ---------- */
-.sc-hero { padding-top: clamp(28px, 5vh, 64px); }
-.sc-copy { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; gap: 56px; margin-bottom: clamp(36px, 5.4vh, 60px); }
-.sc-copy .st-h1 { font-size: clamp(36px, 4.8vw, 70px); }
-.sc-copy .st-h1 .st-hl { display: block; }
-.sc-copy .dl-buttons { margin-top: 24px; }
+.sc-hero > .st-h1 { font-size: clamp(36px, 3.6vw, 58px); }
 .sc-faq > .st-h2 { margin-bottom: 40px; }
 .sc-faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 56px; }
 .sc-faq-grid h3 { margin-bottom: 8px; }
@@ -192,9 +188,8 @@ body.dl-page:has(.dl-dialog[open]) { overflow: hidden; }
   .pv-grid { grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
 }
 @media (max-width: 860px) {
-  .dl-hero, .sc-copy, .dl-more { grid-template-columns: minmax(0, 1fr); }
+  .dl-hero, .dl-more { grid-template-columns: minmax(0, 1fr); }
   .dl-hero { min-height: 0; padding-bottom: 0; }
-  .sc-copy { gap: 20px; }
   .dl-shot { height: 380px; margin-right: calc(-1 * var(--st-side)); }
   .dl-shot-pc { top: 0; width: 760px; translate: none; }
   :root[data-os=android] .dl-shot { height: 480px; overflow: hidden; }

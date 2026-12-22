@@ -20,6 +20,7 @@
   --st-muted: #aeacb6;
   --st-top-h: 80px;
   --st-side: 40px;
+  --st-max: 1360px;
   --st-gap: clamp(96px, 11vw, 168px);
   --brand: var(--st-purple);
   --brand-hover: var(--st-press);
@@ -31,7 +32,7 @@
 .st :is(h1, h2, h3, p, ul, ol, dl, dd, figure) { margin: 0; }
 .st :is(ul, ol) { padding: 0; list-style: none; }
 .st img, .st video { display: block; }
-.st-wrap { width: min(1360px, 100% - 2 * var(--st-side)); margin-inline: auto; }
+.st-wrap { width: min(var(--st-max), 100% - 2 * var(--st-side)); margin-inline: auto; }
 
 /* ---------- Texto ---------- */
 .st-h1, .st-h2, .st-h3, .st-brand { font-family: var(--st-display); font-stretch: 125%; color: var(--st-strong); }
@@ -80,18 +81,36 @@
 .ld-login:hover { background: var(--st-press); }
 .ld-login:active { transform: scale(.97); }
 
-/* ---------- Janela do app: foto real, com o jogo em movimento no lugar exato da transmissão ---------- */
-.st-window { position: relative; aspect-ratio: 1440 / 900; border-radius: 16px; background: #050506; box-shadow: 0 48px 120px -20px rgba(0, 0, 0, .75); }
-.st-window picture { display: block; width: 100%; height: 100%; border-radius: inherit; }
-.st-window img { width: 100%; height: 100%; border-radius: inherit; }
-.st-window video {
-  position: absolute; left: 23.68%; top: 18.13%; width: 57.92%; height: 52.13%; object-fit: cover; opacity: 0; transition: opacity .6s ease;
+/* ---------- Primeira tela: o texto de um lado e o app inteiro do outro, sem precisar rolar ---------- */
+.st-hero {
+  display: grid; align-items: center; column-gap: 48px; min-height: calc(100svh - var(--st-top-h)); padding: 24px 0 40px;
+  grid-template: 1fr auto auto auto 1fr / minmax(0, 4.7fr) minmax(0, 8.3fr);
 }
-.st-window video.on { opacity: 1; }
+.st-hero > :not(.hero-app) { position: relative; z-index: 1; grid-column: 1; } /* a sombra da janela fica por baixo do texto */
+.st-hero .st-btn { padding: 0 clamp(18px, 1.6vw, 28px); }
+.st-hero > .st-h1 { grid-row: 2; font-size: clamp(38px, 3.75vw, 63px); }
+.st-hero > .st-lead { grid-row: 3; margin-top: 24px; }
+.st-hero > :last-child { grid-row: 4; margin-top: 32px; }
+.st-hero .st-hl { display: block; white-space: nowrap; }
+/* A altura da tela também manda no tamanho da janela: em monitor baixo ela encolhe em vez de passar da dobra. */
+.hero-app { grid-area: 1 / 2 / -1 / 3; justify-self: end; width: min(100%, calc((100svh - var(--st-top-h) - 72px) * 1.447)); }
+
+/* Janela do app: foto real, com o jogo em movimento no lugar exato da transmissão. */
+.st-window { position: relative; container-type: inline-size; aspect-ratio: 1120 / 774; border-radius: 16px; background: #050506; box-shadow: 0 48px 120px -20px rgba(0, 0, 0, .75); }
+.st-window > img { width: 100%; height: 100%; border-radius: inherit; }
+.st-live { position: absolute; left: 30.45%; top: 15.44%; width: 68.4%; height: 55.62%; overflow: hidden; border-radius: 1cqw; }
+.st-live video { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
+.st-live video.on { opacity: 1; }
+/* As etiquetas do app por cima do vídeo, na mesma escala da foto. */
+.st-live span { display: inline-flex; align-items: center; }
+.st-live-tag { position: absolute; z-index: 1; left: 1.65%; top: 2.8%; height: 1.7cqw; padding: 0 .55cqw; border-radius: .4cqw; background: #da434b; color: #fff; font-size: .9cqw; font-weight: 800; letter-spacing: .04em; }
+.st-live-name { position: absolute; z-index: 1; left: 1.65%; bottom: 2.8%; gap: .7cqw; height: 2.6cqw; padding: 0 1cqw; border-radius: 99px; background: rgba(8, 8, 10, .72); color: #fff; font-size: 1.2cqw; font-weight: 600; }
+.st-live-name .ico { width: 1.4cqw; height: 1.4cqw; }
+.st-crew { display: none; }
 /* A luz do próprio jogo no fundo, parada: uma miniatura borrada da mesma tela. */
 .st-glow { position: relative; isolation: isolate; }
 .st-glow::before {
-  content: ''; position: absolute; z-index: -1; inset: 34% -3% -5%; opacity: .34; filter: blur(60px) saturate(1.9); pointer-events: none;
+  content: ''; position: absolute; z-index: -1; inset: 8% -4% -6%; opacity: .3; filter: blur(60px) saturate(1.9); pointer-events: none;
   background: url(site/luz.webp) center / 100% 100% no-repeat;
 }
 
@@ -107,6 +126,13 @@
 .st-footer li a:hover { color: var(--st-strong); }
 
 @media (max-width: 1080px) { .st { --st-side: 28px; } }
+@media (min-width: 1600px) { .st { --st-max: 1560px; } }
+@media (max-width: 960px) {
+  .st-hero { grid-template: auto / minmax(0, 1fr); align-content: start; padding-top: 32px; }
+  .st-hero > * { grid-row: auto !important; }
+  .st-hero > .st-lead { max-width: 560px; }
+  .hero-app { grid-area: auto; order: 1; width: 100%; margin-top: 40px; }
+}
 @media (max-width: 860px) {
   .st-footer-in { grid-template-columns: repeat(2, 1fr); }
   .st-footer-in > :first-child { grid-column: 1 / -1; }
@@ -119,9 +145,24 @@
   .ld-login { padding: 0 18px; }
   .st-panel { border-radius: 20px; }
   .st-footer { padding: 56px 0 40px; }
-  /* Tela em pé: a janela vira o celular de verdade, e o vídeo muda de lugar junto. */
-  .st-window.has-phone { width: min(320px, 84vw); margin-inline: auto; aspect-ratio: 390 / 844; border-radius: 34px; }
-  .st-window.has-phone video { left: 3.33%; top: 30.14%; width: 93.34%; height: 24.26%; }
+  /* No celular a janela vira o que importa dela, em tamanho de ler: a transmissão e quem está na call. */
+  .st-hero { padding: 12px 0 28px; }
+  .st-hero > .st-lead { margin-top: 14px; font-size: 16px; line-height: 1.45; }
+  .st-hero > .hero-app { order: 0; margin-top: 20px; }
+  .st-hero > :last-child { margin-top: 20px; }
+  .st-window { display: grid; gap: 8px; padding: 8px; aspect-ratio: auto; border-radius: 20px; }
+  .st-window > img { display: none; }
+  .st-live { position: relative; inset: auto; width: auto; height: auto; aspect-ratio: 16 / 9; border-radius: 13px; background: url(site/jogo.webp) center / cover; }
+  .st-live-tag { left: 10px; top: 10px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11px; }
+  .st-live-name { left: 10px; bottom: 10px; gap: 6px; height: 28px; padding: 0 12px; font-size: 13px; }
+  .st-live-name .ico { width: 15px; height: 15px; }
+  .st-crew { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .st-crew span {
+    display: grid; justify-items: center; gap: 5px; padding: 8px 0 6px; border-radius: 12px; color: var(--st-text); font-size: 12px; font-weight: 600; line-height: 1.2;
+    background: radial-gradient(80% 90% at 50% 40%, color-mix(in srgb, var(--luz) 38%, transparent), color-mix(in srgb, var(--luz) 14%, transparent)), var(--st-raised);
+  }
+  .st-crew img { width: 34px; height: 34px; border-radius: 50%; }
+  .st-crew .speaking img { box-shadow: 0 0 0 2px var(--st-ink), 0 0 0 4px var(--green); }
 }
 @media (max-width: 480px) { .st-btn { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .st *, .st *::before, .st *::after { animation: none !important; transition: none !important; } }

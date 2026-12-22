@@ -21,11 +21,7 @@
 .auth-back:hover { color: var(--text-strong); background: var(--hover); }
 .auth-back:hover .ico { transform: rotate(180deg) translateX(2px); }
 
-/* ---------- Destaque ---------- */
-/* A primeira tela é só o topo, o título e a janela do app, que passa da dobra: nada da seção seguinte aparece. */
-.ld-hero { min-height: calc(100svh - var(--st-top-h)); padding-top: clamp(28px, 5vh, 64px); }
-.ld-hero-copy { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; gap: 56px; margin-bottom: clamp(36px, 5.4vh, 60px); }
-.ld-hero h1 .st-hl { display: block; white-space: nowrap; }
+/* ---------- Destaque (a grade é a .st-hero do site.css) ---------- */
 .ld-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .ld-hero .ld-btn-light { background: var(--st-purple); }
 .ld-hero .ld-btn-light:hover { background: var(--st-press); }
@@ -33,7 +29,7 @@
 @keyframes ld-rise { from { opacity: 0; transform: translateY(32px); } }
 
 /* ---------- O essencial ---------- */
-.ld-facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; padding-top: clamp(72px, 8vw, 112px); color: var(--st-muted); font-size: 16px; line-height: 1.5; }
+.ld-facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; padding-top: clamp(48px, 5vw, 80px); color: var(--st-muted); font-size: 16px; line-height: 1.5; }
 .ld-facts b, .ld-trio b { display: block; margin-bottom: 4px; color: var(--st-strong); font-size: 18px; font-weight: 700; }
 .ld-facts a { color: var(--st-accent); }
 .ld-facts a:hover { color: #fff; }
@@ -132,8 +128,7 @@
   .ld-duo .st-panel { min-height: 560px; padding: 40px 36px 0; }
 }
 @media (max-width: 960px) {
-  .ld-hero-copy, .ld-head { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .ld-hero-side { max-width: 560px; }
+  .ld-head { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .ld-facts, .ld-os { grid-template-columns: repeat(2, 1fr); }
   .ld-duo, .ld-duo.wide-first { grid-template-columns: minmax(0, 1fr); }
   .ld-duo .st-panel { min-height: 0; }
@@ -144,13 +139,11 @@
   .ld-tela-copy { width: 48%; }
 }
 @media (max-width: 720px) {
-  .ld-hero { padding-top: 20px; }
-  .ld-hero-copy { gap: 18px; margin-bottom: 36px; }
   .ld-cta { gap: 10px; }
   .ld-facts { gap: 24px 20px; font-size: 15px; }
   .ld-facts b, .ld-trio b { font-size: 16.5px; }
   .ld-head { margin-bottom: 28px; gap: 14px; }
-  /* A primeira tela já mostra o celular; aqui entra o menu, inteiro. */
+  /* No celular entra só o menu, inteiro. */
   .ld-tela { min-height: 0; padding: 32px 24px 0; }
   .ld-tela-copy { width: auto; gap: 16px; }
   .ld-tela .ld-tela-cel { display: none; }

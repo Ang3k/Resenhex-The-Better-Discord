@@ -14,7 +14,7 @@ window.Site = (() => {
         Object.assign(video, { src: '/site/jogo.mp4', muted: true, loop: true, playsInline: true, tabIndex: -1 });
         video.setAttribute('aria-hidden', 'true');
         video.addEventListener('playing', () => video.classList.add('on'), { once: true });
-        frame.append(video);
+        frame.querySelector('.st-live').prepend(video);
       }
       video.play().catch(() => {});
     }, { root, threshold: 0.1 }).observe(frame);

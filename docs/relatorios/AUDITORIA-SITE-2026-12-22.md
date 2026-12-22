@@ -9,6 +9,7 @@ Páginas olhadas: inicial, `/baixar`, `/privacidade`, `/compartilhar-tela`, tela
 | A inicial mostra um desenho do app antigo: cinza, letras no lugar das fotos, joguinho de blocos | Fotos do app 3.0 de verdade, com a partida em movimento dentro da transmissão |
 | `/baixar` não mostra o app | O app aberto ao lado dos botões; no Android, dois celulares |
 | Parecem dois sites: fonte, botões, largura e topo mudam de uma página para outra | Um estilo só (`public/site.css`): mesmo topo, rodapé, títulos e botões em todas |
+| (Mantido) O site no ar mostra o app já na primeira tela | A janela inteira, com o jogo em movimento, cabe na primeira tela sem rolar: computador a partir de 1024 px, notebook baixo (1366 × 650) e celular (390 × 690) |
 | Cinco seções iguais em ziguezague na inicial | Cada seção tem o seu desenho |
 | Dois botões roxos iguais no `/baixar`, sem dizer qual escolher | Microsoft Store recomendada em roxo; o .exe fica ao lado, mais discreto |
 | Quem está no Windows não consegue ver o app de Linux | Abas Windows, Linux e Android (`/baixar#linux` abre direto) |
