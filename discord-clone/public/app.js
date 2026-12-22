@@ -8506,14 +8506,18 @@
   });
   $('#voice-fx-test').onclick = () => toggleMicTest('settings');
 
-  // Notificações e sons: cada som é uma linha (ouvir, nome, volume em barrinhas). Escolher um som ou mexer no volume já
+  // Notificações e sons: cada som é uma linha (ouvir, nome, volume). Escolher um som ou mexer no volume já
   // toca, com o que está na tela, antes mesmo de salvar.
-  const previewNotifySound = () => NotifySounds.preview($('#notify-sound').value, Number($('#notify-volume').value));
-  const SOUND_PREVIEW = {
-    'notify-volume': previewNotifySound,
-    'ring-volume': () => NotifySounds.previewRing(Number($('#ring-volume').value)),
-    'sb-volume': () => Sounds.playBoard('badumtss', Number($('#sb-volume').value) / 100),
-  };
+  const SOUND_PREVIEW = Object.fromEntries(Object.entries({
+    'notify-volume': ['notify-sound-test', (volume) => NotifySounds.preview($('#notify-sound').value, volume)],
+    'ring-volume': ['ring-test', (volume) => NotifySounds.previewRing(volume)],
+    'sb-volume': ['sb-test', (volume) => Sounds.playBoard('badumtss', volume / 100)],
+  }).map(([id, [tileId, play]]) => [id, () => {
+    const volume = Number(document.getElementById(id).value), tile = document.getElementById(tileId);
+    if (!volume) return;
+    play(volume);
+    tile.classList.remove('playing'); void tile.offsetWidth; tile.classList.add('playing'); // o ícone pulsa a cada toque
+  }]));
   const touched = (field) => field.dispatchEvent(new Event('input', { bubbles: true }));
   function renderSoundSettings(values) {
     const grid = $('#notify-sound-grid'), mine = NotifySounds.customName(), chosen = NotifySounds.SOUNDS[values.notifySound];
@@ -8526,7 +8530,8 @@
       pick.setAttribute('aria-checked', String(on));
       pick.tabIndex = on ? 0 : -1;
     }
-    const custom = values.notifySound === 'custom';
+    const custom = values.notifySound === 'custom', tile = $('#notify-sound-test .tile-icon');
+    if (tile.dataset.sound !== values.notifySound) { tile.dataset.sound = values.notifySound; tile.replaceChildren(Icon(custom ? 'music' : chosen.icon, 20)); }
     $('#notify-sound-name').textContent = custom ? mine : chosen.label;
     $('#notify-sound-desc').textContent = custom ? 'O seu som, só neste aparelho.' : chosen.desc + '.';
     $('#notify-sound-change').classList.toggle('hidden', !custom);
@@ -8546,7 +8551,7 @@
     if (id === 'custom' && !NotifySounds.customName()) return chooseNotifySound();
     $('#notify-sound').value = id;
     touched($('#notify-sound'));
-    previewNotifySound();
+    SOUND_PREVIEW['notify-volume']();
   }
   const chooseNotifySound = () => openSoundDialog({
     title: 'O seu som das mensagens', subtitle: 'Só você ouve, neste aparelho.',
@@ -8556,6 +8561,7 @@
     done: () => pickNotifySound('custom'),
   });
   $('#notify-sound-change').onclick = chooseNotifySound;
+  for (const tile of document.querySelectorAll('.sound-tile')) tile.addEventListener('animationend', () => tile.classList.remove('playing'));
   $('#notify-sound-test').onclick = SOUND_PREVIEW['notify-volume'];
   $('#ring-test').onclick = SOUND_PREVIEW['ring-volume'];
   $('#sb-test').onclick = SOUND_PREVIEW['sb-volume'];

@@ -1139,7 +1139,7 @@
 <section id="page-notifications" data-settings-page="notifications" role="tabpanel" aria-labelledby="tab-notifications">
 <div class="eyebrow">SEM PERDER A CONVERSA</div>
 <h1>Notificações e sons</h1>
-<p class="section-description">Escolha o que merece sua atenção. Mexeu num volume, ele já toca.</p>
+<p class="section-description">Escolha o que merece sua atenção. Clique no ícone de um som para ouvir.</p>
 <div class="setting-group">
 <label class="setting-switch">
 <span>Sons do Resenhex<small>Mensagens, ligações, entrar e sair da chamada, mutar e Mudae.</small>
@@ -1155,11 +1155,11 @@
 <div class="setting-group">
 <h3>Mensagens</h3>
 <div class="sound-row needs-sounds">
-<button type="button" id="notify-sound-test" class="sound-play" aria-label="Ouvir o som das mensagens"><span data-icon="play" data-size="18"></span></button>
+<button type="button" id="notify-sound-test" class="sound-tile" title="Ouvir" aria-label="Ouvir o som das mensagens"><span class="tile-icon"></span><span class="tile-play" data-icon="play" data-size="20"></span></button>
 <span class="sound-name"><strong id="notify-sound-name"></strong><small id="notify-sound-desc"></small></span>
 <div class="vol">
 <button type="button" class="vol-mute" data-vol="notify-volume" aria-label="Silenciar as mensagens"><span data-icon="volume" data-size="18"></span><span data-icon="volumeX" data-size="18"></span></button>
-<span class="vol-bars"><input id="notify-volume" type="range" min="0" max="200" step="10" aria-label="Volume das mensagens"></span>
+<input id="notify-volume" type="range" min="0" max="200" step="10" aria-label="Volume das mensagens">
 <output data-output="notify-volume" data-suffix="%"></output>
 </div>
 </div>
@@ -1186,20 +1186,20 @@
 <div class="setting-group">
 <h3>Chamada</h3>
 <div class="sound-row needs-sounds">
-<button type="button" id="ring-test" class="sound-play" aria-label="Ouvir o toque de ligação"><span data-icon="play" data-size="18"></span></button>
+<button type="button" id="ring-test" class="sound-tile" title="Ouvir" aria-label="Ouvir o toque de ligação"><span class="tile-icon" data-icon="phone"></span><span class="tile-play" data-icon="play" data-size="20"></span></button>
 <span class="sound-name"><strong>Toque de ligação</strong><small>Quando alguém te liga no privado.</small></span>
 <div class="vol">
 <button type="button" class="vol-mute" data-vol="ring-volume" aria-label="Silenciar o toque de ligação"><span data-icon="volume" data-size="18"></span><span data-icon="volumeX" data-size="18"></span></button>
-<span class="vol-bars"><input id="ring-volume" type="range" min="0" max="200" step="10" aria-label="Volume do toque de ligação"></span>
+<input id="ring-volume" type="range" min="0" max="200" step="10" aria-label="Volume do toque de ligação">
 <output data-output="ring-volume" data-suffix="%"></output>
 </div>
 </div>
 <div class="sound-row">
-<button type="button" id="sb-test" class="sound-play" aria-label="Ouvir um efeito sonoro"><span data-icon="play" data-size="18"></span></button>
+<button type="button" id="sb-test" class="sound-tile" title="Ouvir" aria-label="Ouvir um efeito sonoro"><span class="tile-icon" data-icon="music"></span><span class="tile-play" data-icon="play" data-size="20"></span></button>
 <span class="sound-name"><strong>Efeitos sonoros</strong><small>O soundboard que os outros tocam.</small></span>
 <div class="vol">
 <label class="vol-mute" title="Ouvir ou silenciar os efeitos dos outros"><input type="checkbox" id="sb-toggle" checked aria-label="Ouvir efeitos sonoros dos outros"><span data-icon="volume" data-size="18"></span><span data-icon="volumeX" data-size="18"></span></label>
-<span class="vol-bars"><input id="sb-volume" type="range" min="0" max="100" aria-label="Volume dos efeitos sonoros"></span>
+<input id="sb-volume" type="range" min="0" max="100" aria-label="Volume dos efeitos sonoros">
 <output data-output="sb-volume" data-suffix="%"></output>
 </div>
 </div>

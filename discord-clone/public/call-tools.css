@@ -203,42 +203,50 @@
 .share-sound-copy:hover { border-color: color-mix(in srgb, var(--brand) 60%, var(--divider)); }
 .share-sound-copy:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
-/* ---------- Notificações e sons: cada som numa linha (ouvir, nome, volume em barrinhas) ---------- */
+/* ---------- Notificações e sons: cada som numa linha (ouvir, nome, volume) ---------- */
 .sound-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 14px; }
 .sound-name { display: grid; gap: 4px; flex: 1 1 170px; min-width: 0; color: var(--text); font-size: 14px; font-weight: 500; }
 .sound-name strong { overflow: hidden; color: var(--text-strong); font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .sound-name small { color: var(--text-muted); font-size: 12px; font-weight: 400; line-height: 1.4; }
-#settings .settings-content button.sound-play {
-  display: grid; place-items: center; flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
-  background: color-mix(in srgb, var(--brand) 22%, var(--bg-panel)); color: var(--text-strong); box-shadow: none;
+/* O ícone do som é o botão de ouvir: com o mouse em cima vira "tocar" e, tocando, pulsa uma vez. */
+#settings .settings-content button.sound-tile {
+  position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 13px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--brand) 40%, var(--bg-panel)), color-mix(in srgb, var(--brand) 16%, var(--bg-panel))); color: #fff; box-shadow: none;
 }
-#settings .settings-content button.sound-play:hover { background: var(--brand); color: #fff; }
-:is(.sound-play, .vol-mute) > span { display: grid; }
-.sound-play .ico { transform: translateX(1px); }
-.vol { display: flex; align-items: center; gap: 10px; flex: none; }
-.vol output { min-width: 4.6ch; color: var(--text-muted); font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.sound-tile > span { display: grid; grid-area: 1 / 1; transition: opacity .12s, transform .16s; }
+.sound-tile .tile-play { opacity: 0; transform: scale(.6); }
+.sound-tile .tile-play .ico { fill: currentColor; transform: translateX(1px); }
+#settings .settings-content button.sound-tile:hover { background: var(--brand); }
+html:not(.touch) .sound-tile:hover .tile-icon, .sound-tile:focus-visible .tile-icon { opacity: 0; transform: scale(.6); }
+html:not(.touch) .sound-tile:hover .tile-play, .sound-tile:focus-visible .tile-play { opacity: 1; transform: none; }
+.sound-tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.sound-tile.playing::after { animation: sound-ping .7s ease-out; }
+@keyframes sound-ping { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 75%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
+/* Volume numa peça só: o preenchimento é o próprio range, com o alto-falante e a porcentagem por cima dele. */
+.vol { position: relative; flex: none; width: 184px; height: 38px; border-radius: 12px; }
+.settings-content .vol input[type=range] {
+  display: block; width: 100%; height: 100%; border-radius: 12px; cursor: ew-resize;
+  background: linear-gradient(to right, var(--vol, color-mix(in srgb, var(--brand) 72%, var(--bg-panel))) var(--fill), var(--bg-panel) var(--fill));
+}
+.vol:hover { --vol: var(--brand); }
+.vol:has(input[type=range]:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.vol input[type=range]::-webkit-slider-runnable-track { height: 38px; background: none; }
+.vol input[type=range]::-webkit-slider-thumb { width: 2px; height: 38px; margin: 0; opacity: 0; }
+.vol input[type=range]::-moz-range-track, .vol input[type=range]::-moz-range-progress { height: 38px; background: none; }
+.vol input[type=range]::-moz-range-thumb { width: 2px; height: 38px; opacity: 0; }
+.vol output { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); color: var(--text-strong); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
 #settings .settings-content :is(button, label).vol-mute:not(.secondary) {
-  position: relative; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 8px;
-  background: none; color: var(--interactive); box-shadow: none; cursor: pointer;
+  position: absolute; z-index: 1; left: 3px; top: 3px; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 9px;
+  background: none; color: var(--text-strong); box-shadow: none; cursor: pointer;
 }
-#settings .settings-content :is(button, label).vol-mute:not(.secondary):hover { background: var(--hover-strong); color: var(--text-strong); }
+#settings .settings-content :is(button, label).vol-mute:not(.secondary):hover { background: rgba(255, 255, 255, .14); }
+.vol-mute > span { display: grid; }
 .vol-mute input[type=checkbox][type=checkbox] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .vol-mute:has(input:focus-visible) { outline: 2px solid var(--focus-ring); }
 .vol:not(.silent) [data-icon=volumeX], .vol.silent [data-icon=volume] { display: none; }
+.vol.silent { --vol: color-mix(in srgb, var(--text) 14%, var(--bg-panel)); }
+.vol.silent output { color: var(--text-muted); }
 #settings .settings-content .vol.silent :is(button, label).vol-mute:not(.secondary) { color: var(--red); }
-/* O volume é um range de verdade (arrasta, clica, setas): a trilha some e o fundo aparece recortado em dez barrinhas. */
-.vol-bars { display: block; border-radius: 6px; }
-.vol-bars:has(:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
-.settings-content .vol-bars input[type=range] {
-  display: block; width: 132px; height: 28px; background: linear-gradient(to right, var(--brand) var(--fill), color-mix(in srgb, var(--text) 18%, transparent) var(--fill));
-  --bars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 28' preserveAspectRatio='none'%3E%3Crect x='0.0' y='19.0' width='7.8' height='9.0' rx='2.6'/%3E%3Crect x='13.8' y='16.9' width='7.8' height='11.1' rx='2.6'/%3E%3Crect x='27.6' y='14.8' width='7.8' height='13.2' rx='2.6'/%3E%3Crect x='41.4' y='12.7' width='7.8' height='15.3' rx='2.6'/%3E%3Crect x='55.2' y='10.6' width='7.8' height='17.4' rx='2.6'/%3E%3Crect x='69.0' y='8.5' width='7.8' height='19.5' rx='2.6'/%3E%3Crect x='82.8' y='6.4' width='7.8' height='21.6' rx='2.6'/%3E%3Crect x='96.6' y='4.3' width='7.8' height='23.7' rx='2.6'/%3E%3Crect x='110.4' y='2.2' width='7.8' height='25.8' rx='2.6'/%3E%3Crect x='124.2' y='0.1' width='7.8' height='27.9' rx='2.6'/%3E%3C/svg%3E");
-  -webkit-mask: var(--bars) center / 100% 100% no-repeat; mask: var(--bars) center / 100% 100% no-repeat;
-}
-.vol-bars input[type=range]::-webkit-slider-runnable-track { height: 28px; background: none; }
-.vol-bars input[type=range]::-webkit-slider-thumb { width: 2px; height: 28px; margin: 0; opacity: 0; }
-.vol-bars input[type=range]::-moz-range-track, .vol-bars input[type=range]::-moz-range-progress { height: 28px; background: none; }
-.vol-bars input[type=range]::-moz-range-thumb { width: 2px; height: 28px; opacity: 0; }
-.vol.silent .vol-bars { opacity: .4; }
 /* Os sons para escolher: etiquetas de um clique. */
 .sound-picks, #notify-sound-grid { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 #settings .settings-content button.sound-pick {
@@ -250,7 +258,7 @@
 .sound-pick .ico { opacity: .8; }
 #settings .settings-content #notify-sound-change { min-height: 36px; padding: 0 8px; background: none; color: var(--brand-text); box-shadow: none; font-size: 13px; }
 #settings .settings-content #notify-sound-change:hover { text-decoration: underline; }
-:is(.sound-play, .sound-pick, .vol-mute, #notify-sound-change):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+:is(.sound-tile, .sound-pick, .vol-mute, #notify-sound-change):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .overlay-segmented.two { grid-template-columns: repeat(2, minmax(104px, 1fr)); }
 .overlay-segmented.two::before { width: calc((100% - 6px) / 2); }
 #notification-permission { align-self: flex-start; }
@@ -258,4 +266,4 @@
 .needs-sounds { transition: opacity .15s; }
 .sounds-off .needs-sounds { opacity: .4; }
 .settings-content .sound-tip { margin: -6px 2px 0; }
-@media (max-width: 640px) { .sound-row .vol { flex: 1 1 100%; } .vol .vol-bars { flex: 1; } .settings-content .vol-bars input[type=range] { width: 100%; } .sound-row .overlay-segmented { flex: 1 1 100%; } }
+@media (max-width: 640px) { .sound-row .vol, .sound-row .overlay-segmented { flex: 1 1 100%; } }
