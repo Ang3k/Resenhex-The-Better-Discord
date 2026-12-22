@@ -66,7 +66,7 @@ Caminhos relativos a `discord-clone/`.
 | Acabamento do app (tons de preto, luz das fotos, movimentos) | — | `public/finish.css`, a última folha carregada, e `public/finish.js` (`light`: cor viva da foto em `--luz`; `slide`: marca do canal; `reflow`: quadros da chamada; `bars`: barrinhas de quem fala, pelo volume da voz). Quem separa as peças é o tom, sem contorno em volta. **Animação sem fim e contínua, por menor que seja, redesenha a tela a cada quadro** (as barrinhas sozinhas gastavam mais da metade do processador da chamada): use `steps(…)` ou mude só quando o valor muda | `test/finish.test.js` |
 | Silenciar a própria transmissão | — | `public/app.js` (`ownStreamSound`, `toggleShareMute`), trilha calada também em `media-session.js` (trocar de tela) e `media-sfu.js` | `test/media.test.js`, `test/media-sfu-client.test.js` |
 | Sons da chamada (entrar, sair, mutar, transmissão, enquete) | — | `public/sounds.js` (`CALL`, `callSound`), arquivos em `public/sfx/chamada/` feitos por `tools/sons-chamada.py` | `test/sounds-release.test.js` |
-| Sons de clicar | — | `public/ui-sounds.js`: cada som em `DRAW`, quem fica de fora em `OWN`; toca pela saída do `sounds.js` (`Sounds.through`) | `test/ui-sounds.test.js`, `test/sounds-release.test.js` |
+| Sons da interface | — | `public/ui-sounds.js`: cada som em `DRAW`, os menus com som em `MENUS`; andar pelo app fica em silêncio (pedido do dono); toca pela saída do `sounds.js` (`Sounds.through`) | `test/ui-sounds.test.js`, `test/sounds-release.test.js` |
 
 `server.js` (~2.900 linhas) e `public/app.js` (~7.500 linhas) são grandes: procure pelo nome do evento ou da função antes de ler.
 

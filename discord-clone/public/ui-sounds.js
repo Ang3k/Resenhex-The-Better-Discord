@@ -1,8 +1,7 @@
-// Sons de clique: clicar, abrir um menu, ligar uma opção, reagir e enviar. Passar o mouse não faz som (o dono achou
-// demais). Tudo gerado na hora (sem arquivo) e bem mais baixo que os sons da chamada. Os botões que já têm som próprio
-// (mutar, sair, entrar na sala, soundboard, Salão do Mudae) ficam de fora. Escuta o documento inteiro, então nenhuma
-// tela precisa chamar nada; só o envio de mensagem é avisado pelo app.js. Liga e desliga em Configurações >
-// Notificações e sons.
+// Sons da interface: abrir um menu, ligar uma opção, reagir e enviar. Andar pelo app (canal, servidor, nick, aba, botão
+// comum) é silencioso, e passar o mouse também: o dono achou demais. Som só quando algo muda ou acontece. Tudo gerado
+// na hora (sem arquivo) e bem mais baixo que os sons da chamada. Menus e chavinhas são ouvidos aqui, no documento
+// inteiro; enviar e reagir são avisados pelo app.js. Liga e desliga em Configurações > Notificações e sons.
 window.UISounds = (() => {
   let enabled = localStorage.getItem('uiSounds') !== 'false';
   const hiss = new WeakMap(); // contexto de áudio -> 40 ms de ruído, usado no contato dos cliques
@@ -41,8 +40,6 @@ window.UISounds = (() => {
   }
 
   const DRAW = {
-    // Clicar: "toc" redondo. A altura varia um pouquinho para dois cliques seguidos não soarem iguais.
-    press: (c, o, t) => { const k = 0.97 + Math.random() * 0.06; touch(c, o, t, { f: 2100 * k, d: 0.012, v: 0.05 }); note(c, o, t, { f: 520 * k, to: 300 * k, d: 0.06, v: 0.05 }); },
     // Abrir: dois toques subindo, colados.
     open: (c, o, t) => { touch(c, o, t, { f: 1700, d: 0.012, v: 0.035 }); note(c, o, t, { f: 440, d: 0.07, v: 0.032 }); note(c, o, t + 0.035, { f: 659.3, d: 0.11, v: 0.03 }); },
     // Chavinha: para cima e clara ao ligar, para baixo e abafada ao desligar.
@@ -50,8 +47,8 @@ window.UISounds = (() => {
     off: (c, o, t) => { touch(c, o, t, { f: 1500, d: 0.012, v: 0.05 }); note(c, o, t, { f: 587.3, d: 0.05, v: 0.04 }); note(c, o, t + 0.045, { f: 370, to: 340, d: 0.1, v: 0.045 }); },
     // Reagir: uma bolhinha que estoura.
     react: (c, o, t) => { note(c, o, t, { f: 420, to: 1180, d: 0.075, v: 0.06 }); touch(c, o, t + 0.045, { f: 2400, d: 0.01, v: 0.03 }); },
-    // Enviar: a mensagem sai voando, curta e para cima.
-    send: (c, o, t) => { touch(c, o, t, { f: 1500, d: 0.03, v: 0.03 }); note(c, o, t, { f: 440, to: 880, d: 0.09, v: 0.045 }); note(c, o, t + 0.055, { f: 1174.7, d: 0.12, v: 0.018 }); },
+    // Enviar: a mensagem sai voando, curta e para cima. Metade do volume dos outros: é o que mais se repete.
+    send: (c, o, t) => { touch(c, o, t, { f: 1500, d: 0.03, v: 0.015 }); note(c, o, t, { f: 440, to: 880, d: 0.09, v: 0.0225 }); note(c, o, t + 0.055, { f: 1174.7, d: 0.12, v: 0.009 }); },
   };
 
   function play(name) {
@@ -61,16 +58,11 @@ window.UISounds = (() => {
   }
 
   const inApp = () => document.documentElement.classList.contains('in-app');
-  // Quem já faz barulho sozinho, ou é conteúdo que toca (vídeo, áudio, soundboard, Salão do Mudae).
-  const OWN = '#btn-mute, #btn-deafen, #sc-mic, #sc-deaf, .hangup, .ic-btn, .sb-card, .sb-add, #salon-view, .att-audio, audio, video, .voice-message, #lab-troca, .group-channel-item:not(.my-room) [aria-label^="Canal de voz"]';
-  const OPENERS = '[aria-haspopup], .server-name, #btn-settings, #btn-emoji, #btn-gif, #btn-attach, #sc-sounds, #sc-music, .sc-caret, .channel-gear, .feedback-link, .reaction.add';
+  const OWN = '#salon-view, #lab-troca'; // quem já tem som próprio
+  const MENUS = '#server-header, #btn-settings';
 
   document.addEventListener('click', (e) => {
-    if (!enabled || !inApp() || !(e.target instanceof Element)) return;
-    if (e.target.closest('.reaction:not(.add), #emoji-picker button')) return play('react');
-    const target = e.target.closest('button, [role=button], [role=tab], [role=menuitem], a[href], .rail-item, .member, .friend-row');
-    if (!target || target.disabled || target.closest(OWN)) return;
-    play(target.matches(OPENERS) ? 'open' : 'press');
+    if (enabled && inApp() && e.target instanceof Element && e.target.closest(MENUS)) play('open');
   }, true);
   document.addEventListener('change', (e) => {
     if (inApp() && e.target.matches?.('input[type=checkbox]') && !e.target.closest(OWN)) play(e.target.checked ? 'on' : 'off');

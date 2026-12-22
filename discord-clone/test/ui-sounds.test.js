@@ -18,13 +18,11 @@ function load(html, stored = {}) {
   return { w, $, count: () => heard.splice(0).length };
 }
 
-test('clicar num botão ou canal toca; quem já tem som próprio, texto e botão desligado ficam quietos', () => {
-  const { $, count } = load(`<p id="texto">oi</p><button id="btn">Ok</button><button id="off" disabled>Não</button>
-    <button id="btn-mute"></button><button id="sc-leave" class="sc-btn hangup"></button><section id="salon-view"><button id="roll"></button></section>
-    <li class="group-channel-item"><button id="sala" aria-label="Canal de voz Sala 1"></button></li>
-    <li class="group-channel-item my-room"><button id="minha" aria-label="Canal de voz Sala 2"></button></li>
-    <button id="canal" aria-label="Canal de texto geral"></button>`);
-  for (const [s, n] of [['#btn', 1], ['#canal', 1], ['#minha', 1], ['#texto', 0], ['#off', 0], ['#btn-mute', 0], ['#sc-leave', 0], ['#roll', 0], ['#sala', 0]]) {
+test('só abrir menu toca; andar pelo app fica em silêncio', () => {
+  const { $, count } = load(`<button id="server-header"><span id="nome">Turma</span></button><button id="btn-settings"></button>
+    <button id="btn">Ok</button><button id="btn-emoji"></button><div class="rail-item" id="servidor"></div><div class="member" id="nick"></div>
+    <button role="tab" id="aba"></button><a href="#x" id="link"></a><button id="canal" aria-label="Canal de texto geral"></button>`);
+  for (const [s, n] of [['#nome', 1], ['#btn-settings', 1], ['#btn', 0], ['#btn-emoji', 0], ['#servidor', 0], ['#nick', 0], ['#aba', 0], ['#link', 0], ['#canal', 0]]) {
     $(s).click();
     assert.equal(count(), n, s);
   }
@@ -42,20 +40,18 @@ test('passar o mouse não faz som', () => {
   const { w, $, count } = load('<nav id="servers"><div class="rail-item" id="a"></div><div class="rail-item" id="b"></div></nav><div id="stage-controls"><button class="sc-btn" id="mic"></button></div>');
   for (const s of ['#a', '#b', '#mic']) for (const type of ['pointerover', 'mouseover', 'mouseenter', 'pointermove']) $(s).dispatchEvent(new w.MouseEvent(type, { bubbles: true }));
   assert.equal(count(), 0);
-  $('#a').click();
-  assert.equal(count(), 1, 'clicar no servidor continua tocando');
 });
 
 test('desligado, ou fora do app, nada toca; a escolha fica salva', () => {
-  const { w, $, count } = load('<button id="btn"></button>', { uiSounds: 'false' });
+  const { w, $, count } = load('<button id="btn-settings"></button>', { uiSounds: 'false' });
   assert.equal(w.UISounds.enabled, false);
-  $('#btn').click();
+  $('#btn-settings').click();
   assert.equal(count(), 0);
   w.UISounds.enabled = true;
   assert.equal(w.localStorage.getItem('uiSounds'), 'true');
-  $('#btn').click();
+  $('#btn-settings').click();
   assert.equal(count(), 1);
   w.document.documentElement.classList.remove('in-app');
-  $('#btn').click();
+  $('#btn-settings').click();
   assert.equal(count(), 0);
 });

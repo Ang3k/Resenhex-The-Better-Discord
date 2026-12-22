@@ -2152,7 +2152,7 @@
     node.classList.add('flash');
   }
 
-  const react = (id, emoji) => call('chat:react', { channel: state.textChannel, id, emoji });
+  const react = (id, emoji) => { window.UISounds?.play('react'); return call('chat:react', { channel: state.textChannel, id, emoji }); };
 
   function startReply(msg) {
     state.replyTo = msg;

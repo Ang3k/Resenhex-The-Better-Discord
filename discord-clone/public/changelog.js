@@ -13,7 +13,7 @@ window.CHANGELOG = [
         'Visual novo do app: canais, conversa e membros ficam em painéis separados, em tons de preto que mostram onde começa cada parte. O cartão de perfil, os Amigos e a chamada pegam a cor da foto de cada pessoa.',
         'Chamada em grade: com três pessoas, ficam duas em cima e uma embaixo, e os quadros se ajeitam sozinhos quando alguém entra ou sai.',
         'Amigos em cartões, com a foto maior.',
-        'Sons ao clicar: abrir, ligar e desligar uma opção, reagir e enviar uma mensagem. Dá para desligar em "Sons ao clicar", nas Configurações.',
+        'Sons discretos ao abrir um menu, ligar ou desligar uma opção, reagir e enviar uma mensagem. Dá para desligar em "Sons ao clicar", nas Configurações.',
         'Silenciar a própria transmissão: um botão corta o som da sua tela para todo mundo que assiste, sem parar a imagem. Serve para acabar com o retorno.',
       ] },
       { kind: 'improved', items: [
