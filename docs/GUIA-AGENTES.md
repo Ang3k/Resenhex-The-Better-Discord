@@ -62,7 +62,8 @@ Caminhos relativos a `discord-clone/`.
 | Retransmissor das chamadas (TURN) | `server/turn.js`, `deploy/instalar-vps.sh` | — | `test/turn.test.js` |
 | Fotos e imagens fora da linha principal | `server/images.js`, `server/image-worker.js` | — | `test/images.test.js` |
 | Animações | — | `public/motion.js`, `public/motion.css` | carregadas por `test/clip-ui.test.js` e `test/desktop.test.js` |
-| Visual do app (cores, painéis e cartões) | — | `public/visual.css`, a última folha carregada; só vale com o app aberto (`html.in-app`), não mexe na página inicial | — |
+| Visual do app (cores, painéis e cartões) | — | `public/visual.css`; só vale com o app aberto (`html.in-app`), não mexe na página inicial | — |
+| Acabamento do app (preto de verdade, luz das fotos, movimentos) | — | `public/finish.css`, a última folha carregada, e `public/finish.js` (`light`: cor viva da foto em `--luz`; `slide`: marca do canal; `reflow`: quadros da chamada). Nada que se mexa enquanto alguém fala: dobra o trabalho do processador | `test/finish.test.js` |
 | Silenciar a própria transmissão | — | `public/app.js` (`ownStreamSound`, `toggleShareMute`), trilha calada também em `media-session.js` (trocar de tela) e `media-sfu.js` | `test/media.test.js`, `test/media-sfu-client.test.js` |
 | Sons da chamada (entrar, sair, mutar, transmissão, enquete) | — | `public/sounds.js` (`CALL`, `callSound`), arquivos em `public/sfx/chamada/` feitos por `tools/sons-chamada.py` | `test/sounds-release.test.js` |
 | Sons de clicar | — | `public/ui-sounds.js`: cada som em `DRAW`, quem fica de fora em `OWN`; toca pela saída do `sounds.js` (`Sounds.through`) | `test/ui-sounds.test.js`, `test/sounds-release.test.js` |

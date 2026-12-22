@@ -1050,6 +1050,7 @@
     $('#btn-members').classList.toggle('hidden', state.home || salonOpen);
     $('#btn-members').classList.toggle('active', state.showMembers);
     $('#rail-home').classList.toggle('active', state.home);
+    Finish.light($('#sidebar'), state.home ? '' : state.server.serverIcon, '#8e2fd8'); // a barra pega a cor do servidor
     renderServerRail();
     $('#server-header').classList.toggle('hidden', state.home);
     $('#server-nav').classList.toggle('hidden', state.home);
@@ -1597,7 +1598,9 @@
     if (!changed('channels', [s.channels, s.categories, s.voice, s.music, state.me.accountId,
       s.members.map((m) => [m.id, m.name, m.color, m.avatarUrl, m.avatarCrop, m.serverMuted, m.serverDeafened, m.timeoutUntil]),
       state.unread, state.textChannel, state.view, state.voiceChannel, [...state.collapsed], [...state.localMuted], s.myPerms])) return;
+    const slide = Finish.slide('#channel-groups .channel.active', (node) => node.dataset.channelId || node.textContent);
     channelNavigation.render();
+    slide();
   }
 
   function channelVoiceUsers(c) {
@@ -2868,6 +2871,7 @@
     const primary = $('#stage-primary');
     const strip = $('#stage-strip');
     const wanted = new Set();
+    const settleTiles = Finish.reflow(stage, JSON.stringify([state.voiceChannel, state.view, state.pinned, state.stageGrid, voiceEntries(state.voiceChannel).map((v) => [v.sid, !!v.sharing])]));
 
     for (const v of voiceEntries(state.voiceChannel)) {
       const m = callMember(v.accountId);
@@ -2961,6 +2965,7 @@
       if (cam.srcObject !== camStream) cam.srcObject = camStream;
       cam.classList.toggle('hidden', !camStream);
       setAvatarContents(tile.querySelector('.avatar'), m.avatarUrl, m.name, m.avatarCrop);
+      Finish.light(tile, m.avatarUrl, m.color);
       tile.querySelector('.avatar').style.background = m.color;
       tile.querySelector('.avatar').classList.toggle('hidden', !!camStream);
       tile.classList.toggle('speaking', state.speaking.has(v.sid));
@@ -3051,6 +3056,7 @@
     syncViewerQuality();
     mobileStream.sync();
     renderCallFloat();
+    settleTiles();
   }
 
   function stageAloneCard() {
@@ -3898,12 +3904,14 @@
   }
 
   function friendRow(m, sub, actions, onclick) {
-    return el('div', { class: 'friend-row' + (onclick ? ' clickable' : ''), onclick, oncontextmenu: (e) => openMemberMenu(m.id, e) },
+    const row = el('div', { class: 'friend-row' + (onclick ? ' clickable' : ''), onclick, oncontextmenu: (e) => openMemberMenu(m.id, e) },
       el('div', { class: 'avatar-wrap' }, avatar(m), statusDot(m)),
       el('div', { class: 'friend-info' },
         el('div', { class: 'friend-name', style: { color: nameColor(m) || '' }, textContent: m.name }),
         typeof sub === 'string' ? el('div', { class: 'friend-sub', textContent: sub }) : sub),
       el('div', { class: 'friend-actions' }, actions));
+    Finish.light(row, m.avatarUrl, m.color);
+    return row;
   }
 
   function friendMoreButton(m) {
@@ -4717,6 +4725,7 @@
     }
 
     card.style.setProperty('--pc-color', color);
+    Finish.light(card, m.avatarUrl, m.color);
     // O banner é reaproveitado enquanto for o mesmo: refazê-lo reiniciaria a animação de um GIF a cada atualização.
     let banner = card.querySelector(':scope > .pc-banner');
     const bannerKey = m.id + '|' + (m.bannerUrl || '') + '|' + JSON.stringify(m.bannerCrop || null);
@@ -7856,6 +7865,7 @@
       const crop = values.avatarCrop ? JSON.parse(values.avatarCrop) : null;
       setAvatarContents($('#profile-preview-avatar'), values.avatar, meMember()?.name, crop);
       setAvatarContents($('#profile-preview-chat-avatar'), values.avatar, meMember()?.name, crop);
+      Finish.light($('.profile-preview'), values.avatar, meMember()?.color);
       setAvatarContents($('#profile-photo-thumb'), values.avatar, meMember()?.name, crop);
       $('#profile-photo-thumb').style.background = values.color;
       $('[data-profile-media="photo"]').classList.toggle('is-empty', !values.avatar);
@@ -8038,6 +8048,7 @@
       $('#profile-preview-chat-time').textContent = formatStamp(Date.now()); // mesmo formato do chat ("Hoje às 06:43")
       setAvatarContents($('#profile-preview-avatar'), $('#profile-avatar').value, meMember().name, meMember().avatarCrop);
       setAvatarContents($('#profile-preview-chat-avatar'), $('#profile-avatar').value, meMember().name, meMember().avatarCrop);
+      Finish.light($('.profile-preview'), $('#profile-avatar').value, meMember().color);
       setAvatarContents($('#profile-photo-thumb'), $('#profile-avatar').value, meMember().name, meMember().avatarCrop);
       $('#profile-photo-thumb').style.background = $('#profile-color').value;
       for (const draft of profileImages) draft.showSaved();

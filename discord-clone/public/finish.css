@@ -1,0 +1,143 @@
+/* Acabamento do app (dezembro de 2026): preto de verdade, e a única luz vem das pessoas e do servidor.
+   Vem depois do visual.css e só vale com a conta aberta (html.in-app). As cores novas são do tema padrão; os temas
+   Meia-noite e Alto contraste mantêm as deles. --luz é posta pelo finish.js com a cor da foto. */
+
+/* ---------- Preto OLED ---------- */
+:root.in-app:not([data-theme=midnight]):not([data-theme=contrast]) {
+  --base: #000;
+  --bg-rail: #000;
+  --bg-sidebar: #09090b;
+  --bg-members: #09090b;
+  --bg-main: #0c0c0f;
+  --bg-panel: #151518;
+  --bg-input: #131316;
+  --bg-floating: #0f0f12;
+  --hover: rgba(255, 255, 255, .042);
+  --hover-strong: rgba(255, 255, 255, .085);
+  --divider: rgba(255, 255, 255, .07);
+  --text: #dfdfe4;
+  --text-strong: #fafafb;
+  --text-muted: #8e9099;
+  --channel: #8b8d96;
+  --interactive: #b6b8bf;
+  --elev-2: 0 0 0 1px rgba(255, 255, 255, .06), 0 16px 40px rgba(0, 0, 0, .7);
+  --elev-3: 0 0 0 1px rgba(255, 255, 255, .06), 0 32px 90px rgba(0, 0, 0, .8);
+  /* A borda: um fio de luz em volta, mais forte em cima, como uma peça iluminada de cima. */
+  --edge-panel: inset 0 0 0 1px rgba(255, 255, 255, .045), inset 0 1px 0 rgba(255, 255, 255, .055);
+}
+@property --luz { syntax: '<color>'; inherits: false; initial-value: transparent; }
+
+/* ---------- A luz do servidor, no alto da barra ---------- */
+.in-app #sidebar {
+  background: radial-gradient(130% 300px at 22% -70px, color-mix(in srgb, var(--luz) 42%, transparent), color-mix(in srgb, var(--luz) 12%, transparent) 48%, transparent 76%), var(--bg-sidebar);
+  transition: --luz .7s var(--ease-enter);
+}
+.in-app .server-name, .in-app .channels, .in-app #server-nav, .in-app #home-nav { background: none; }
+
+/* ---------- Letras: menos negrito, mais hierarquia ---------- */
+.in-app .server-name { font-size: 18px; font-weight: 680; letter-spacing: -.022em; }
+.in-app #header-title .title-text { font-weight: 660; letter-spacing: -.02em; }
+.in-app .channel-group .cat-toggle, .in-app #member-list .category, .in-app #home-nav .category, .in-app .friends-section { font-size: 12.5px; font-weight: 550; letter-spacing: .005em; }
+.in-app .msg-author { font-weight: 640; }
+.in-app .member-name { font-weight: 550; }
+.in-app .msg-time, .in-app .count, .in-app .badge { font-variant-numeric: tabular-nums; }
+
+/* ---------- Fotos ---------- */
+/* Um fio de luz em volta da foto separa do preto; quem não tem foto ganha volume em vez de um disco chapado. */
+.in-app .avatar:not(.speaking) { outline: 1px solid rgba(255, 255, 255, .07); outline-offset: -1px; }
+.in-app .avatar:not(:has(img), .mudae-avatar) { background-image: linear-gradient(150deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 46%, rgba(0, 0, 0, .3)) !important; }
+
+/* ---------- Servidores ---------- */
+.in-app #servers .rail-icon { box-shadow: var(--edge-panel); color: var(--interactive); transition: transform var(--spring-snappy-dur) var(--spring-snappy), box-shadow .2s, color .15s; }
+.in-app #servers .rail-item:hover .rail-icon { color: var(--text-strong); }
+.in-app #servers .rail-item.active .rail-icon { box-shadow: 0 0 0 3px var(--base), 0 0 0 4.5px rgba(255, 255, 255, .92); }
+
+/* ---------- Canais ---------- */
+/* A marca do canal aberto é uma peça só, que desliza de um para o outro (Finish.slide). */
+.in-app .channel { position: relative; isolation: isolate; }
+.in-app .channel.active, .in-app .channel.active:hover { background: none; box-shadow: none; }
+.in-app .channel.active::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--hover-strong); box-shadow: var(--edge-panel); pointer-events: none; }
+.in-app .has-people > .channel.active::after { background: none; box-shadow: none; }
+.in-app .channel.active .icon { color: var(--text-strong); }
+.in-app .has-people > .channel.active .icon { color: var(--green); }
+.in-app .group-channel-item.has-people { background: rgba(255, 255, 255, .032); }
+.in-app .group-channel-item.my-room { background: color-mix(in srgb, var(--green) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 17%, transparent); }
+.in-app .dock-card { background: var(--bg-input); }
+
+/* ---------- Conversa ---------- */
+.in-app .msg.mentioned { background: linear-gradient(90deg, color-mix(in srgb, var(--yellow) 13%, transparent), color-mix(in srgb, var(--yellow) 4%, transparent) 55%, transparent); }
+.in-app .msg.mentioned:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--yellow) 17%, transparent), color-mix(in srgb, var(--yellow) 7%, transparent) 60%, color-mix(in srgb, var(--yellow) 3%, transparent)); }
+.in-app .msg.mentioned::before { width: 2.5px; }
+.in-app .reaction { height: 28px; border-radius: 999px; background: rgba(255, 255, 255, .05); }
+.in-app .reaction.mine { border-color: color-mix(in srgb, var(--brand) 62%, transparent); background: color-mix(in srgb, var(--brand) 22%, transparent); }
+.in-app .day-divider span { background: rgba(255, 255, 255, .045); color: var(--text-muted); }
+.in-app .reply-ref { background: rgba(255, 255, 255, .04); }
+.in-app #chat-form { box-shadow: var(--edge-panel); transition: box-shadow .2s; }
+.in-app #chat-form:focus-within { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .06), 0 10px 40px rgba(0, 0, 0, .5); }
+
+/* ---------- Botão de ação ---------- */
+.in-app :is(.btn-primary, .pc-btn.primary, .ft-tab.add:not(.active)):not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(255, 255, 255, .05), 0 1px 2px rgba(0, 0, 0, .5); }
+
+/* ---------- Amigos: cada cartão com a luz da pessoa ---------- */
+.in-app .friend-row { --ring: color-mix(in srgb, var(--luz) 17%, var(--bg-floating)); background: radial-gradient(300px 150px at 36px 50%, color-mix(in srgb, var(--luz) 20%, transparent), color-mix(in srgb, var(--luz) 6%, transparent) 60%, transparent), var(--bg-floating); }
+.in-app .friend-row:hover { --ring: color-mix(in srgb, var(--luz) 26%, var(--bg-panel)); background: radial-gradient(380px 170px at 36px 50%, color-mix(in srgb, var(--luz) 30%, transparent), color-mix(in srgb, var(--luz) 9%, transparent) 60%, transparent), var(--bg-panel); }
+.in-app .friend-btn { background: rgba(255, 255, 255, .06); }
+
+/* ---------- Cartão de perfil: a luz da foto desce do banner ---------- */
+.in-app #profile-card, .in-app #page-profile .profile-preview { --surface: color-mix(in srgb, var(--luz) 13%, var(--bg-sidebar)); }
+.in-app #profile-card:not(.has-bg), .in-app #page-profile .profile-preview:not(.has-bg) { background: linear-gradient(var(--surface) 150px, var(--bg-sidebar) 380px); }
+.in-app #profile-card:not(.has-bg) .pc-avatar .avatar { box-shadow: 0 0 0 6px var(--surface); outline: 0; }
+.in-app #profile-card:not(.has-bg) .pc-status { --cut: var(--surface); border-color: var(--surface); }
+.in-app #page-profile .profile-preview:not(.has-bg) #profile-preview-avatar { border-color: var(--surface); }
+.in-app .pc-name { font-size: 22px; font-weight: 680; letter-spacing: -.02em; }
+
+/* ---------- Rótulos: frase normal no lugar das maiúsculas espaçadas ---------- */
+.in-app :is(.eyebrow, .settings-brand div span, .settings-nav-label, .pc-label, .menu-section, .account-label, .preview-tag, .field-title, .device-field-label, .share-setting-title, .admin-label, .delete-list-title, .cl-versions-title) { font-size: 12.5px !important; font-weight: 550 !important; letter-spacing: 0 !important; color: var(--text-muted) !important; text-transform: lowercase; }
+.in-app :is(.eyebrow, .settings-brand div span, .settings-nav-label, .pc-label, .menu-section, .account-label, .preview-tag, .field-title, .device-field-label, .share-setting-title, .admin-label, .delete-list-title, .cl-versions-title)::first-letter { text-transform: uppercase; }
+.in-app :is(#page-calls, #page-health, #page-lab) .eyebrow { text-transform: none; }
+.in-app .admin-table-head > * { font-size: 12.5px; font-weight: 550; letter-spacing: 0; text-transform: lowercase; }
+.in-app .admin-table-head > *::first-letter { text-transform: uppercase; }
+.in-app #page-profile :is(.profile-preview-label, .profile-chat-label) { font-size: 12.5px; font-weight: 550; letter-spacing: 0; text-transform: none; }
+
+/* ---------- Chamada ---------- */
+.in-app #voice-view { background: var(--base); }
+/* A luz é uma camada própria. Ao falar ela acende na hora, junto com o anel: subir aos poucos (ou a foto acompanhar a
+   voz) dobrava o trabalho do processador numa chamada com três pessoas, medido em 22/12. */
+.in-app .tile:not(.screen, .dj) { isolation: isolate; background: #08080a; box-shadow: var(--edge-panel); }
+.in-app .tile:not(.screen, .dj)::after {
+  --luz: inherit; content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: .56;
+  background: radial-gradient(72% 96% at 50% 46%, color-mix(in srgb, var(--luz) 58%, transparent), color-mix(in srgb, var(--luz) 17%, transparent) 58%, transparent 86%);
+}
+/* Quem fala: a luz da pessoa sobe e um anel verde fino em volta da foto. Um sinal só, em vez de quatro. */
+.in-app .tile.speaking:not(.screen, .dj) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.in-app .tile.speaking:not(.screen, .dj)::after { opacity: 1; }
+.in-app .tile.speaking .avatar { box-shadow: none; outline: 3px solid var(--green); outline-offset: 5px; }
+/* Com a câmera ligada não há foto: o anel verde passa por cima da imagem. */
+.in-app .tile.cam-on:not(.screen, .dj)::after { z-index: 1; background: none; opacity: 0; box-shadow: inset 0 0 0 3px var(--green); }
+.in-app .tile.cam-on.speaking:not(.screen, .dj)::after { opacity: 1; }
+.in-app .tile .label, .in-app .tile.speaking .label { padding: 5px 11px; gap: 7px; border-radius: 999px; background: rgba(0, 0, 0, .52); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); font-size: 13.5px; font-weight: 580; }
+.in-app #stage-strip > .tile .label { padding: 3px 8px; font-size: 11.5px; }
+.in-app .avatar.speaking:not(.tile .avatar) { box-shadow: 0 0 0 2px #101013, 0 0 0 3.5px var(--green); }
+
+/* A barra da chamada: uma peça única, com os botões em grupos (voz e tela | brincar | sair). */
+.in-app #stage-controls { gap: 2px; padding: 6px; border: 0; background: rgba(16, 16, 19, .96); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .07), 0 18px 50px rgba(0, 0, 0, .75); }
+.in-app .sc-btn { background: transparent; color: #ececf0; }
+.in-app #stage-controls .sc-btn { width: clamp(42px, 9cqw, 50px); height: clamp(42px, 9cqw, 50px); }
+.in-app .sc-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .1); transform: none; }
+.in-app .sc-btn:active:not(:disabled) { transform: scale(var(--press-icon)); }
+.in-app .sc-btn:hover:not(:disabled)::after { opacity: 0; }
+.in-app .sc-btn.on, .in-app .sc-btn.on:hover:not(:disabled) { background: #fff; color: #0b0b0d; }
+.in-app .sc-btn.off, .in-app .sc-btn.off:hover:not(:disabled) { background: color-mix(in srgb, var(--red) 22%, transparent); color: #ffc9cb; }
+.in-app .sc-btn.hangup, .in-app .sc-btn.hangup:hover:not(:disabled) { background: var(--red-dark); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
+.in-app .sc-btn.hangup:hover:not(:disabled) { background: color-mix(in srgb, var(--red-dark) 86%, #fff); }
+/* A setinha faz parte do botão ao lado, em vez de uma bolinha pendurada. */
+.in-app .sc-caret, .in-app .sc-caret:hover { border: 0; background: none; color: var(--text-muted); transform: none; }
+.in-app .sc-caret:hover { color: var(--text-strong); }
+@container (min-width: 561px) {
+  .in-app #main:not(.dm-call) #stage-controls .sc-group { align-items: center; margin-right: 4px; border-radius: 999px; }
+  .in-app #main:not(.dm-call) #stage-controls .sc-group:hover { background: rgba(255, 255, 255, .06); }
+  .in-app #main:not(.dm-call) #stage-controls .sc-caret { position: static; width: 24px; height: 42px; margin-left: -7px; border-radius: 0 999px 999px 0; }
+  .in-app #main:not(.dm-call) #stage-controls #sc-leave { width: 68px; border-radius: 999px; margin-left: 17px; }
+  .in-app #main:not(.dm-call) #stage-controls #sc-clip { margin-left: 17px; }
+  .in-app #main:not(.dm-call) #stage-controls :is(#sc-leave, #sc-clip)::before { content: ''; position: absolute; left: -10px; top: 50%; width: 1px; height: 22px; margin-top: -11px; background: rgba(255, 255, 255, .1); }
+}

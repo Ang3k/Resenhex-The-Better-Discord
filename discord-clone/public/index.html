@@ -62,6 +62,7 @@
   <link rel="stylesheet" href="poll.css">
   <link rel="stylesheet" href="lab-tela.css">
   <link rel="stylesheet" href="visual.css">
+  <link rel="stylesheet" href="finish.css">
   <script src="compat.js"></script>
   <script>
     // Mouse de verdade = hover + ponteiro fino. O emulador Android responde "pointer: fine" sem hover,
@@ -829,7 +830,7 @@
 <button type="button" id="account-email-resend" class="account-email-resend hidden">Reenviar confirmação</button>
 </div>
 <input type="text" id="account-email-user" autocomplete="username" hidden>
-<label>E-MAIL
+<label>E-mail
 <input id="account-email-input" type="email" maxlength="254" autocomplete="email" inputmode="email">
 <span class="hint">Serve só para criar uma senha nova se você esquecer a sua. Ninguém mais vê o seu e-mail.</span>
 </label>
@@ -842,11 +843,11 @@
 <form id="account-password-form" class="setting-group" autocomplete="on" novalidate>
 <h3>Trocar senha</h3>
 <input type="text" id="account-password-user" autocomplete="username" hidden>
-<label>NOVA SENHA
+<label>Nova senha
 <input id="account-password-next" type="password" required minlength="4" maxlength="128" autocomplete="new-password">
 <span class="hint">Pelo menos 4 caracteres.</span>
 </label>
-<label>CONFIRMAR NOVA SENHA
+<label>Confirmar nova senha
 <input id="account-password-confirm" type="password" required minlength="4" maxlength="128" autocomplete="new-password">
 </label>
 <p id="account-password-status" class="hint" role="status" aria-live="polite"></p>
@@ -868,15 +869,15 @@
 <h1>Voz e vídeo</h1>
 <p class="section-description">Encontre o som ideal para sua conversa.</p>
 <div class="setting-group">
-<h3>Dispositivos e clareza da voz</h3>        <label>MICROFONE
+<h3>Dispositivos e clareza da voz</h3>        <label>Microfone
           <select id="mic-select">
 </select>
         </label>
-        <label>SAÍDA DE ÁUDIO
+        <label>Saída de áudio
           <select id="speaker-select">
 </select>
         </label>
-        <label>SUPRESSÃO DE RUÍDO
+        <label>Supressão de ruído
           <select id="noise-mode">
 </select>
           <span class="hint">A IA roda no seu aparelho e tira barulhos de fundo (teclado, ventilador, obra, cachorro) antes da sua voz ir para a chamada.</span>
@@ -892,7 +893,7 @@
 </div>
 </div>
         </div>
-        <label>SENSIBILIDADE DE ENTRADA
+        <label>Sensibilidade de entrada
           <input type="range" id="sens-range" min="-80" max="0" step="1">
           <span class="hint">O microfone só abre quando o som passa da marca branca na barra acima. Verde = abrindo; cinza = fechado.</span>
         </label>
@@ -1097,7 +1098,7 @@
 <div class="setting-group">
 <h3>Tema</h3>
 <label>Cores da interface<select id="theme-select">
-<option value="dark">Escuro · Grafite</option>
+<option value="dark">Escuro · Preto</option>
 <option value="midnight">Meia-noite · Azul profundo</option>
 <option value="contrast">Alto contraste</option>
 </select>
@@ -1139,7 +1140,7 @@
 <div class="setting-group">
 <h3>Alertas e efeitos da chamada</h3>        <label class="row">
 <input type="checkbox" id="sb-toggle" checked> Ouvir efeitos sonoros (soundboard) dos outros</label>
-        <label>VOLUME DOS EFEITOS SONOROS
+        <label>Volume dos efeitos sonoros
           <input type="range" id="sb-volume" min="0" max="100">
         </label>
         <label class="row">
@@ -1167,7 +1168,7 @@
 </label>
 </div>
 <div class="setting-group mouse-only">
-<h3>Modo de entrada</h3>        <label>MODO DE ENTRADA
+<h3>Modo de entrada</h3>        <label>Modo de entrada
           <select id="input-mode">
             <option value="voice">Detecção de voz</option>
             <option value="ptt">Pressionar para falar</option>
@@ -1237,21 +1238,21 @@
 </div>
 </section>
 <section id="page-calls" data-settings-page="calls" role="tabpanel" aria-labelledby="tab-calls" class="hidden">
-<div class="eyebrow">DONO DO RESENHEX</div>
+<div class="eyebrow">Dono do Resenhex</div>
 <h1>Chamadas agora</h1>
 <p class="section-description">Quem está em chamada em todos os servidores do Resenhex, ao vivo. Só você vê esta seção.</p>
 <div id="site-calls">
 </div>
 </section>
 <section id="page-health" data-settings-page="health" role="tabpanel" aria-labelledby="tab-health" class="hidden">
-<div class="eyebrow">DONO DO RESENHEX</div>
+<div class="eyebrow">Dono do Resenhex</div>
 <h1>Saúde do servidor</h1>
 <p class="section-description">Atraso, processador, memória e tráfego do servidor, ao vivo, com os últimos 10 minutos. As metas são as do plano de 5 mil pessoas online. Só você vê esta seção.</p>
 <div id="site-health">
 </div>
 </section>
 <section id="page-lab" data-settings-page="lab" role="tabpanel" aria-labelledby="tab-lab" class="hidden">
-<div class="eyebrow">DONO DO RESENHEX</div>
+<div class="eyebrow">Dono do Resenhex</div>
 <h1>Laboratório da transmissão</h1>
 <p class="section-description">Mede a transmissão da tela do celular para achar onde os quadros se perdem. Ligado, quem está na mesma call que você manda ao servidor, a cada segundo, só números da transmissão (quadros, taxa, atrasos). Nada de imagem, som ou texto, e um selo na call avisa quem está medindo. Desliga sozinho em 2 horas. Só você vê esta seção.</p>
 <div class="lab-groups">
@@ -1265,14 +1266,14 @@
 <div class="setting-group">
 <h3>Nome do teste</h3>
 <p class="hint">Escolha antes de começar a transmitir. Cada troca abre um teste novo.</p>
-<label>O QUE FOI TRANSMITIDO
+<label>O que foi transmitido
 <select id="lab-mode">
 <option value="">Não sei</option>
 <option value="tela">Tela inteira</option>
 <option value="app">Um app só</option>
 </select>
 </label>
-<label>O QUE ESTAVA NA TELA
+<label>O que estava na tela
 <select id="lab-content">
 <option value="">Não sei</option>
 <option value="mexendo">Mexendo no celular</option>
@@ -1290,14 +1291,14 @@
 </span>
 <input id="lab-lag" type="checkbox" checked>
 </label>
-<label>CODEC DA CALL
+<label>Codec da call
 <select id="lab-codec">
 <option value="auto">Automático</option>
 <option value="h264">H.264</option>
 <option value="vp8">VP8</option>
 </select>
 </label>
-<label>CAPTURA DO CELULAR
+<label>Captura do celular
 <select id="lab-capture">
 <option value="auto">Automática (padrão)</option>
 <option value="vp8">VP8</option>
@@ -1380,13 +1381,13 @@
 <span class="muted-text">Voz, câmera e compartilhamento de tela</span>
 </span>
 </label>
-      <label>NOME DO CANAL
+      <label>Nome do canal
         <input id="create-channel-name" maxlength="64" required autocomplete="off" placeholder="novo-canal">
       </label>
-      <label>GRUPO DE CANAIS
+      <label>Grupo de canais
         <select id="create-channel-group" aria-label="Grupo de canais"></select>
       </label>
-      <label><span>DESCRIÇÃO <span class="optional">(opcional)</span></span>
+      <label><span>Descrição <span class="optional">(opcional)</span></span>
         <textarea id="create-channel-topic" maxlength="512" rows="2" placeholder="Para que serve este canal?"></textarea>
       </label>
       <label class="switch-row">
@@ -1462,6 +1463,7 @@
   <script src="/socket.io/socket.io.min.js">
 </script>
   <script src="motion.js"></script>
+  <script src="finish.js"></script>
   <script src="icons.js">
 </script>
   <script src="format.js">
