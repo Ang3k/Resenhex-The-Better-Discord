@@ -602,6 +602,7 @@ app.get('/.well-known/assetlinks.json', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', '.well-known', 'assetlinks.json'), { dotfiles: 'allow' });
 });
 app.get('/privacidade', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'privacidade.html')));
+app.get('/compartilhar-tela', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'compartilhar-tela.html')));
 // Supressão de ruído por IA (RNNoise e GTCRN compilados para WebAssembly), usada no navegador.
 app.use('/vendor/noise', express.static(path.dirname(require.resolve('@sapphi-red/web-noise-suppressor')), { maxAge: '7d' }));
 // Mudança de tom do modificador de voz (Signalsmith Stretch, MIT, WebAssembly num AudioWorklet).
