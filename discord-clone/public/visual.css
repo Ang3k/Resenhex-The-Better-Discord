@@ -35,9 +35,6 @@
 .in-app #servers .rail-icon.has-image { background: none; }
 .in-app #servers .rail-icon img { border-radius: inherit; }
 .in-app #servers .rail-item:hover .rail-icon { border-radius: 15px; }
-/* Onde você está: um anel claro em volta do ícone. A pílula fica só para as novidades. */
-.in-app #servers .rail-item.active .rail-icon { box-shadow: 0 0 0 2.5px var(--base), 0 0 0 4.5px var(--text-strong); }
-.in-app #servers .rail-item.active .rail-pill { transform: scaleY(0); }
 .in-app .rail-badge { right: 4px; bottom: -5px; box-shadow: 0 0 0 3px var(--base); }
 .in-app .rail-item.home .rail-badge { right: 4px; bottom: -5px; }
 .in-app .rail-call { left: 4px; bottom: -5px; box-shadow: 0 0 0 3px var(--base); }

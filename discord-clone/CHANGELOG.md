@@ -3,6 +3,27 @@
 Histórico de versões. A mesma lista aparece dentro do app em **Novidades** (menu do servidor ou rodapé das Configurações).
 O Resenhex chegou à versão 1.0 em 4 de outubro de 2026.
 
+## v3.0.0 — Resenhex 3.0: agora é premium
+
+22 de dezembro de 2026.
+
+Mais um recado do dev: dei um banho de loja no Resenhex. O app está de cara nova, com o preto mais fundo, cada parte no seu lugar e as cores saindo da foto de vocês. A call ganhou sons novos e gasta cerca de metade do processador, então sobra mais PC pro jogo. Premium no visual, de graça como sempre. Entra numa call com a galera e vê como ficou.
+
+### Novidades
+
+- Visual novo do app: canais, conversa e membros ficam em painéis separados, em tons de preto que mostram onde começa cada parte. O cartão de perfil, os Amigos e a chamada pegam a cor da foto de cada pessoa.
+- Chamada em grade: com três pessoas, ficam duas em cima e uma embaixo, e os quadros se ajeitam sozinhos quando alguém entra ou sai.
+- Amigos em cartões, com a foto maior.
+- Sons ao clicar: abrir, ligar e desligar uma opção, reagir e enviar uma mensagem. Dá para desligar em "Sons ao clicar", nas Configurações.
+- Silenciar a própria transmissão: um botão corta o som da sua tela para todo mundo que assiste, sem parar a imagem. Serve para acabar com o retorno.
+
+### Melhorias
+
+- A chamada gasta cerca de metade do processador: as barrinhas verdes de quem fala agora seguem o volume da voz, em vez de se mexer sem parar.
+- O Salão do Mudae aberto e o DJ tocando também ficaram mais leves.
+- Os sons da chamada (entrar, sair, silenciar, transmitir e os outros) têm as mesmas notas, mais cheias.
+- Os botões da barra da chamada ficam agrupados por assunto, e a marca do canal aberto desliza de um canal para o outro.
+
 ## v2.9.0 — App do Resenhex para Linux e escolha do som da transmissão no navegador
 
 28 de novembro de 2026.

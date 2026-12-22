@@ -47,7 +47,6 @@
 /* ---------- Servidores ---------- */
 .in-app #servers .rail-icon { color: var(--interactive); transition: transform var(--spring-snappy-dur) var(--spring-snappy), box-shadow .2s, color .15s; }
 .in-app #servers .rail-item:hover .rail-icon { color: var(--text-strong); }
-.in-app #servers .rail-item.active .rail-icon { box-shadow: 0 0 0 3px var(--base), 0 0 0 4.5px rgba(255, 255, 255, .92); }
 
 /* ---------- Canais ---------- */
 /* A marca do canal aberto é uma peça só, que desliza de um para o outro (Finish.slide). */
