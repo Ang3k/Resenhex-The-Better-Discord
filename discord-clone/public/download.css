@@ -1,5 +1,6 @@
 /* Páginas /baixar, /compartilhar-tela, /privacidade e 404. As cores, o topo, os botões, a janela e o rodapé vêm do site.css. */
 body.dl-page { overflow: hidden auto; height: auto; min-height: 100%; font-size: 16px; }
+.dl-page main { overflow-x: clip; } /* a janela passa da borda, mas a página não anda para o lado */
 html:has(body.dl-page) { scroll-behavior: smooth; }
 .dl-page main { display: grid; gap: var(--st-gap); }
 .dl-page [id] { scroll-margin-top: calc(var(--st-top-h) + 24px); }
@@ -33,11 +34,6 @@ html:has(body.dl-page) { scroll-behavior: smooth; }
 :root[data-os=android] .dl-shot-pc { display: none; }
 :root[data-os=android] .dl-shot-cel { display: block !important; left: 8%; translate: 0 -46%; z-index: 1; }
 :root[data-os=android] .dl-shot-cel.two { left: calc(8% + 230px); translate: 0 -54%; z-index: 0; }
-
-.dl-trust { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; color: var(--st-muted); line-height: 1.5; }
-.dl-trust b { display: block; margin-bottom: 4px; color: var(--st-strong); font-size: 18px; font-weight: 700; }
-.dl-trust a { color: var(--st-accent); }
-.dl-trust a:hover { color: #fff; }
 
 /* ---------- Passos ---------- */
 .dl-steps > .st-h2 { margin-bottom: 40px; }

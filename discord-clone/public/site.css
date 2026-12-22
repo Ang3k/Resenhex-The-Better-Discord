@@ -95,6 +95,14 @@
 /* A altura da tela também manda no tamanho da janela: em monitor baixo ela encolhe em vez de passar da dobra. */
 .hero-app { grid-area: 1 / 2 / -1 / 3; justify-self: end; width: min(100%, calc((100svh - var(--st-top-h) - 72px) * 1.447)); }
 
+/* Fatos curtos em cards, com o ícone em cima. */
+.st-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; color: var(--st-muted); font-size: 16px; line-height: 1.5; }
+.st-facts > div { display: grid; align-content: start; gap: 36px; padding: 28px; border-radius: 20px; background: var(--st-panel); }
+.st-facts .ico { color: var(--st-accent); }
+.st-facts b { display: block; margin-bottom: 4px; color: var(--st-strong); font-size: 19px; font-weight: 700; line-height: 1.3; }
+.st-facts a { color: var(--st-accent); }
+.st-facts a:hover { color: #fff; }
+
 /* Janela do app: foto real, com o jogo em movimento no lugar exato da transmissão. */
 .st-window { position: relative; container-type: inline-size; aspect-ratio: 1120 / 774; border-radius: 16px; background: #050506; box-shadow: 0 48px 120px -20px rgba(0, 0, 0, .75); }
 .st-window > img { width: 100%; height: 100%; border-radius: inherit; }
@@ -132,6 +140,8 @@
   .st-hero > * { grid-row: auto !important; }
   .st-hero > .st-lead { max-width: 560px; }
   .hero-app { grid-area: auto; order: 1; width: 100%; margin-top: 40px; }
+  .st-facts { grid-template-columns: repeat(2, 1fr); }
+  :root:is([data-os=android], [data-os=linux]) .dl-trust > :last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 860px) {
   .st-footer-in { grid-template-columns: repeat(2, 1fr); }
@@ -144,6 +154,9 @@
   .st-nav a:not(.keep) { display: none; }
   .ld-login { padding: 0 18px; }
   .st-panel { border-radius: 20px; }
+  .st-facts { gap: 10px; font-size: 14.5px; line-height: 1.4; }
+  .st-facts > div { gap: 22px; padding: 18px 16px; border-radius: 16px; }
+  .st-facts b { font-size: 16px; }
   .st-footer { padding: 56px 0 40px; }
   /* No celular a janela vira o que importa dela, em tamanho de ler: a transmissão e quem está na call. */
   .st-hero { padding: 12px 0 28px; }

@@ -29,23 +29,25 @@
 @keyframes ld-rise { from { opacity: 0; transform: translateY(32px); } }
 
 /* ---------- O essencial ---------- */
-.ld-facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; padding-top: clamp(48px, 5vw, 80px); color: var(--st-muted); font-size: 16px; line-height: 1.5; }
-.ld-facts b, .ld-trio b { display: block; margin-bottom: 4px; color: var(--st-strong); font-size: 18px; font-weight: 700; }
-.ld-facts a { color: var(--st-accent); }
-.ld-facts a:hover { color: #fff; }
+/* Os cards (.st-facts) encostam no primeiro painel: são o começo do bloco de recursos, não uma faixa solta. */
+.ld-facts { padding-top: clamp(24px, 3vw, 48px); }
+.ld-trio b { display: block; margin-bottom: 4px; color: var(--st-strong); font-size: 18px; font-weight: 700; }
 
 /* ---------- Recursos ---------- */
-.ld-features { display: grid; gap: var(--st-gap); padding-top: var(--st-gap); }
+.ld-features { display: grid; gap: var(--st-gap); padding-top: 12px; }
 .rv { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s var(--ease-enter); }
 .rv.in-view { opacity: 1; transform: none; }
 .ld-head { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; gap: 24px 56px; margin-bottom: 40px; }
 
 /* Transmissão */
 .ld-tela { display: grid; align-items: center; min-height: 640px; padding: 72px; }
-.ld-tela-copy { display: grid; gap: 22px; width: min(480px, 42%); }
-.ld-tela-copy .st-link { margin-top: 6px; }
+.ld-tela-copy { display: grid; justify-items: start; gap: 26px; width: min(500px, 42%); }
+/* Título do tamanho da imagem ao lado: é o recurso principal da página. */
+.ld-tela-copy .st-h2 { font-size: clamp(42px, 5.8vw, 94px); line-height: .98; }
+.ld-tela-copy .st-hl { display: block; white-space: nowrap; }
+.ld-tela-copy .st-btn { margin-top: 10px; }
 .ld-tela img { position: absolute; height: auto; box-shadow: 0 32px 80px rgba(0, 0, 0, .55); }
-.ld-tela-cel { right: 7%; top: 64px; width: 336px; border-radius: 36px; }
+.ld-tela .ld-tela-cel { right: 7%; top: 64px; width: 336px; padding: 6px; border-radius: 40px; background: #050506; }
 .ld-tela-menu { right: calc(7% + 336px - 60px); bottom: 56px; width: 330px; border-radius: 14px; z-index: 1; }
 
 /* Voz: cada quadro com a luz da foto, como no app */
@@ -80,11 +82,34 @@
 .ld-cards div:last-child { padding-top: 56px; }
 .ld-cards img { width: 100%; height: auto; border-radius: 14px; }
 
-/* Aparelhos */
+/* Aparelhos: o app de verdade na moldura de cada um, cortado pelo fim do card. */
 .ld-os { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.ld-os a { display: grid; align-content: space-between; gap: 48px; min-height: 176px; padding: 26px 28px; border-radius: 20px; background: var(--st-panel); transition: background-color .15s; }
-.ld-os a:hover { background: var(--st-panel-up); }
-.ld-os span { color: var(--st-muted); font-size: 15px; }
+.ld-os > a {
+  position: relative; container-type: inline-size; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; align-items: baseline; gap: 0 12px;
+  height: 500px; padding: 28px 28px calc(500px - 180px); overflow: hidden; border-radius: 20px; background: var(--st-panel); color: var(--st-muted); font-size: 16px; line-height: 1.5; transition: background-color .15s;
+}
+.ld-os > a:hover { background: var(--st-panel-up); }
+.ld-os .st-h3 { font-size: 24px; }
+.ld-os .st-h3 + span { font-size: 14px; }
+.ld-os p { grid-column: 1 / -1; margin-top: 10px; text-wrap: pretty; }
+.ld-get { display: inline-flex; align-items: center; gap: 8px; color: var(--st-strong); font-weight: 650; }
+.ld-get .ico { color: var(--st-accent); }
+.ld-frame { position: absolute; top: 206px; left: 28px; overflow: hidden; border-radius: 12px 0 0; background: #050506; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); transition: transform .35s cubic-bezier(.22, 1, .36, 1); }
+.ld-os > a:hover .ld-frame { transform: translateY(-8px); }
+.ld-frame > img { display: block; width: calc((100cqw - 28px) * 2.3); max-width: none; height: auto; }
+.on-linux .ld-frame > img { width: calc((100cqw - 28px) * 2.8); }
+.ld-bar { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; color: var(--st-text); font-size: 12.5px; font-weight: 600; }
+.ld-bar .brand-mark { width: 18px; height: 18px; border-radius: 5px; overflow: hidden; }
+.ld-bar .brand-mark > * { width: 100%; height: 100%; }
+.ld-bar i { display: grid; font-style: normal; color: var(--st-muted); }
+.ld-min { width: 10px; height: 1.5px; background: currentColor; }
+.ld-max { width: 9px; height: 9px; border: 1.5px solid; border-radius: 1px; }
+/* A janela do Windows aparece pelo outro lado, onde ficam os botões dela. */
+.on-windows .ld-frame { right: 28px; left: auto; border-radius: 0 12px 0 0; }
+.on-windows .ld-bar { justify-content: flex-end; gap: 20px; padding-right: 16px; }
+.on-android .ld-frame { left: 50%; width: 230px; margin-left: -115px; padding: 6px; border-radius: 34px; }
+.on-android .ld-frame > img { width: 100%; border-radius: 28px; }
+.ld-url { display: flex; flex: 0 1 260px; align-items: center; gap: 6px; height: 24px; margin-left: 4px; padding: 0 12px; border-radius: 99px; background: #1b1820; }
 
 /* ---------- Fecho ---------- */
 .ld-final { display: grid; justify-items: center; gap: 12px; margin-top: var(--st-gap); padding: clamp(64px, 8vw, 112px) 24px; border-radius: 24px; background: var(--st-purple); text-align: center; }
@@ -120,16 +145,30 @@
   to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% - var(--dy))) scale(1); }
 }
 
-/* ---------- Telas menores ---------- */
+/* ---------- Telas maiores e menores ---------- */
+@media (min-width: 1600px) {
+  .ld-tela { min-height: 740px; padding: 88px; }
+  .ld-tela-copy { width: 600px; gap: 30px; }
+  .ld-tela-copy .st-h2 { font-size: 108px; }
+  .ld-tela-copy .st-lead { font-size: 22px; }
+  .ld-tela .ld-tela-cel { width: 400px; }
+  .ld-tela-menu { right: calc(7% + 400px - 70px); bottom: 64px; width: 390px; }
+}
+@media (max-width: 1280px) {
+  .ld-os > a { grid-template-columns: 1fr; grid-template-rows: auto auto auto 1fr; height: 520px; padding: 24px 24px 300px; }
+  .ld-get { align-self: end; }
+  .ld-frame { top: 244px; left: 24px; }
+  .on-windows .ld-frame { right: 24px; }
+}
 @media (max-width: 1180px) {
   .ld-tela { min-height: 560px; padding: 56px 48px; }
-  .ld-tela-cel { right: 5%; width: 290px; }
+  .ld-tela .ld-tela-cel { right: 5%; width: 290px; }
   .ld-tela-menu { right: calc(5% + 230px); width: 270px; bottom: 40px; }
   .ld-duo .st-panel { min-height: 560px; padding: 40px 36px 0; }
 }
 @media (max-width: 960px) {
   .ld-head { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .ld-facts, .ld-os { grid-template-columns: repeat(2, 1fr); }
+  .ld-os { grid-template-columns: repeat(2, 1fr); }
   .ld-duo, .ld-duo.wide-first { grid-template-columns: minmax(0, 1fr); }
   .ld-duo .st-panel { min-height: 0; }
   .ld-pads { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 36px; }
@@ -140,8 +179,7 @@
 }
 @media (max-width: 720px) {
   .ld-cta { gap: 10px; }
-  .ld-facts { gap: 24px 20px; font-size: 15px; }
-  .ld-facts b, .ld-trio b { font-size: 16.5px; }
+  .ld-trio b { font-size: 16.5px; }
   .ld-head { margin-bottom: 28px; gap: 14px; }
   /* No celular entra só o menu, inteiro. */
   .ld-tela { min-height: 0; padding: 32px 24px 0; }
@@ -161,7 +199,19 @@
   .ld-cards { flex: none; min-height: 0; max-height: 360px; margin: 28px -4px 0; gap: 10px; }
   .ld-cards div { gap: 10px; }
   .ld-os { gap: 10px; }
-  .ld-os a { min-height: 128px; padding: 18px; gap: 20px; border-radius: 16px; }
+  .ld-os > a { height: 322px; padding: 18px 16px 0; grid-template-rows: auto auto 1fr; font-size: 14px; line-height: 1.4; border-radius: 16px; }
+  .ld-os .st-h3 { font-size: 18px; }
+  .ld-os .st-h3 + span { font-size: 13px; }
+  .ld-get { display: none; }
+  .ld-frame { top: 156px; left: 16px; }
+  .ld-os .ld-frame > img { width: 380px; }
+  .on-web .ld-frame > img { width: 290px !important; }
+  .on-web .ld-bar > i { display: none; }
+  .ld-url { margin-left: 0; }
+  .on-windows .ld-frame { right: 16px; }
+  .on-android .ld-frame { width: 132px; margin-left: -66px; padding: 4px; border-radius: 22px; }
+  .on-android .ld-frame > img { width: 100% !important; border-radius: 18px; }
+  .ld-bar { height: 26px; font-size: 11px; }
   .ld-final { border-radius: 20px; }
 }
 @media (max-width: 480px) {
