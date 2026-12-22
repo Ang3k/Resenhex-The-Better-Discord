@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function load() {
+function load({ fetch } = {}) {
   let now = 0;
   const timers = [];
   class FakeContext {
@@ -22,7 +22,7 @@ function load() {
     setTimeout: (fn, ms) => { const t = { at: now + ms, fn }; timers.push(t); return t; },
     clearTimeout: (t) => { if (timers.includes(t)) timers.splice(timers.indexOf(t), 1); },
     setInterval: () => 0, clearInterval() {},
-    fetch: () => Promise.reject(new Error('sem rede')),
+    fetch: fetch || (() => Promise.reject(new Error('sem rede'))),
   };
   sandbox.window = sandbox;
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'sounds.js'), 'utf8'), sandbox);
@@ -102,4 +102,57 @@ test('through (sons de toque): abre o contexto só para eles e fecha 12 s depois
   Sounds.through(() => { drawn++; });
   advance(1100);
   assert.equal(Sounds.release(call), true, 'um toque há mais de 1 s não segura o contexto da chamada');
+});
+
+// Contexto que anota o que tocou: 'arquivo' (gravação) ou 'nota' (reserva sintetizada).
+function listen(FakeContext) {
+  const heard = [];
+  const param = { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} };
+  const node = (extra) => ({ connect: (next) => next, disconnect() {}, gain: param, frequency: {}, ...extra });
+  Object.assign(FakeContext.prototype, {
+    currentTime: 0, destination: {},
+    createGain: () => node(), createOscillator: () => node({ start() { heard.push('nota'); }, stop() {} }),
+    createBufferSource: () => node({ start(at, from) { heard.push(['arquivo', from]); } }),
+    decodeAudioData: () => Promise.resolve({ sampleRate: 1000, getChannelData: () => Float32Array.from({ length: 200 }, (_, i) => (i < 50 ? 0 : 0.1)) }),
+  });
+  return heard;
+}
+const settle = () => new Promise((r) => setImmediate(r));
+
+test('sons da chamada tocam o arquivo, sem o silêncio que o MP3 põe no começo', async () => {
+  const asked = [];
+  const { Sounds, FakeContext, advance } = load({ fetch: (url) => { asked.push(url); return Promise.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }); } });
+  const heard = listen(FakeContext);
+  Sounds.preloadJoin();
+  Sounds.play('join');
+  await settle();
+  advance(500);
+  assert.deepEqual(asked, ['sfx/chamada/join.mp3'], 'baixa uma vez só');
+  assert.equal(heard.length, 1, 'não toca a reserva junto');
+  assert.equal(heard[0][0], 'arquivo');
+  assert.ok(Math.abs(heard[0][1] - 0.047) < 1e-6);
+  for (const name of ['leave', 'mute', 'unmute', 'deafen', 'undeafen', 'stream', 'pollOpen', 'pollEnd']) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'sfx', 'chamada', name + '.mp3')), name);
+    Sounds.play(name);
+  }
+  await settle();
+  assert.equal(heard.length, 9);
+});
+
+test('sem o arquivo, ou se ele demora, toca as notas sintetizadas uma vez só', async () => {
+  const off = load(), a = listen(off.FakeContext);
+  off.Sounds.play('mute');
+  await settle();
+  off.advance(500);
+  assert.deepEqual(a, ['nota', 'nota']);
+  let arrive;
+  const slow = load({ fetch: () => new Promise((r) => { arrive = () => r({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }); }) }), b = listen(slow.FakeContext);
+  slow.Sounds.play('mute');
+  await settle();
+  assert.equal(b.length, 0);
+  slow.advance(500);
+  assert.deepEqual(b, ['nota', 'nota']);
+  arrive();
+  await settle();
+  assert.equal(b.length, 2, 'o arquivo atrasado não toca por cima');
 });

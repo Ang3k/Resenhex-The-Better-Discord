@@ -1,6 +1,6 @@
 // Gera os efeitos do soundboard em public/sfx/board a partir de gravações do Freesound com licença
 // CC0 (domínio público): corta, filtra e nivela cada uma (loudnorm em duas passadas) para MP3.
-// Os sons da interface (entrar, sair, mutar…) continuam sintetizados em public/sounds.js.
+// Os sons da chamada (entrar, sair, mutar…) saem de tools/sons-chamada.py.
 // Uso: node tools/sons.js — precisa do ffmpeg/ffprobe no PATH e de internet (prévias HQ do Freesound).
 const fs = require('fs');
 const path = require('path');
@@ -75,10 +75,13 @@ async function main() {
   fs.writeFileSync(path.join(OUT, 'CREDITOS.md'), [
     '# Sons do Resenhex',
     '',
-    'Os efeitos desta pasta são de domínio público (CC0 1.0). Os créditos não são obrigatórios, mas ficam registrados.',
-    'Gerados por `tools/sons.js`.',
+    '## Chamada (`chamada/`)',
+    '',
+    'Entrar, sair, mutar, ensurdecer, transmissão e enquete: feitos para o Resenhex, sintetizados do zero por `tools/sons-chamada.py`. Não usam gravação de ninguém.',
     '',
     '## Soundboard (`board/`)',
+    '',
+    'Domínio público (CC0 1.0). Os créditos não são obrigatórios, mas ficam registrados. Gerados por `tools/sons.js`.',
     '',
     'Gravações do Freesound com licença CC0 1.0, cortadas e niveladas:',
     '',

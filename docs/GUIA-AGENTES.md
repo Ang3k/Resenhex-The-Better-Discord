@@ -63,7 +63,8 @@ Caminhos relativos a `discord-clone/`.
 | Fotos e imagens fora da linha principal | `server/images.js`, `server/image-worker.js` | — | `test/images.test.js` |
 | Animações | — | `public/motion.js`, `public/motion.css` | carregadas por `test/clip-ui.test.js` e `test/desktop.test.js` |
 | Visual do app (cores, painéis e cartões) | — | `public/visual.css`, a última folha carregada; só vale com o app aberto (`html.in-app`), não mexe na página inicial | — |
-| Sons de clicar e passar o mouse | — | `public/ui-sounds.js`: cada som em `DRAW`, quem fica de fora em `OWN`; toca pela saída do `sounds.js` (`Sounds.through`) | `test/ui-sounds.test.js`, `test/sounds-release.test.js` |
+| Sons da chamada (entrar, sair, mutar, transmissão, enquete) | — | `public/sounds.js` (`CALL`, `callSound`), arquivos em `public/sfx/chamada/` feitos por `tools/sons-chamada.py` | `test/sounds-release.test.js` |
+| Sons de clicar | — | `public/ui-sounds.js`: cada som em `DRAW`, quem fica de fora em `OWN`; toca pela saída do `sounds.js` (`Sounds.through`) | `test/ui-sounds.test.js`, `test/sounds-release.test.js` |
 
 `server.js` (~2.900 linhas) e `public/app.js` (~7.500 linhas) são grandes: procure pelo nome do evento ou da função antes de ler.
 

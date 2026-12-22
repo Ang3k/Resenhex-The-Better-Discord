@@ -734,6 +734,7 @@
       $('#login').classList.add('hidden');
       $('#app').classList.remove('hidden');
       document.documentElement.classList.add('in-app'); // visual.css só vale com a conta aberta
+      Sounds.preloadJoin();
       document.documentElement.classList.remove('booting');
       document.documentElement.classList.remove('show-landing');
       delete document.documentElement.dataset.landing;
@@ -6182,7 +6183,7 @@
     if (!opts.keepView && isDm(channel)) openDm(channel);
     else if (!opts.keepView) { state.view = 'voice'; closePanels(); }
     Sounds.play('join');
-    Sounds.preloadBoard(); // os efeitos já ficam prontos para tocar na hora
+    Sounds.preloadCall(); // os sons da chamada e os efeitos já ficam prontos para tocar na hora
     watchSpeaking(state.me.sid, state.micStream);
     attachGate(state.micStream);
     applyAudio();

@@ -1,5 +1,6 @@
-// Sons do app. Os da interface são gerados na hora com Web Audio; o soundboard toca gravações CC0 de
-// public/sfx/board (geradas por tools/sons.js), com a versão sintetizada de reserva se um arquivo falhar.
+// Sons do app. Os da chamada são arquivos curtos de public/sfx/chamada (tools/sons-chamada.py) e o soundboard toca
+// gravações CC0 de public/sfx/board (tools/sons.js), os dois com a versão sintetizada de reserva se um arquivo falhar.
+// Os outros (menções, toque de ligação, Mudae) são gerados na hora com Web Audio.
 window.Sounds = (() => {
   let ctx = null;
   let callBus = null; // saída única da chamada, quando ligada (ver callOutput no app.js)
@@ -10,6 +11,7 @@ window.Sounds = (() => {
   const customBuffers = new Map();
 
   // Cada som é uma sequência de notas: [frequência em Hz, início em s, duração em s].
+  // De join a pollEnd (menos message), só tocam se o arquivo de public/sfx/chamada não chegar.
   const PRESETS = {
     join: [[587, 0, 0.1], [880, 0.09, 0.14]],
     leave: [[880, 0, 0.1], [587, 0.09, 0.14]],
@@ -209,18 +211,40 @@ window.Sounds = (() => {
     return cache.get(url);
   }
   const boardUrl = (id) => `sfx/board/${id}.mp3`;
-  // Baixa os efeitos antes de precisar (ao entrar numa chamada), para tocarem na hora.
-  const preloadBoard = () => { for (const id of Object.keys(BOARD)) fetchBytes(boardUrl(id)); };
+  const CALL = ['join', 'leave', 'mute', 'unmute', 'deafen', 'undeafen', 'stream', 'pollOpen', 'pollEnd'];
+  const callUrl = (name) => `sfx/chamada/${name}.mp3`;
+  // Baixa os sons antes de precisar, para tocarem na hora: o de entrar ao abrir o app, o resto ao entrar numa chamada.
+  const preloadJoin = () => { fetchBytes(callUrl('join')); };
+  const preloadCall = () => { for (const url of [...CALL.map(callUrl), ...Object.keys(BOARD).map(boardUrl)]) fetchBytes(url); };
 
   function play(name) {
     if (!enabled || !(PRESETS[name] || CHIMES[name] || SPECIAL[name])) return;
     try {
       ctx ||= new AudioContext(); touch();
       if (ctx.state === 'suspended') ctx.resume();
-      synth(name);
+      if (CALL.includes(name)) callSound(name); else synth(name);
     } catch {
       // Sem áudio disponível: ignora.
     }
+  }
+
+  // Sem o arquivo em 0,4 s (primeira vez numa rede ruim, sem internet), toca as notas sintetizadas: um som de mutar
+  // atrasado confunde mais do que ajuda.
+  function callSound(name) {
+    const c = ctx;
+    let done = false;
+    const once = (fn) => () => { if (!done) { done = true; clearTimeout(late); fn(); } };
+    const reserve = once(() => synth(name));
+    const late = setTimeout(reserve, 400);
+    fileBuffer(c, callUrl(name)).then((buffer) => once(() => {
+      const source = c.createBufferSource(), data = buffer.getChannelData(0);
+      let lead = 0; // alguns navegadores deixam no começo o silêncio que o MP3 acrescenta
+      while (lead < data.length && Math.abs(data[lead]) < 1e-4) lead++;
+      source.buffer = buffer;
+      source.connect(c === ctx ? destination() : c.destination); // a chamada pode ter trocado o contexto nesse meio tempo
+      source.onended = () => source.disconnect();
+      source.start(0, Math.max(0, lead / buffer.sampleRate - 0.003));
+    })()).catch(reserve);
   }
 
   function synth(name) {
@@ -557,7 +581,7 @@ window.Sounds = (() => {
     loop,
     route,
     release,
-    preloadBoard,
+    preloadJoin, preloadCall,
     board: BOARD,
     playBoard,
     playCustom, decodeFile, encodeClip, stopBoard,

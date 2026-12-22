@@ -1,9 +1,12 @@
 # Sons do Resenhex
 
-Os efeitos desta pasta são de domínio público (CC0 1.0). Os créditos não são obrigatórios, mas ficam registrados.
-Gerados por `tools/sons.js`.
+## Chamada (`chamada/`)
+
+Entrar, sair, mutar, ensurdecer, transmissão e enquete: feitos para o Resenhex, sintetizados do zero por `tools/sons-chamada.py`. Não usam gravação de ninguém.
 
 ## Soundboard (`board/`)
+
+Domínio público (CC0 1.0). Os créditos não são obrigatórios, mas ficam registrados. Gerados por `tools/sons.js`.
 
 Gravações do Freesound com licença CC0 1.0, cortadas e niveladas:
 

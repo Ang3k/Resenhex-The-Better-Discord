@@ -1,11 +1,10 @@
-// Sons de toque: clicar, abrir um menu, ligar uma opção, reagir, enviar, e uma nota baixinha ao passar o mouse pelos
-// servidores e pelos botões da chamada. Tudo gerado na hora (sem arquivo), bem mais baixo que os sons da chamada e na
-// mesma escala deles (ré maior pentatônica). Os botões que já têm som próprio (mutar, sair, entrar na sala, soundboard,
-// Salão do Mudae) ficam de fora. Escuta o documento inteiro, então nenhuma tela precisa chamar nada; só o envio de
-// mensagem é avisado pelo app.js. Liga e desliga em Configurações > Notificações e sons.
+// Sons de clique: clicar, abrir um menu, ligar uma opção, reagir e enviar. Passar o mouse não faz som (o dono achou
+// demais). Tudo gerado na hora (sem arquivo) e bem mais baixo que os sons da chamada. Os botões que já têm som próprio
+// (mutar, sair, entrar na sala, soundboard, Salão do Mudae) ficam de fora. Escuta o documento inteiro, então nenhuma
+// tela precisa chamar nada; só o envio de mensagem é avisado pelo app.js. Liga e desliga em Configurações >
+// Notificações e sons.
 window.UISounds = (() => {
   let enabled = localStorage.getItem('uiSounds') !== 'false';
-  const SCALE = [293.7, 329.6, 370, 440, 493.9, 587.3, 659.3, 740, 880, 987.8, 1174.7];
   const hiss = new WeakMap(); // contexto de áudio -> 40 ms de ruído, usado no contato dos cliques
 
   // Uma nota curta: sobe em 2 ms, some em d segundos; "to" faz a altura escorregar.
@@ -42,8 +41,6 @@ window.UISounds = (() => {
   }
 
   const DRAW = {
-    // Passar o mouse: uma nota de música de caixinha, no limite do audível.
-    hover: (c, o, t, step) => { const f = SCALE[step]; note(c, o, t, { f, d: 0.1, v: 0.024 }); note(c, o, t, { f: f * 2, d: 0.03, v: 0.006 }); },
     // Clicar: "toc" redondo. A altura varia um pouquinho para dois cliques seguidos não soarem iguais.
     press: (c, o, t) => { const k = 0.97 + Math.random() * 0.06; touch(c, o, t, { f: 2100 * k, d: 0.012, v: 0.05 }); note(c, o, t, { f: 520 * k, to: 300 * k, d: 0.06, v: 0.05 }); },
     // Abrir: dois toques subindo, colados.
@@ -57,10 +54,10 @@ window.UISounds = (() => {
     send: (c, o, t) => { touch(c, o, t, { f: 1500, d: 0.03, v: 0.03 }); note(c, o, t, { f: 440, to: 880, d: 0.09, v: 0.045 }); note(c, o, t + 0.055, { f: 1174.7, d: 0.12, v: 0.018 }); },
   };
 
-  function play(name, step = 5) {
+  function play(name) {
     // Antes do primeiro clique o navegador segura o áudio: o som sairia atrasado, tudo de uma vez.
     if (!enabled || !DRAW[name] || navigator.userActivation?.hasBeenActive === false) return;
-    Sounds.through((c, out, at) => DRAW[name](c, out, at, Math.min(SCALE.length - 1, Math.max(0, step))));
+    Sounds.through(DRAW[name]);
   }
 
   const inApp = () => document.documentElement.classList.contains('in-app');
@@ -81,22 +78,6 @@ window.UISounds = (() => {
   document.addEventListener('contextmenu', () => { // na ida (capture): o menu das pessoas segura o evento na volta
     if (enabled && inApp()) setTimeout(() => { if (document.querySelector('#context-menu:not(.hidden)')) play('open'); });
   }, true);
-
-  // Passar o mouse: descer pela lista de servidores desce a escala; ir para a direita na barra da chamada sobe.
-  let last = null, lastAt = 0;
-  document.addEventListener('pointerover', (e) => {
-    if (!enabled || e.pointerType !== 'mouse' || e.buttons || !(e.target instanceof Element)) return;
-    const target = e.target.closest('#servers .rail-item, #stage-controls .sc-btn');
-    if (target === last) return;
-    last = target;
-    if (!target || target.disabled || e.timeStamp - lastAt < 40) return;
-    lastAt = e.timeStamp;
-    const rail = target.matches('.rail-item');
-    const all = [...document.querySelectorAll(rail ? '#servers .rail-item' : '#stage-controls .sc-btn')].filter((b) => b.offsetParent);
-    const i = Math.max(0, all.indexOf(target)), top = SCALE.length - 1;
-    const wave = i % (top * 2), down = wave > top ? top * 2 - wave : wave; // muitos servidores: a escala desce e volta
-    play('hover', rail ? top - down : Math.min(top, 3 + i));
-  });
 
   return {
     play,
