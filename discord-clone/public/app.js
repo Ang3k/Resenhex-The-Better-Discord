@@ -74,7 +74,7 @@
     allowClips: localStorage.getItem('allowClips') !== '0', // CLIPAR: "Pode clipar meu áudio e minha tela"
     callPip: localStorage.getItem('callPip') !== '0', // app do Android: janelinha da call ao sair do app
     clips: [], // clipes da chamada atual (24 h, só para quem estava nela)
-    uploadMbps: Math.min(100, Math.max(3, Number(localStorage.getItem('uploadMbps')) || 50)),
+    uploadMbps: MediaPolicy.uploadLimit(localStorage.getItem('uploadMbps'), localStorage.getItem('uploadDefault') === String(MediaPolicy.DEFAULT_UPLOAD)),
     cameraDeviceId: localStorage.getItem('cameraDeviceId') || '',
     voiceFx: initialVoiceFx, // modificador de voz (voice-fx.js)
     voiceChatOpen: localStorage.getItem('voiceChatOpen') === '1', // chat da sala aberto ao lado da chamada
@@ -6439,7 +6439,7 @@
     for (const track of state.micStream.getTracks()) preferAudioCodecs(pc, pc.addTrack(track, state.micStream));
     if (state.local.camera) addVideoTracks(peer, 'camera');
 
-    pc.onnegotiationneeded = async () => {
+    peer.negotiate = pc.onnegotiationneeded = async () => {
       try {
         peer.makingOffer = true;
         await applyLocalDescription(peer);
@@ -7966,6 +7966,7 @@
       state[key] = values[key]; localStorage.setItem(key, state[key]);
     }
     localStorage.setItem('showStreamStatsDefault', 'visible-v2');
+    localStorage.setItem('uploadDefault', String(MediaPolicy.DEFAULT_UPLOAD)); // daqui em diante, 50 Mbps gravado é escolha (MediaPolicy.uploadLimit)
     state.ptt = { enabled: values.inputMode === 'ptt', code: values.pttCode, label: values.pttLabel };
     state.pttHeld = false;
     localStorage.setItem('ptt', JSON.stringify(state.ptt));

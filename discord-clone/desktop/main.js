@@ -33,6 +33,11 @@ const LINUX = process.platform === 'linux';
 // Linux: a captura de tela no Wayland passa pelo PipeWire (o portal do sistema escolhe a tela ou janela).
 // No X11 a opção não muda nada. Precisa vir antes do app ficar pronto.
 if (LINUX) app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
+// Se um pacote se perde logo no começo da transmissão, o Chromium acha que a internet só aguenta o que passou até
+// ali (a voz) e leva uns 6 s para subir: a imagem começava parada em 45% das vezes num Wi-Fi com 1% de perda, e em
+// 0 de 24 sem o estimador de perda nos 2 primeiros segundos. Depois deles, ele volta a valer.
+// Medições em docs/relatorios/TRANSMISSAO-MAXIMA-2026-12-21.md.
+app.commandLine.appendSwitch('force-fieldtrials', 'WebRTC-Bwe-LossBasedBweV2/UseInStartPhase:false/');
 
 const APP_URL = new URL(process.env.RESENHEX_URL || 'https://resenhex.duckdns.org/');
 const ORIGIN = APP_URL.origin;
