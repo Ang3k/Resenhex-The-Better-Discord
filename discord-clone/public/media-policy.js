@@ -364,8 +364,8 @@
   // medidor pede um teste ("ask"): uma rajada curta, de até o dobro da estimativa. Deu certo, testa de novo em
   // seguida, até caber; não deu, espera cada vez mais (a internet é essa mesmo).
   // A conexão abre sem teto nenhum, e o primeiro teste sai 1 s depois ("first"). Com o teto já na abertura, 18
-  // de 24 transmissões no Wi-Fi com 1% de perda começavam com ~5 s quase parados; sem ele, 21 de 48, como sempre
-  // foi (11 de 24 na 2.9.0). O app do Windows e do Linux resolve o resto (force-fieldtrials no desktop/main.js).
+  // de 24 transmissões no Wi-Fi com 1% de perda começavam com ~5 s quase parados; sem ele, 23 de 55, como sempre
+  // foi (12 de 27 na 2.9.0). O app do Windows e do Linux resolve o resto (force-fieldtrials no desktop/main.js).
   // A medida do começo às vezes sai errada (3 Mbps numa internet de 40, 1 em cada 5 partidas): se ela vier bem
   // abaixo da taxa inicial, testa de novo logo no começo ("first"). Antes de 1 s o navegador ainda espera o
   // resultado da primeira e ignora o pedido.

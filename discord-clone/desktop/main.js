@@ -35,7 +35,7 @@ const LINUX = process.platform === 'linux';
 if (LINUX) app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
 // Se um pacote se perde logo no começo da transmissão, o Chromium acha que a internet só aguenta o que passou até
 // ali (a voz) e leva uns 6 s para subir: a imagem começava parada em 45% das vezes num Wi-Fi com 1% de perda, e em
-// 0 de 24 sem o estimador de perda nos 2 primeiros segundos. Depois deles, ele volta a valer.
+// 0 de 28 sem o estimador de perda nos 2 primeiros segundos. Depois deles, ele volta a valer.
 // Medições em docs/relatorios/TRANSMISSAO-MAXIMA-2026-12-21.md.
 app.commandLine.appendSwitch('force-fieldtrials', 'WebRTC-Bwe-LossBasedBweV2/UseInStartPhase:false/');
 
