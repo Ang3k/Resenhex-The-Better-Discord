@@ -7879,7 +7879,7 @@
     Object.assign(document.documentElement.dataset, { theme: values.theme, density: values.density, reduceMotion: String(values.reduceMotion), streamStats: String(values.showStreamStats), mirrorCamera: String(values.mirrorCamera !== false) });
     document.documentElement.style.setProperty('--chat-size', values.fontSize + 'px');
     if (values.voiceFx !== undefined) renderVoiceFxGrid(values.voiceFx);
-    if (values.notifySound !== undefined) renderNotifySoundGrid(values.notifySound);
+    if (values.notifySound !== undefined) renderSoundSettings(values);
     if (values.avatar !== undefined) {
       const crop = values.avatarCrop ? JSON.parse(values.avatarCrop) : null;
       setAvatarContents($('#profile-preview-avatar'), values.avatar, meMember()?.name, crop);
@@ -7982,7 +7982,7 @@
   }
   function notificationHelp() {
     const permission = 'Notification' in window ? Notification.permission : 'unsupported';
-    $('#notification-help').textContent = { granted: 'Permissão concedida. Escolha acima se quer receber menções.', denied: 'Notificações bloqueadas. Você pode liberá-las nas permissões deste site.', default: 'O navegador pedirá sua permissão ao usar o botão acima.', unsupported: 'Este navegador não oferece notificações.' }[permission];
+    $('#notification-help').textContent = { granted: 'Quando te marcam ou te chamam no privado, com o Resenhex aberto.', denied: 'Bloqueado. Libere nas permissões deste site para receber.', default: 'O navegador precisa da sua permissão.', unsupported: 'Este navegador não oferece esse aviso.' }[permission];
     $('#notification-permission').disabled = permission !== 'default';
   }
   async function applyPreferences(values) {
@@ -8506,27 +8506,46 @@
   });
   $('#voice-fx-test').onclick = () => toggleMicTest('settings');
 
-  // Som das mensagens (notify-sounds.js): o cartão escolhido já toca, no volume que está no controle.
-  function renderNotifySoundGrid(value = $('#notify-sound').value) {
-    const grid = $('#notify-sound-grid'), mine = NotifySounds.customName();
-    if (!grid.children.length) {
-      grid.replaceChildren(...Object.entries(NotifySounds.SOUNDS).map(([id, s]) => el('button', { type: 'button', class: 'vfx-card notify-sound-card', role: 'radio', data: { sound: id }, onclick: () => pickNotifySound(id) },
-        Icon(s.icon, 22), el('strong', { textContent: s.label }), el('small', { textContent: s.desc }))));
-    }
-    for (const card of grid.children) {
-      const on = card.dataset.sound === value;
-      card.classList.toggle('selected', on);
-      card.setAttribute('aria-checked', String(on));
-      card.tabIndex = on ? 0 : -1;
-      if (card.dataset.sound === 'custom') card.querySelector('small').textContent = mine || NotifySounds.SOUNDS.custom.desc;
-    }
-    $('#notify-sound-change').classList.toggle('hidden', !mine);
-  }
+  // Notificações e sons: cada som é uma linha (ouvir, nome, volume em barrinhas). Escolher um som ou mexer no volume já
+  // toca, com o que está na tela, antes mesmo de salvar.
   const previewNotifySound = () => NotifySounds.preview($('#notify-sound').value, Number($('#notify-volume').value));
+  const SOUND_PREVIEW = {
+    'notify-volume': previewNotifySound,
+    'ring-volume': () => NotifySounds.previewRing(Number($('#ring-volume').value)),
+    'sb-volume': () => Sounds.playBoard('badumtss', Number($('#sb-volume').value) / 100),
+  };
+  const touched = (field) => field.dispatchEvent(new Event('input', { bubbles: true }));
+  function renderSoundSettings(values) {
+    const grid = $('#notify-sound-grid'), mine = NotifySounds.customName(), chosen = NotifySounds.SOUNDS[values.notifySound];
+    if (!grid.children.length) {
+      grid.replaceChildren(...Object.entries(NotifySounds.SOUNDS).map(([id, s]) => el('button', { type: 'button', class: 'sound-pick', role: 'radio', data: { sound: id }, onclick: () => pickNotifySound(id) },
+        Icon(s.icon, 16), el('span', { textContent: s.label }))));
+    }
+    for (const pick of grid.children) {
+      const on = pick.dataset.sound === values.notifySound;
+      pick.setAttribute('aria-checked', String(on));
+      pick.tabIndex = on ? 0 : -1;
+    }
+    const custom = values.notifySound === 'custom';
+    $('#notify-sound-name').textContent = custom ? mine : chosen.label;
+    $('#notify-sound-desc').textContent = custom ? 'O seu som, só neste aparelho.' : chosen.desc + '.';
+    $('#notify-sound-change').classList.toggle('hidden', !custom);
+    document.querySelectorAll('[data-notify-when]').forEach((button, index) => {
+      const on = button.dataset.notifyWhen === values.notifyWhen;
+      button.setAttribute('aria-checked', String(on));
+      button.tabIndex = on ? 0 : -1;
+      if (on) button.parentElement.style.setProperty('--seg-index', String(index));
+    });
+    $('#notify-when-hint').textContent = values.notifyWhen === 'all' ? 'Toda mensagem nova, menos as do Mudae.' : 'Quando te marcam ou te chamam no privado.';
+    for (const [id, silent] of [['notify-volume', !values.notifyVolume], ['ring-volume', !values.ringVolume], ['sb-volume', !values.soundboard || !values.sbVolume]]) {
+      document.getElementById(id).closest('.vol').classList.toggle('silent', silent);
+    }
+    $('#page-notifications').classList.toggle('sounds-off', !values.sounds);
+  }
   function pickNotifySound(id) {
     if (id === 'custom' && !NotifySounds.customName()) return chooseNotifySound();
     $('#notify-sound').value = id;
-    $('#notify-sound').dispatchEvent(new Event('input', { bubbles: true }));
+    touched($('#notify-sound'));
     previewNotifySound();
   }
   const chooseNotifySound = () => openSoundDialog({
@@ -8537,18 +8556,37 @@
     done: () => pickNotifySound('custom'),
   });
   $('#notify-sound-change').onclick = chooseNotifySound;
-  $('#notify-sound-test').onclick = previewNotifySound;
-  $('#ring-test').onclick = () => NotifySounds.previewRing(Number($('#ring-volume').value));
-  $('#notify-volume').addEventListener('change', previewNotifySound);
-  $('#ring-volume').addEventListener('change', () => $('#ring-test').click());
-  $('#notify-sound-grid').addEventListener('keydown', (e) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  $('#notify-sound-test').onclick = SOUND_PREVIEW['notify-volume'];
+  $('#ring-test').onclick = SOUND_PREVIEW['ring-volume'];
+  $('#sb-test').onclick = SOUND_PREVIEW['sb-volume'];
+  for (const [id, play] of Object.entries(SOUND_PREVIEW)) document.getElementById(id).addEventListener('change', play);
+  // O alto-falante silencia e, clicado de novo, volta ao volume de antes. (No soundboard ele é a própria opção de ouvir.)
+  for (const button of document.querySelectorAll('.vol-mute[data-vol]')) {
+    let before = 100;
+    button.onclick = () => {
+      const field = document.getElementById(button.dataset.vol), value = Number(field.value);
+      if (value) before = value;
+      field.value = value ? 0 : before;
+      touched(field);
+      SOUND_PREVIEW[field.id]();
+    };
+  }
+  const arrowPick = (buttons, pick) => (event) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!step) return;
-    e.preventDefault();
-    const cards = [...$('#notify-sound-grid').children], next = cards[(cards.indexOf(e.target.closest('.notify-sound-card')) + step + cards.length) % cards.length];
+    event.preventDefault();
+    const list = [...buttons()], next = list[(list.indexOf(event.target.closest('button')) + step + list.length) % list.length];
     next.focus();
+    pick(next);
+  };
+  const setNotifyWhen = (button) => { $('#notify-when').value = button.dataset.notifyWhen; touched($('#notify-when')); };
+  for (const button of document.querySelectorAll('[data-notify-when]')) {
+    button.onclick = () => setNotifyWhen(button);
+    button.onkeydown = arrowPick(() => document.querySelectorAll('[data-notify-when]'), setNotifyWhen);
+  }
+  $('#notify-sound-grid').addEventListener('keydown', arrowPick(() => $('#notify-sound-grid').children, (next) => {
     if (next.dataset.sound !== 'custom' || NotifySounds.customName()) pickNotifySound(next.dataset.sound);
-  });
+  }));
 
   // Teste local compartilhado pelas configurações e pelo menu de efeitos da chamada.
   let micTest = null;

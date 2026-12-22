@@ -1139,49 +1139,72 @@
 <section id="page-notifications" data-settings-page="notifications" role="tabpanel" aria-labelledby="tab-notifications">
 <div class="eyebrow">SEM PERDER A CONVERSA</div>
 <h1>Notificações e sons</h1>
-<p class="section-description">Escolha o que merece sua atenção.</p>
+<p class="section-description">Escolha o que merece sua atenção. Mexeu num volume, ele já toca.</p>
 <div class="setting-group">
-<h3>Som das mensagens</h3>
-<p class="hint vfx-intro">Toca quando chega mensagem numa conversa que não está aberta na sua frente. Clique num som para ouvir.</p>
-<input type="hidden" id="notify-sound" value="sino">
-<div id="notify-sound-grid" class="vfx-grid" role="radiogroup" aria-label="Som das mensagens"></div>
-<button type="button" id="notify-sound-change" class="secondary hidden">Trocar o meu som</button>
-<label>Volume das mensagens <output data-output="notify-volume" data-suffix="%">
-</output>
-<input id="notify-volume" type="range" min="0" max="200" step="5">
-</label>
-<label>Quando tocar<select id="notify-when">
-<option value="mentions">Só em menções e mensagens diretas</option>
-<option value="all">Em todas as mensagens (menos as do Mudae)</option>
-</select>
-</label>
-<label>Volume do toque de ligação <output data-output="ring-volume" data-suffix="%">
-</output>
-<input id="ring-volume" type="range" min="0" max="200" step="5">
-</label>
-<div class="vfx-test">
-<button type="button" id="notify-sound-test" class="secondary">Ouvir mensagem</button>
-<button type="button" id="ring-test" class="secondary">Ouvir ligação</button>
-<span class="hint">Ainda baixo em 200%? Veja o volume do aparelho e, no Windows, o do Resenhex no misturador de volume.</span>
-</div>
-</div>
-<div class="setting-group">
-<h3>Alertas e efeitos da chamada</h3>        <label class="row">
-<input type="checkbox" id="sb-toggle" checked> Ouvir efeitos sonoros (soundboard) dos outros</label>
-        <label>Volume dos efeitos sonoros
-          <input type="range" id="sb-volume" min="0" max="100">
-        </label>
-        <label class="row">
-<input type="checkbox" id="sounds-toggle"> Sons (entrar/sair da sala, mutar, menções)</label>
-        <label class="row">
-<input type="checkbox" id="ui-sounds-toggle"> Sons ao clicar</label>
-        <label class="row">
-<input type="checkbox" id="notify-toggle"> Notificações na área de trabalho quando me mencionarem</label>
-<p class="hint">As notificações de menções funcionam enquanto o Resenhex está aberto.</p>
-<button type="button" id="notification-permission" class="secondary">Permitir notificações no navegador</button>
-<span id="notification-help" class="hint">
+<label class="setting-switch">
+<span>Sons do Resenhex<small>Mensagens, ligações, entrar e sair da chamada, mutar e Mudae.</small>
 </span>
+<input type="checkbox" id="sounds-toggle">
+</label>
+<label class="setting-switch needs-sounds">
+<span>Sons ao clicar<small>Abrir menu, ligar uma opção, reagir e enviar.</small>
+</span>
+<input type="checkbox" id="ui-sounds-toggle">
+</label>
 </div>
+<div class="setting-group">
+<h3>Mensagens</h3>
+<div class="sound-row needs-sounds">
+<button type="button" id="notify-sound-test" class="sound-play" aria-label="Ouvir o som das mensagens"><span data-icon="play" data-size="18"></span></button>
+<span class="sound-name"><strong id="notify-sound-name"></strong><small id="notify-sound-desc"></small></span>
+<div class="vol">
+<button type="button" class="vol-mute" data-vol="notify-volume" aria-label="Silenciar as mensagens"><span data-icon="volume" data-size="18"></span><span data-icon="volumeX" data-size="18"></span></button>
+<span class="vol-bars"><input id="notify-volume" type="range" min="0" max="200" step="10" aria-label="Volume das mensagens"></span>
+<output data-output="notify-volume" data-suffix="%"></output>
+</div>
+</div>
+<input type="hidden" id="notify-sound" value="sino">
+<div class="sound-picks needs-sounds">
+<div id="notify-sound-grid" role="radiogroup" aria-label="Som das mensagens"></div>
+<button type="button" id="notify-sound-change" class="hidden">Trocar arquivo</button>
+</div>
+<div class="sound-row needs-sounds">
+<span class="sound-name"><span id="notify-when-title">Tocar em</span><small id="notify-when-hint"></small></span>
+<input type="hidden" id="notify-when" value="mentions">
+<div class="overlay-segmented two" role="radiogroup" aria-labelledby="notify-when-title" aria-describedby="notify-when-hint">
+<button type="button" role="radio" data-notify-when="mentions">Só pra mim</button>
+<button type="button" role="radio" data-notify-when="all">Todas</button>
+</div>
+</div>
+<label class="setting-switch">
+<span>Aviso na área de trabalho<small id="notification-help"></small>
+</span>
+<input type="checkbox" id="notify-toggle">
+</label>
+<button type="button" id="notification-permission" class="secondary">Permitir no navegador</button>
+</div>
+<div class="setting-group">
+<h3>Chamada</h3>
+<div class="sound-row needs-sounds">
+<button type="button" id="ring-test" class="sound-play" aria-label="Ouvir o toque de ligação"><span data-icon="play" data-size="18"></span></button>
+<span class="sound-name"><strong>Toque de ligação</strong><small>Quando alguém te liga no privado.</small></span>
+<div class="vol">
+<button type="button" class="vol-mute" data-vol="ring-volume" aria-label="Silenciar o toque de ligação"><span data-icon="volume" data-size="18"></span><span data-icon="volumeX" data-size="18"></span></button>
+<span class="vol-bars"><input id="ring-volume" type="range" min="0" max="200" step="10" aria-label="Volume do toque de ligação"></span>
+<output data-output="ring-volume" data-suffix="%"></output>
+</div>
+</div>
+<div class="sound-row">
+<button type="button" id="sb-test" class="sound-play" aria-label="Ouvir um efeito sonoro"><span data-icon="play" data-size="18"></span></button>
+<span class="sound-name"><strong>Efeitos sonoros</strong><small>O soundboard que os outros tocam.</small></span>
+<div class="vol">
+<label class="vol-mute" title="Ouvir ou silenciar os efeitos dos outros"><input type="checkbox" id="sb-toggle" checked aria-label="Ouvir efeitos sonoros dos outros"><span data-icon="volume" data-size="18"></span><span data-icon="volumeX" data-size="18"></span></label>
+<span class="vol-bars"><input id="sb-volume" type="range" min="0" max="100" aria-label="Volume dos efeitos sonoros"></span>
+<output data-output="sb-volume" data-suffix="%"></output>
+</div>
+</div>
+</div>
+<p class="hint sound-tip">Ainda baixo no máximo? Veja o volume do aparelho e, no Windows, o do Resenhex no misturador de volume.</p>
 </section>
 <section id="page-accessibility" data-settings-page="accessibility" role="tabpanel" aria-labelledby="tab-accessibility">
 <div class="eyebrow">NO SEU RITMO</div>
