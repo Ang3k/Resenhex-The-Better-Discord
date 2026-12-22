@@ -3,13 +3,27 @@
   for (const node of document.querySelectorAll('[data-icon]')) node.prepend(Icon(node.dataset.icon, Number(node.dataset.size) || 20));
   for (const node of document.querySelectorAll('[data-logo]')) node.append(Icon.logo(Number(node.dataset.logo)));
 
+  window.Site?.playGame(document.querySelector('[data-jogo]'));
+
   const button = document.getElementById('dl-button');
-  if (!button) return; // página de privacidade: só precisa dos ícones
+  if (!button) return; // /compartilhar-tela, /privacidade e 404: só precisam dos ícones e do vídeo
   const meta = document.getElementById('dl-meta');
   const platform = navigator.userAgentData?.platform || navigator.userAgent;
   const isWindows = /win/i.test(platform) && !/android|iphone|ipad/i.test(navigator.userAgent);
-  const isAndroid = document.documentElement.dataset.os === 'android';
-  const isLinux = document.documentElement.dataset.os === 'linux';
+  const isAndroid = /android/i.test(navigator.userAgent);
+  const isLinux = !isAndroid && /linux/i.test(navigator.userAgent) && !/CrOS/i.test(navigator.userAgent);
+  // As abas trocam o sistema da página inteira; quem está no Windows também consegue ver os outros apps.
+  const tabs = [...document.querySelectorAll('.dl-tabs a')];
+  const showSystem = (name) => {
+    document.documentElement.dataset.os = name;
+    for (const tab of tabs) tab.setAttribute('aria-current', String(tab.dataset.tab === name));
+  };
+  showSystem(document.documentElement.dataset.os || 'windows');
+  for (const tab of tabs) tab.addEventListener('click', (event) => {
+    event.preventDefault();
+    showSystem(tab.dataset.tab);
+    history.replaceState(null, '', tab.hash);
+  });
   if (!isWindows && !isAndroid && !isLinux) document.getElementById('dl-other-os').classList.remove('hidden');
   const disable = (link) => {
     link.classList.add('disabled');
@@ -25,31 +39,26 @@
   }
   const inAndroidApp = !!window.ResenhexAndroid || matchMedia('(display-mode: standalone)').matches;
 
-  const megabytes = (bytes) => (bytes / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' MB';
+  const megabytes = Site.size;
   // O app de Android abre o site em tela cheia (modo standalone); lá dentro não faz sentido baixar de novo.
   const showAndroid = (android) => {
     const androidButton = document.getElementById('dl-android');
     if (!android) {
       androidButton.classList.add('disabled');
       androidButton.removeAttribute('href');
-      if (isAndroid) document.getElementById('dl-android-soon').classList.remove('hidden');
+      document.getElementById('dl-android-soon').classList.remove('hidden');
       return;
     }
     androidButton.href = android.url;
     document.getElementById('dl-android-meta').textContent = `Versão ${android.version} · ${megabytes(android.size)} · Android 7 ou mais novo`;
     if (inAndroidApp) disable(androidButton);
-    if (!window.resenhexDesktop) {
-      const link = document.getElementById('dl-android-link');
-      link.href = android.url;
-      link.classList.remove('hidden');
-    }
   };
   // Linux: o AppImage é o botão principal e o .deb, o segundo (só quando a mesma versão foi enviada).
   const showLinux = (linux) => {
     if (window.resenhexDesktop) return;
     if (!linux) {
       for (const link of [linuxButton, debButton]) { link.classList.add('disabled'); link.removeAttribute('href'); }
-      if (isLinux) document.getElementById('dl-linux-soon').classList.remove('hidden');
+      document.getElementById('dl-linux-soon').classList.remove('hidden');
       return;
     }
     linuxButton.href = linux.url;
@@ -85,6 +94,7 @@
     showSteps('store');
     storeButton.href = dialogStore.href = store.installer;
     storeButton.classList.remove('hidden');
+    document.getElementById('dl-store-note').classList.remove('hidden');
   };
 
   fetch('/download/info', { cache: 'no-cache' })
@@ -104,7 +114,7 @@
       }
       button.href = confirm.href = info.url;
       warnBeforeExe = !!info.store;
-      meta.textContent = `Versão ${info.version} · ${megabytes(info.size)} · ${windowsMeta}`;
+      meta.textContent = `Instalador .exe: versão ${info.version} · ${megabytes(info.size)} · ${windowsMeta}`;
     })
     .catch(() => {});
 })();

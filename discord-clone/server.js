@@ -1312,6 +1312,12 @@ app.get('/clips/:id', (req, res) => {
   res.sendFile(path.join(CLIP_DIR, clip.file));
 });
 
+// Endereço que não existe: quem abriu no navegador vê uma página do Resenhex; o resto segue com o 404 do Express.
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || !/text\/html/.test(req.get('Accept') || '')) return next();
+  res.status(404).sendFile('404.html', { root: PUBLIC_DIR });
+});
+
 // Upload maior que o limite ou outro erro de corpo da requisição.
 app.use((err, req, res, _next) => {
   if (err.type === 'entity.too.large') {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1e1f22">
+  <meta name="theme-color" content="#141417">
   <meta name="description" content="Conheça o Resenhex: chat, voz, vídeo e compartilhamento de tela para você e seus amigos. Baixe o app para Windows ou Linux, ou abra no navegador.">
   <!-- prévia do link (WhatsApp, Discord, X…); nos convites o servidor troca este bloco pelo do servidor -->
   <meta property="og:type" content="website">
@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="mobile-stream.css">
   <link rel="stylesheet" href="stream-zoom.css">
   <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="landing.css">
   <link rel="stylesheet" href="profile-media.css">
   <link rel="stylesheet" href="music.css">
@@ -94,132 +95,83 @@
 </head>
 <body>
   <!-- Página inicial (primeira visita) -->
-  <div id="landing" aria-label="Conheça o Resenhex">
-    <header class="ld-top">
-      <a class="ld-brand" href="/"><span class="brand-mark" data-logo="22"></span><span>Resenhex</span></a>
-      <nav class="ld-nav" aria-label="Página inicial">
-        <a href="#recursos">Recursos</a>
-        <a href="/baixar">Baixar</a>
-        <a href="/privacidade">Privacidade</a>
-      </nav>
-      <a class="ld-login" href="#entrar">Entrar</a>
+  <div id="landing" class="st" aria-label="Conheça o Resenhex">
+    <header class="st-top">
+      <div class="st-wrap st-top-in">
+        <a class="st-brand ld-brand" href="/"><span class="brand-mark" data-logo="22"></span><span>Resenhex</span></a>
+        <nav class="st-nav" aria-label="Página inicial">
+          <a href="#recursos">Recursos</a>
+          <a href="/compartilhar-tela">Compartilhar tela</a>
+          <a class="keep" href="/baixar">Baixar</a>
+        </nav>
+        <a class="ld-login" href="#entrar">Entrar</a>
+      </div>
     </header>
 
     <main>
-      <section class="ld-hero">
+      <section class="ld-hero st-wrap">
         <div class="ld-hero-copy">
-          <h1>A galera já <span class="ld-keep">tá na call</span></h1>
-          <p class="ld-lead">Chat, voz, vídeo e compartilhamento de tela para você e seus amigos. A conta só pede nome e senha, e o convite do servidor é um link que você manda no grupo.</p>
-          <div class="ld-cta">
-            <a class="ld-btn ld-btn-light ld-download hidden" href="/baixar"><span data-icon="download" data-size="20"></span>Baixar para Windows</a>
-            <a class="ld-btn ld-btn-dark ld-open" href="#criar-conta">Abrir o Resenhex no navegador</a>
+          <h1 class="st-h1 caps">A galera já <span class="st-hl">tá na call</span></h1>
+          <div class="ld-hero-side">
+            <p class="st-lead">Voz, tela em 1080p e chat para você e seus amigos. De graça, com conta feita só de nome e senha.</p>
+            <div class="ld-cta">
+              <a class="st-btn main ld-btn-light ld-download hidden" href="/baixar"><span data-icon="download" data-size="20"></span>Baixar para Windows</a>
+              <a class="st-btn ld-btn-dark ld-open" href="#criar-conta">Abrir no navegador</a>
+            </div>
           </div>
         </div>
-
-        <!-- Prévia do app, só visual -->
-        <div class="ld-preview" aria-hidden="true">
-          <div class="ld-window">
-            <div class="ld-w-rail">
-              <span class="ld-w-home" data-logo="18"></span>
-              <span class="ld-w-sep"></span>
-              <span class="ld-w-server active">R</span>
-              <span class="ld-w-server alt">J</span>
-              <span class="ld-w-server add">+</span>
-            </div>
-            <div class="ld-w-side">
-              <div class="ld-w-title">Resenha</div>
-              <div class="ld-w-group">CANAIS DE TEXTO</div>
-              <div class="ld-w-channel active"><span data-icon="hash" data-size="14"></span>geral</div>
-              <div class="ld-w-channel"><span data-icon="hash" data-size="14"></span>jogos</div>
-              <div class="ld-w-channel unread"><span data-icon="hash" data-size="14"></span>memes</div>
-              <div class="ld-w-group">CANAIS DE VOZ</div>
-              <div class="ld-w-channel"><span data-icon="volume" data-size="14"></span>Sala 1</div>
-              <div class="ld-w-voice"><span class="ld-av speaking" style="--c:#e67e22">C</span>Caio</div>
-              <div class="ld-w-voice"><span class="ld-av" style="--c:#9b59b6">D</span>Duda</div>
-              <div class="ld-w-voice"><span class="ld-av speaking later" style="--c:#1abc9c">L</span>Lu<span class="ld-live">AO VIVO</span></div>
-            </div>
-            <div class="ld-w-chat">
-              <div class="ld-w-head"><span data-icon="hash" data-size="16"></span>geral</div>
-              <div class="ld-w-msgs" id="ld-chat">
-                <div class="ld-msg"><span class="ld-av big" style="--c:#1abc9c">L</span><div><b style="color:#1abc9c">Lu</b><small>hoje às 20:41</small><p>alguém on pra jogar mais tarde?</p></div></div>
-                <div class="ld-msg"><span class="ld-av big" style="--c:#9b59b6">D</span><div><b style="color:#b07cd6">Duda</b><small>hoje às 20:43</small><p>bora! 21h na Sala 1</p><span class="ld-react">🔥 3</span></div></div>
-                <div class="ld-msg ld-msg-new"><span class="ld-av big" style="--c:#e67e22">C</span><div><b style="color:#e89a4f">Caio</b><small>hoje às 21:02</small><p>já tô lá transmitindo, cola</p></div></div>
-              </div>
-              <div class="ld-w-typing"><i></i><i></i><i></i> <span id="ld-typing-name">Ju</span> está digitando…</div>
-              <div class="ld-w-input">Conversar em #geral</div>
-            </div>
+        <div class="st-glow ld-rise">
+          <div class="st-window has-phone" data-jogo>
+            <picture>
+              <source media="(max-width: 720px)" srcset="/site/cel-tela.webp">
+              <img src="/site/janela-tela.webp" srcset="/site/janela-tela-m.webp 1280w, /site/janela-tela.webp 2240w" sizes="(max-width: 1440px) 94vw, 1360px" width="1440" height="900" loading="lazy" decoding="async"
+                alt="O Resenhex aberto: quatro amigos na Sala 1 assistindo à transmissão de um jogo de corrida, com os canais do servidor de um lado e a lista de membros do outro.">
+            </picture>
           </div>
-          <div class="ld-float ld-float-call"><span data-icon="volume" data-size="16"></span><div><b>Sala 1</b><small>3 na chamada</small></div></div>
-          <div class="ld-float ld-float-invite"><span class="ld-w-server">R</span><div><b>Convite para Resenha</b><small>12 membros · 5 online</small></div></div>
         </div>
       </section>
 
+      <section class="ld-facts st-wrap" aria-label="O essencial">
+        <p><b>Sem plano pago</b>Tudo o que aparece aqui é de graça.</p>
+        <p><b>Sem anúncio</b>E sem rastreador de terceiros.</p>
+        <p><b>Sem e-mail obrigatório</b>Nome, senha e pronto.</p>
+        <p><b>Código aberto</b><a href="https://github.com/Ang3k/Resenhex-The-Better-Discord">Confira no GitHub</a></p>
+      </section>
 
-      <div id="recursos" class="ld-features">
-        <section class="ld-row">
-          <div class="ld-art ld-art-servers" aria-hidden="true">
-            <div class="ld-card ld-invite">
-              <span class="ld-invite-icon">R</span>
-              <div class="ld-invite-body"><small>VOCÊ RECEBEU UM CONVITE</small><b>Resenha</b><span><i class="on"></i>5 online <i></i>12 membros</span></div>
-              <span class="ld-invite-btn">Entrar</span>
-            </div>
-            <div class="ld-card ld-channels">
-              <div class="ld-w-group">JOGOS</div>
-              <div class="ld-w-channel active"><span data-icon="hash" data-size="14"></span>lol</div>
-              <div class="ld-w-channel"><span data-icon="hash" data-size="14"></span>minecraft</div>
-              <div class="ld-w-group">FACULDADE</div>
-              <div class="ld-w-channel"><span data-icon="hash" data-size="14"></span>trabalhos</div>
-              <div class="ld-w-channel"><span data-icon="lock" data-size="14"></span>só-a-diretoria</div>
-            </div>
+      <div id="recursos" class="ld-features st-wrap">
+        <section class="ld-tela st-panel rv">
+          <div class="ld-tela-copy">
+            <h2 class="st-h2">Mostra <span class="st-hl">a tela aí</span></h2>
+            <p class="st-p">Transmita o jogo em até 1080p a 60 quadros por segundo, com o som do computador junto. A imagem se ajusta à internet de cada pessoa que assiste, e quem assiste pode usar só o navegador.</p>
+            <a class="st-link" href="/compartilhar-tela">Como compartilhar a tela<span data-icon="chevronRight" data-size="18"></span></a>
           </div>
-          <div class="ld-copy">
-            <span class="ld-eyebrow">Servidores</span>
-            <h2>Um servidor <span class="ld-hl">para cada turma</span></h2>
-            <p>Monte um para o time do LoL e outro para a faculdade. Separe os assuntos em canais e use cargos para decidir quem vê cada um, tipo aquele canal que é só da diretoria.</p>
+          <img class="ld-tela-menu" src="/site/menu-tela.webp" width="894" height="750" loading="lazy" decoding="async" alt="Menu Compartilhar tela com as opções Automática, Economia em 720p, Nitidez em 1080p a 30 e Movimento em 1080p a 60.">
+          <img class="ld-tela-cel" src="/site/cel-tela.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A mesma transmissão vista no celular, com quem está na chamada embaixo.">
+        </section>
+
+        <section class="ld-voz rv">
+          <div class="ld-head">
+            <h2 class="st-h2">Entre na sala <span class="st-hl">quando quiser</span></h2>
+            <p class="st-p">A sala de voz fica aberta. Quem está livre entra, e ninguém precisa ligar para ninguém.</p>
+          </div>
+          <div class="ld-stage" aria-hidden="true">
+            <div class="ld-tile" style="--luz:#d7b248"><img src="/site/foto-lu.webp" width="160" height="160" loading="lazy" alt=""><em>Lu</em></div>
+            <div class="ld-tile speaking" style="--luz:#4ea27c"><img src="/site/foto-duda.webp" width="160" height="160" loading="lazy" alt=""><em>Duda</em></div>
+            <div class="ld-tile speaking later" style="--luz:#1687b8"><img src="/site/foto-caio.webp" width="160" height="160" loading="lazy" alt=""><em>Caio</em></div>
+            <div class="ld-tile" style="--luz:#7436d6"><img src="/site/foto-nanda.webp" width="160" height="160" loading="lazy" alt=""><em>Nanda<span data-icon="micOff" data-size="14"></span></em></div>
+          </div>
+          <div class="ld-trio">
+            <p><b>Supressão de ruído</b>Teclado e ventilador ficam de fora da conversa.</p>
+            <p><b>Push-to-talk no jogo</b>No app de computador, a tecla de falar funciona com o jogo aberto.</p>
+            <p><b>Efeitos de voz</b>Mude a sua voz na hora, com a turma ouvindo.</p>
           </div>
         </section>
 
-        <section class="ld-row reverse">
-          <div class="ld-art ld-art-voice" aria-hidden="true">
-            <div class="ld-card ld-stage">
-              <div class="ld-tile speaking" style="--c:#e67e22"><span class="ld-av huge">C</span><em>Caio</em></div>
-              <div class="ld-tile" style="--c:#9b59b6"><span class="ld-av huge">D</span><em>Duda <span data-icon="micOff" data-size="14"></span></em></div>
-              <div class="ld-tile speaking later" style="--c:#1abc9c"><span class="ld-av huge">L</span><em>Lu</em></div>
-              <div class="ld-tile" style="--c:#3498db"><span class="ld-av huge">J</span><em>Ju</em></div>
-            </div>
-            <div class="ld-card ld-chip-noise"><span data-icon="waves" data-size="18"></span><div><b>Supressão de ruído</b><small>Teclado e ventilador ficam de fora</small></div></div>
-          </div>
-          <div class="ld-copy">
-            <span class="ld-eyebrow">Voz</span>
-            <h2>Entre na sala <span class="ld-hl">quando quiser</span></h2>
-            <p>A sala de voz fica aberta: quem está livre entra, e ninguém precisa ligar para ninguém. A supressão de ruído corta o barulho do teclado e do ventilador, e no app de Windows o push-to-talk funciona com o jogo aberto.</p>
-          </div>
-        </section>
-
-        <section class="ld-row">
-          <div class="ld-art ld-art-stream" aria-hidden="true">
-            <div class="ld-card ld-screen">
-              <div class="ld-screen-img">
-                <span class="ld-game-sun"></span><span class="ld-game-cloud a"></span><span class="ld-game-cloud b"></span>
-                <span class="ld-game-hill"></span><span class="ld-game-ground"></span>
-                <span class="ld-game-coin"></span><span class="ld-game-player"></span>
-              </div>
-              <span class="ld-badge-live">AO VIVO</span>
-              <span class="ld-screen-viewers"><span data-icon="eye" data-size="14"></span>4</span>
-              <span class="ld-screen-name"><span data-icon="screenShare" data-size="14"></span>Tela do Caio</span>
-            </div>
-          </div>
-          <div class="ld-copy">
-            <span class="ld-eyebrow">Tela</span>
-            <h2>Mostra <span class="ld-hl">a tela aí</span></h2>
-            <p>Transmita a tela com o som do computador junto. A imagem se ajusta à internet de quem está assistindo, e no celular dá para dar zoom com dois dedos.</p>
-          </div>
-        </section>
-
-        <section class="ld-row reverse">
-          <div class="ld-art ld-art-sounds">
-            <div class="ld-card ld-pads" role="group" aria-label="Soundboard de exemplo">
-              <div class="ld-pads-title" aria-hidden="true"><span data-icon="volume" data-size="16"></span>Soundboard</div>
+        <div class="ld-duo rv">
+          <section class="ld-som st-panel">
+            <h2 class="st-h2">Solta <span class="st-hl">o efeito</span></h2>
+            <p class="st-p">Cada servidor monta a própria mesa, com até 32 áudios da galera. Aperte para ouvir.</p>
+            <div class="ld-pads" role="group" aria-label="Soundboard de exemplo">
               <button type="button" class="ld-pad" data-sound="badumtss" style="--dur:3.6s"><span class="ld-pad-emoji" aria-hidden="true">🥁</span>Ba dum tss</button>
               <button type="button" class="ld-pad" data-sound="airhorn" style="--dur:1.6s"><span class="ld-pad-emoji" aria-hidden="true">📯</span>Buzina</button>
               <button type="button" class="ld-pad" data-sound="sad" style="--dur:4.8s"><span class="ld-pad-emoji" aria-hidden="true">🎺</span>Fracasso</button>
@@ -227,56 +179,80 @@
               <button type="button" class="ld-pad" data-sound="boing" style="--dur:.8s"><span class="ld-pad-emoji" aria-hidden="true">🤪</span>Boing</button>
               <button type="button" class="ld-pad" data-sound="claps" style="--dur:5.5s"><span class="ld-pad-emoji" aria-hidden="true">👏</span>Aplausos</button>
             </div>
-          </div>
-          <div class="ld-copy">
-            <span class="ld-eyebrow">Som</span>
-            <h2>Solta <span class="ld-hl">o efeito</span></h2>
-            <p>Ba dum tss na piada ruim, buzina na vitória. Cada servidor monta a própria mesa de sons com até 32 áudios da galera, e todo mundo na call ouve na hora. Aperta os botões pra ouvir.</p>
-          </div>
-        </section>
+          </section>
+          <section class="ld-clipe st-panel">
+            <h2 class="st-h2">Aconteceu? <span class="st-hl mouse-only">Alt+C</span><span class="st-hl touch-only">Clipa</span></h2>
+            <p class="st-p">O Clipar guarda os últimos 30 segundos da chamada, com a tela junto. Escolha o trecho e solte para todo mundo ver de novo.</p>
+            <img src="/site/clipar.webp" width="1140" height="919" loading="lazy" decoding="async" alt="Janela do Clipar com o trecho dos últimos 30 segundos e a prévia do jogo.">
+          </section>
+        </div>
 
-        <section class="ld-row">
-          <div class="ld-art ld-art-profile" aria-hidden="true">
-            <div class="ld-card ld-profile">
-              <div class="ld-profile-banner"></div>
-              <span class="ld-av ld-profile-av" style="--c:#1abc9c">L</span>
-              <div class="ld-profile-body">
-                <b>Lu</b><small>jogando de noite, estudando de dia</small>
-                <div class="ld-roles"><span style="--c:#f1c40f">Diretoria</span><span style="--c:#1abc9c">Gamer</span></div>
+        <div class="ld-duo wide-first rv">
+          <section class="ld-chat st-panel">
+            <h2 class="st-h2">Um servidor <span class="st-hl">para cada turma</span></h2>
+            <p class="st-p">Um para o time, outro para a faculdade. Separe os assuntos em canais e use cargos para decidir quem vê cada um.</p>
+            <img src="/site/janela-conversa.webp" width="2240" height="1400" loading="lazy" decoding="async" alt="Conversa no canal geral do servidor Resenha, com a lista de canais e salas ao lado.">
+          </section>
+          <section class="ld-perfil st-panel">
+            <h2 class="st-h2">Perfil <span class="st-hl">com a sua cara</span></h2>
+            <p class="st-p">A cor da sua foto ilumina o seu cartão.</p>
+            <div class="ld-cards">
+              <div>
+                <img src="/site/cartao-caio.webp" width="560" height="559" loading="lazy" decoding="async" alt="Cartão de perfil do Caio, com foto, capa e o jogo aberto agora.">
+                <img src="/site/cartao-duda.webp" width="560" height="512" loading="lazy" decoding="async" alt="">
+              </div>
+              <div>
+                <img src="/site/cartao-nanda.webp" width="560" height="527" loading="lazy" decoding="async" alt="Cartão de perfil da Nanda, com a luz roxa da foto dela.">
+                <img src="/site/cartao-ju.webp" width="560" height="527" loading="lazy" decoding="async" alt="">
               </div>
             </div>
-            <div class="ld-card ld-friends">
-              <div class="ld-friend"><span class="ld-av" style="--c:#9b59b6">D</span><b>Duda</b><i class="on"></i></div>
-              <div class="ld-friend"><span class="ld-av" style="--c:#3498db">J</span><b>Ju</b><i class="on"></i></div>
-              <div class="ld-friend"><span class="ld-av" style="--c:#e67e22">C</span><b>Caio</b><i></i></div>
-            </div>
+          </section>
+        </div>
+
+        <section class="ld-apps rv">
+          <div class="ld-head">
+            <h2 class="st-h2">No aparelho <span class="st-hl">que você tiver</span></h2>
+            <p class="st-p">A mesma conta e as mesmas conversas em todos.</p>
           </div>
-          <div class="ld-copy">
-            <span class="ld-eyebrow">Perfil</span>
-            <h2>Perfil <span class="ld-hl">com a sua cara</span></h2>
-            <p>Coloque foto, banner (pode ser GIF) e a cor do seu nome. Adicione amigos para conversar no privado e escolha entre os temas Escuro, Meia-noite e Alto contraste.</p>
+          <div class="ld-os">
+            <a href="/baixar#windows"><b class="st-h3">Windows</b><span data-app="windows">10 e 11, 64 bits</span></a>
+            <a href="/baixar#linux"><b class="st-h3">Linux</b><span data-app="linux">AppImage e .deb</span></a>
+            <a href="/baixar#android"><b class="st-h3">Android</b><span data-app="android">7 ou mais novo</span></a>
+            <a class="ld-open-any" href="#criar-conta"><b class="st-h3">Navegador</b><span>Nada para instalar</span></a>
           </div>
         </section>
       </div>
 
-      <section class="ld-final">
-        <h2>Bora pra resenha?</h2>
-        <p>É de graça e não pede e-mail. Funciona no navegador e nos apps para Windows e Android.</p>
+      <section class="ld-final st-wrap rv">
+        <h2 class="st-h1 caps">Bora pra resenha?</h2>
         <div class="ld-cta">
-          <a class="ld-btn ld-btn-light ld-download hidden" href="/baixar"><span data-icon="download" data-size="20"></span>Baixar para Windows</a>
-          <a class="ld-btn ld-btn-dark ld-open" href="#criar-conta">Abrir no navegador</a>
+          <a class="st-btn ld-btn-light ld-download hidden" href="/baixar"><span data-icon="download" data-size="20"></span>Baixar para Windows</a>
+          <a class="st-btn ld-btn-dark ld-open" href="#criar-conta">Abrir no navegador</a>
         </div>
       </section>
     </main>
 
-    <footer class="ld-footer">
-      <a class="ld-brand" href="/"><span class="brand-mark" data-logo="18"></span><span>Resenhex</span></a>
-      <nav aria-label="Rodapé">
-        <a href="/baixar">Baixar o app</a>
-        <a href="/compartilhar-tela">Compartilhar tela</a>
-        <a href="/privacidade">Privacidade</a>
-        <a href="#entrar">Entrar</a>
-      </nav>
+    <footer class="st-footer">
+      <div class="st-wrap st-footer-in">
+        <div>
+          <a class="st-brand" href="/"><span class="brand-mark" data-logo="22"></span><span>Resenhex</span></a>
+          <p class="st-p">Voz, tela e chat para você e seus amigos. Feito no Brasil, de graça e de código aberto.</p>
+        </div>
+        <nav aria-labelledby="ft-app"><h2 id="ft-app">Resenhex</h2><ul>
+          <li><a href="/baixar">Baixar o app</a></li>
+          <li><a href="/compartilhar-tela">Compartilhar tela</a></li>
+          <li><a href="#criar-conta">Abrir no navegador</a></li>
+        </ul></nav>
+        <nav aria-labelledby="ft-conf"><h2 id="ft-conf">Confiança</h2><ul>
+          <li><a href="/privacidade">Privacidade</a></li>
+          <li><a href="https://github.com/Ang3k/Resenhex-The-Better-Discord">Código no GitHub</a></li>
+        </ul></nav>
+        <nav aria-labelledby="ft-fale"><h2 id="ft-fale">Fale com a gente</h2><ul>
+          <li><a href="mailto:resenhex.app@gmail.com">resenhex.app@gmail.com</a></li>
+          <li><a href="https://www.instagram.com/resenhex.app/">Instagram</a></li>
+          <li><a href="https://www.tiktok.com/@resenhex_app">TikTok</a></li>
+        </ul></nav>
+      </div>
     </footer>
   </div>
 
@@ -1576,6 +1552,7 @@
   <script src="poll.js"></script>
   <script src="app.js">
 </script>
+  <script src="site.js"></script>
   <script src="landing.js"></script>
 </body>
 </html>

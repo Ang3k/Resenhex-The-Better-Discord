@@ -59,7 +59,7 @@
   });
 
   // As seções entram com um leve movimento quando aparecem na tela.
-  const reveal = landing.querySelectorAll('.ld-row, .ld-final');
+  const reveal = landing.querySelectorAll('.rv');
   if ('IntersectionObserver' in window) {
     const seen = new IntersectionObserver((entries) => {
       for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('in-view'); seen.unobserve(entry.target); }
@@ -71,78 +71,22 @@
 
   const reduceMotion = () => root.dataset.reduceMotion === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Chat da prévia ao vivo: a galera continua conversando enquanto o topo está na tela.
-  const PEOPLE = {
-    Lu: ['#1abc9c', '#1abc9c'],
-    Duda: ['#9b59b6', '#b07cd6'],
-    Caio: ['#e67e22', '#e89a4f'],
-    Ju: ['#3498db', '#5dade2'],
-  };
-  const CHAT = [
-    ['Ju', 'kkkkkkkk o Caio caiu no void de novo', '💀 3'],
-    ['Caio', 'foi lag, juro'],
-    ['Lu', 'lag mental né', '😂 4'],
-    ['Duda', 'quem perder paga o açaí'],
-    ['Ju', 'fechou, tô entrando'],
-    ['Lu', 'Duda teu mic tá aberto, tamo ouvindo o miojo', '🍜 2'],
-    ['Duda', 'não é miojo, é lámen 😤'],
-    ['Caio', 'liga a câmera pra provar', '👀 3'],
-  ];
-  const chat = document.getElementById('ld-chat');
-  const typingName = document.getElementById('ld-typing-name');
-  let step = 0;
-  let minute = 3;
-  let chatTimer = null;
-  let heroVisible = true;
-  const chatRunning = () => root.classList.contains('show-landing') && heroVisible && !document.hidden && !reduceMotion();
-
-  function postMessage() {
-    const [who, text, reaction] = CHAT[step++ % CHAT.length];
-    const [avatar, nameColor] = PEOPLE[who];
-    const msg = document.createElement('div');
-    msg.className = 'ld-msg ld-msg-live';
-    const av = document.createElement('span');
-    av.className = 'ld-av big';
-    av.style.setProperty('--c', avatar);
-    av.textContent = who[0];
-    const body = document.createElement('div');
-    const name = document.createElement('b');
-    name.style.color = nameColor;
-    name.textContent = who;
-    const time = document.createElement('small');
-    time.textContent = `hoje às 21:${String(minute++ % 60).padStart(2, '0')}`;
-    const p = document.createElement('p');
-    p.textContent = text;
-    body.append(name, time, p);
-    msg.append(av, body);
-    chat.append(msg);
-    while (chat.children.length > 6) chat.firstElementChild.remove();
-    if (reaction) setTimeout(() => {
-      const pill = document.createElement('span');
-      pill.className = 'ld-react pop';
-      pill.textContent = reaction;
-      body.append(pill);
-    }, 900);
-    typingName.textContent = CHAT[step % CHAT.length][0];
+  // Só para quem está vendo a página inicial: o jogo na janela e a versão de cada app. Quem já tem conta não baixa nada disso.
+  let started = false;
+  function start() {
+    if (started || !window.Site || !root.classList.contains('show-landing')) return;
+    started = true;
+    Site.playGame(landing.querySelector('[data-jogo]'), landing);
+    Site.apps().then((info) => {
+      const label = { windows: info?.available && info, linux: info?.linux, android: info?.android };
+      for (const [name, app] of Object.entries(label)) {
+        if (app?.version) landing.querySelector(`[data-app="${name}"]`).textContent = `Versão ${app.version}`;
+      }
+    });
   }
-  function scheduleChat(delay = 2600 + Math.random() * 1600) {
-    if (chatTimer || !chatRunning()) return;
-    chatTimer = setTimeout(() => {
-      chatTimer = null;
-      if (!chatRunning()) return;
-      postMessage();
-      scheduleChat();
-    }, delay);
-  }
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      heroVisible = entry.isIntersecting;
-      scheduleChat();
-    }, { root: landing }).observe(landing.querySelector('.ld-preview'));
-  }
-  document.addEventListener('visibilitychange', () => scheduleChat());
-  window.addEventListener('hashchange', () => scheduleChat(1200));
-  scheduleChat(4200);
+  window.addEventListener('hashchange', start);
+  window.addEventListener('popstate', start);
+  start();
 
   // Soundboard de exemplo: as gravações do app (public/sfx) e dois sons sintetizados só daqui.
   let audio = null;
@@ -246,7 +190,7 @@
   };
 
   const RECORDED = { badumtss: 'badumtss', airhorn: 'buzina', sad: 'fail', claps: 'aplausos' };
-  const sounds = landing.querySelector('.ld-art-sounds');
+  const sounds = landing.querySelector('.ld-som');
   for (const pad of landing.querySelectorAll('.ld-pad')) {
     pad.addEventListener('click', (event) => {
       // Os pads que existem no app tocam a mesma gravação; os outros seguem sintetizados aqui.

@@ -1,109 +1,55 @@
-/* Página /baixar (app de desktop). Só usa as variáveis dos temas. */
-body.dl-page { overflow-y: auto; overflow-x: hidden; min-height: 100%; height: auto; background: var(--bg-rail); }
-/* As cores do app e da tela de entrar: carvão neutro, cartões com um toque de roxo e o roxo do logo no que é ação. */
-:root:not([data-theme=midnight]):not([data-theme=contrast]) body.dl-page {
-  --brand: #8e2fd8; --brand-hover: #7a24bd;
-  --bg-rail: #141417; --bg-sidebar: #1e1b23; --bg-panel: #28252e;
-}
-/* A faixa roxa no topo, como na tela de entrar. */
-body.dl-page::before {
-  content: ''; position: fixed; inset: 0 0 auto; height: 6px; z-index: 5; pointer-events: none;
-  background: var(--brand);
-}
+/* Páginas /baixar, /compartilhar-tela, /privacidade e 404. As cores, o topo, os botões, a janela e o rodapé vêm do site.css. */
+body.dl-page { overflow: hidden auto; height: auto; min-height: 100%; font-size: 16px; }
+html:has(body.dl-page) { scroll-behavior: smooth; }
+.dl-page main { display: grid; gap: var(--st-gap); }
+.dl-page [id] { scroll-margin-top: calc(var(--st-top-h) + 24px); }
 
-.dl-top {
-  position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  max-width: 1080px; margin: 0 auto; padding: 18px 24px;
-}
-.dl-brand { display: flex; align-items: center; gap: 10px; color: var(--text-strong); font-size: 17px; font-weight: 800; letter-spacing: -.01em; text-decoration: none; }
-.dl-brand .brand-mark { width: 34px; height: 34px; border-radius: 11px; }
-.dl-open {
-  position: relative; display: inline-flex; align-items: center; gap: 2px; padding: 8px 10px 8px 14px; border-radius: 999px;
-  color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; transition: none;
-}
-.dl-open:hover { color: var(--text-strong); }
-/* No hover, um traço roxo embaixo, como no menu da página inicial. */
-.dl-open::after {
-  content: ''; position: absolute; left: 14px; right: 10px; bottom: 3px; height: 2px; border-radius: 2px;
-  background: var(--brand); transform: scaleX(0); transition: transform .2s cubic-bezier(.22, 1, .36, 1);
-}
-.dl-open:hover::after { transform: scaleX(1); }
-.dl-open .ico { transition: transform .2s; }
-.dl-open:hover .ico { transform: translateX(2px); }
-
-/* Trecho roxo nos títulos e etiqueta roxa acima deles, como na página inicial. */
-.dl-hl { color: color-mix(in srgb, var(--brand) 70%, #fff); }
-.dl-label { display: block; margin: 0 0 10px; color: color-mix(in srgb, var(--brand) 70%, #fff); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-align: center; text-transform: uppercase; }
-
-.dl-main { max-width: 1080px; margin: 0 auto; padding: 0 24px 48px; display: grid; gap: 72px; }
-
-/* ---------- Destaque ---------- */
-.dl-hero { position: relative; display: grid; justify-items: center; gap: 18px; padding: 72px 0 8px; text-align: center; }
-.dl-glow {
-  display: none;
-}
-.dl-hero > :not(.dl-glow) { position: relative; }
-.dl-eyebrow {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-  background: color-mix(in srgb, var(--brand) 16%, transparent); color: var(--text-strong); font-size: 13px; font-weight: 700; letter-spacing: .01em;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 30%, transparent);
-}
-.dl-eyebrow .ico { color: color-mix(in srgb, var(--brand) 70%, #fff); }
-.dl-hero h1 { margin: 4px 0 0; max-width: 720px; color: var(--text-strong); font-size: clamp(32px, 5.2vw, 52px); font-weight: 800; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
-.dl-lead { margin: 0; max-width: 620px; color: var(--text-muted); font-size: 17px; line-height: 1.6; text-wrap: pretty; }
-.dl-cta { display: grid; justify-items: center; gap: 12px; margin-top: 14px; }
-/* .exe e Microsoft Store lado a lado, com a mesma largura. */
-.dl-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
-.dl-buttons .dl-button { justify-content: center; }
-.dl-button {
-  display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 30px 0 24px; border-radius: 16px;
-  background: var(--brand); color: #fff; font-size: 17px; font-weight: 700; text-decoration: none;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
-  transition: transform .15s;
-}
-.dl-button:hover { background: var(--brand-hover); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
-.dl-button:active { transform: translateY(0) scale(.98); }
-.dl-button:hover .dl-button-icon .ico { animation: dl-nudge .7s ease-in-out 2; }
-.dl-button.disabled { pointer-events: none; background: var(--bg-input); color: var(--text-muted); box-shadow: none; }
-/* Segunda opção (o .deb do Linux): mesmo tamanho, sem disputar com o botão principal. */
-.dl-button.secondary { background: var(--bg-panel); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--divider); }
-.dl-button.secondary:hover { background: color-mix(in srgb, var(--text) 8%, var(--bg-panel)); box-shadow: inset 0 0 0 1px var(--divider), 0 8px 24px rgba(0, 0, 0, .2); }
+/* ---------- /baixar: o sistema escolhido de um lado, o app aberto do outro ---------- */
+.dl-hero { display: grid; grid-template-columns: minmax(0, 580px) minmax(0, 1fr); align-items: center; gap: 56px; min-height: min(860px, calc(100svh - var(--st-top-h))); padding: 32px 0; }
+.dl-copy { display: grid; justify-items: start; gap: 22px; }
+.dl-copy .st-h1 { font-size: clamp(36px, 4.3vw, 62px); }
+.dl-copy .st-h1 .st-hl { display: block; }
+.dl-tabs { display: inline-flex; gap: 4px; margin-bottom: 6px; padding: 5px; border-radius: 999px; background: var(--st-panel); }
+.dl-tabs a { padding: 9px 20px; border-radius: 999px; color: var(--st-muted); font-size: 15px; font-weight: 650; transition: background-color .15s, color .15s; }
+.dl-tabs a:hover { color: var(--st-strong); }
+.dl-tabs a[aria-current=true] { background: var(--st-panel-up); color: var(--st-strong); }
+.dl-cta { display: grid; gap: 16px; margin-top: 6px; }
+.dl-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+/* Com a Microsoft Store publicada, ela é a recomendada e o .exe vira a segunda opção. */
+#dl-store:not(.hidden) ~ #dl-button { background: var(--st-panel-up); }
+#dl-store:not(.hidden) ~ #dl-button:hover { background: #392e4a; }
+.dl-copy .st-btn { padding: 0 24px; }
 .dl-button-icon { display: grid; }
-.dl-meta { margin: 0; color: var(--text-muted); font-size: 13px; }
-.dl-alt {
-  margin-top: -4px; color: var(--text); font-size: 13px; font-weight: 600;
-  text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px;
-  transition: none;
-}
-.dl-alt:hover { color: var(--text-strong); text-decoration-color: currentColor; }
-.dl-note {
-  display: flex; align-items: flex-start; gap: 8px; max-width: 520px; margin: 4px 0 0; padding: 12px 14px; border-radius: 12px;
-  background: var(--bg-panel); color: var(--text); font-size: 14px; line-height: 1.5; text-align: left; box-shadow: inset 0 0 0 1px var(--divider);
-}
-.dl-note .ico { flex-shrink: 0; margin-top: 2px; color: var(--brand); }
+.dl-button.disabled { pointer-events: none; background: var(--st-panel) !important; color: var(--st-muted) !important; }
+.dl-tip, .dl-note { display: flex; align-items: flex-start; gap: 10px; max-width: 480px; color: var(--st-text); font-size: 15px; line-height: 1.5; }
+.dl-tip b { color: var(--st-strong); font-weight: 650; }
+.dl-tip > :first-child, .dl-note > :first-child { flex-shrink: 0; margin-top: 2px; color: var(--st-accent); }
+.dl-meta { color: var(--st-muted); font-size: 14px; }
+.dl-note { padding: 14px 16px; border-radius: 14px; background: var(--st-panel); }
+/* A janela passa da borda da tela de propósito: só o pedaço da conversa importa. */
+.dl-shot { position: relative; align-self: stretch; }
+.dl-shot-pc { position: absolute; left: 0; top: 50%; width: 1120px; max-width: none; height: auto; border-radius: 16px; translate: 0 -50%; box-shadow: 0 48px 120px -20px rgba(0, 0, 0, .75); }
+.dl-shot-cel { display: none !important; position: absolute; top: 50%; width: 290px; height: auto; border-radius: 34px; box-shadow: 0 48px 120px -20px rgba(0, 0, 0, .8); }
+:root[data-os=android] .dl-shot-pc { display: none; }
+:root[data-os=android] .dl-shot-cel { display: block !important; left: 8%; translate: 0 -46%; z-index: 1; }
+:root[data-os=android] .dl-shot-cel.two { left: calc(8% + 230px); translate: 0 -54%; z-index: 0; }
+
+.dl-trust { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; color: var(--st-muted); line-height: 1.5; }
+.dl-trust b { display: block; margin-bottom: 4px; color: var(--st-strong); font-size: 18px; font-weight: 700; }
+.dl-trust a { color: var(--st-accent); }
+.dl-trust a:hover { color: #fff; }
 
 /* ---------- Passos ---------- */
-.dl-steps h2 { margin: 0 0 20px; color: var(--text-strong); font-size: 24px; font-weight: 800; letter-spacing: -.02em; text-align: center; }
-.dl-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-.dl-steps li {
-  display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 16px;
-  background: var(--bg-sidebar); box-shadow: inset 0 0 0 1px var(--divider);
-}
+.dl-steps > .st-h2 { margin-bottom: 40px; }
+.dl-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dl-steps li { display: flex; flex-direction: column; gap: 12px; padding: 32px; border-radius: 24px; background: var(--st-panel); }
 .dl-steps li[hidden] { display: none; }
-.dl-steps h3, .dl-features h3 { margin: 0; color: var(--text-strong); font-size: 16px; font-weight: 700; }
-.dl-steps p, .dl-features p { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.55; }
-.dl-steps strong { color: var(--text); font-weight: 600; }
-.dl-step-num {
-  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px;
-  background: color-mix(in srgb, var(--brand) 18%, transparent); color: color-mix(in srgb, var(--brand) 70%, #fff); font-size: 14px; font-weight: 800;
-}
+.dl-steps h3, .dl-features h3, .sc-faq h3 { color: var(--st-strong); font-size: 19px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+.dl-steps p, .dl-features p, .sc-faq p { color: var(--st-muted); line-height: 1.6; text-wrap: pretty; }
+.dl-steps strong { color: var(--st-text); font-weight: 650; }
+.dl-step-num { margin-bottom: 20px; color: var(--st-accent); font-family: var(--st-display); font-stretch: 125%; font-size: 34px; font-weight: 800; line-height: 1; }
 /* Comando do terminal nos passos do Linux: dá para selecionar e copiar inteiro. */
-.dl-cmd {
-  display: block; margin-top: auto; padding: 10px 12px; border-radius: 10px; overflow-wrap: anywhere;
-  background: var(--bg-input); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--divider);
-  font: 600 13px/1.4 ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; user-select: all;
-}
-.dl-step-warning .dl-step-num { background: color-mix(in srgb, var(--yellow, #f0b232) 18%, transparent); color: var(--yellow, #f0b232); }
+.dl-cmd { display: block; margin-top: auto; padding: 14px 16px; border-radius: 14px; overflow-wrap: anywhere; background: var(--st-ink); color: var(--st-strong); font: 600 14px/1.4 ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; user-select: all; }
 
 /* Miniatura do aviso do Windows, para reconhecer a tela na hora. */
 .dl-smartscreen {
@@ -141,7 +87,7 @@ body.dl-page::before {
 /* Entra em 300 ms com a curva de entrada do app e sai em 150 ms (display/overlay discretos). */
 .dl-dialog {
   width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto;
-  border: 1px solid var(--divider); border-radius: 20px; background: var(--bg-sidebar); color: var(--text);
+  border: 0; border-radius: 24px; background: var(--st-panel); color: var(--text);
   box-shadow: 0 24px 64px rgba(0, 0, 0, .45);
   opacity: 0; transform: translateY(8px) scale(.97);
   transition: opacity 150ms ease-in, transform 150ms ease-in, overlay 150ms ease-in allow-discrete, display 150ms ease-in allow-discrete;
@@ -164,84 +110,112 @@ body.dl-page:has(.dl-dialog[open]) { overflow: hidden; }
   display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px;
   background: color-mix(in srgb, var(--yellow, #f0b232) 16%, transparent); color: var(--yellow, #f0b232);
 }
-.dl-dialog h2 { margin: 0; padding-right: 32px; color: var(--text-strong); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.dl-dialog h2 { margin: 0; padding-right: 32px; color: var(--st-strong); font-family: var(--st-display); font-stretch: 125%; font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
 .dl-dialog p { margin: 0; color: var(--text-muted); font-size: 14.5px; line-height: 1.55; }
 .dl-dialog strong { color: var(--text); font-weight: 600; }
 .dl-dialog .dl-smartscreen { margin: 2px 0 4px; }
 .dl-dialog .dl-dialog-tip {
   display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; color: var(--text);
-  background: color-mix(in srgb, var(--brand) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 32%, transparent);
+  background: var(--st-panel-up);
 }
 .dl-dialog-tip strong { color: var(--text-strong); }
 .dl-dialog-tip .ico { flex-shrink: 0; margin-top: 3px; color: color-mix(in srgb, var(--brand) 70%, #fff); }
-.dl-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--divider); }
+.dl-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 0 28px 28px; }
 .dl-dialog-btn {
-  display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 18px; border-radius: 10px;
-  font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: transform .12s;
+  display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 22px; border-radius: 999px;
+  font-size: 15px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: transform .12s;
 }
 .dl-dialog-btn:active { transform: scale(.97); }
-.dl-dialog-btn.primary { background: var(--brand); color: #fff; }
-.dl-dialog-btn.primary:hover { background: var(--brand-hover); }
-.dl-dialog-btn.secondary { background: var(--bg-panel); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--divider); }
-.dl-dialog-btn.secondary:hover { background: color-mix(in srgb, var(--text) 8%, var(--bg-panel)); }
+.dl-dialog-btn.primary { background: var(--st-panel-up); color: #fff; }
+.dl-dialog-btn.primary:hover { background: #392e4a; }
+.dl-dialog-btn.secondary { background: var(--st-purple); color: #fff; }
+.dl-dialog-btn.secondary:hover { background: var(--st-press); }
 
 /* Windows, Linux ou Android: o script do <head> marca o sistema antes de pintar. */
 :root:not([data-os=android]) .dl-page .only-android, :root:is([data-os=android], [data-os=linux]) .dl-page .only-windows,
 :root:not([data-os=linux]) .dl-page .only-linux { display: none !important; }
 
 /* ---------- Recursos ---------- */
-.dl-features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.dl-features article { display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: 16px; transition: none; }
-.dl-features article:hover { background: var(--bg-sidebar); }
-.dl-feature-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 4px; border-radius: 12px; background: var(--bg-panel); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--divider); }
-.dl-features article:hover .dl-feature-icon { color: var(--brand); }
+.dl-more { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 40px 56px; }
+.dl-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 40px; }
+.dl-features article { display: grid; align-content: start; gap: 8px; }
+.dl-feature-icon { display: grid; margin-bottom: 10px; color: var(--st-accent); }
 
-.dl-footer { padding: 28px 24px 36px; color: var(--text-muted); font-size: 13px; text-align: center; border-top: 1px solid var(--divider); }
-.dl-footer a { color: var(--text); text-decoration: none; }
-.dl-footer a:hover { color: var(--text-strong); text-decoration: underline; }
+.dl-web { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 56px; }
+.dl-web .st-p { margin-top: 12px; }
+
+/* ---------- /compartilhar-tela ---------- */
+.sc-hero { padding-top: clamp(28px, 5vh, 64px); }
+.sc-copy { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; gap: 56px; margin-bottom: clamp(36px, 5.4vh, 60px); }
+.sc-copy .st-h1 { font-size: clamp(36px, 4.8vw, 70px); }
+.sc-copy .st-h1 .st-hl { display: block; }
+.sc-copy .dl-buttons { margin-top: 24px; }
+.sc-faq > .st-h2 { margin-bottom: 40px; }
+.sc-faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 56px; }
+.sc-faq-grid h3 { margin-bottom: 8px; }
+.sc-faq a { color: var(--st-accent); }
+.sc-faq a:hover { color: #fff; }
+.sc-faq .pv-contact { margin-top: 48px; }
+
+/* ---------- Política de privacidade ---------- */
+.pv-head { display: grid; gap: 20px; padding-top: clamp(40px, 8vh, 88px); }
+.pv-head .st-h1 { font-size: clamp(36px, 4.8vw, 70px); }
+.pv-updated, .pv-contact { max-width: 640px; color: var(--st-muted); font-size: 15px; line-height: 1.6; }
+.dl-page main.st-wrap { gap: 48px; }
+.pv-short { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.pv-short li { display: flex; align-items: flex-end; min-height: 128px; padding: 24px; border-radius: 20px; background: var(--st-panel); color: var(--st-strong); font-size: 18px; font-weight: 700; line-height: 1.3; }
+.pv-grid { display: grid; grid-template-columns: 280px minmax(0, 720px); gap: 88px; margin-top: 32px; }
+.pv-index { position: sticky; top: calc(var(--st-top-h) + 32px); align-self: start; }
+.pv-index a { display: block; padding: 7px 0; color: var(--st-muted); font-size: 15px; line-height: 1.4; }
+.pv-index a:hover { color: var(--st-strong); }
+.pv-doc { color: var(--st-text); font-size: 17px; line-height: 1.7; }
+.pv-doc h2 { margin: 52px 0 12px; color: var(--st-strong); font-family: var(--st-display); font-stretch: 125%; font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
+.pv-doc p, .pv-doc ul { margin: 0 0 14px; }
+.pv-doc ul { display: grid; gap: 10px; padding-left: 20px; list-style: disc; }
+.pv-doc li::marker { color: var(--st-accent); }
+.pv-doc strong { color: var(--st-strong); font-weight: 650; }
+.pv-doc a { color: var(--st-accent); }
+.pv-doc .pv-summary { color: var(--st-strong); font-size: 20px; line-height: 1.6; }
+.pv-doc .pv-contact { margin-top: 52px; }
+
+/* ---------- Página que não existe ---------- */
+.dl-page main.nf { align-content: center; justify-items: start; gap: 24px; min-height: calc(100svh - var(--st-top-h) - 120px); padding: 48px 0; }
+.nf .st-lead { max-width: 520px; }
+.nf .st-hl { display: block; }
 
 @keyframes dl-nudge { 50% { transform: translateY(3px); } }
 @keyframes dl-pulse { 0%, 100% { opacity: 0; transform: scale(.96); } 40%, 60% { opacity: 1; transform: scale(1); } }
 
+@media (max-width: 1080px) {
+  .dl-hero { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); gap: 40px; }
+  .dl-steps li { padding: 26px; }
+  .pv-grid { grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+}
 @media (max-width: 860px) {
-  .dl-steps ol { grid-template-columns: 1fr; }
-  .dl-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dl-hero, .sc-copy, .dl-more { grid-template-columns: minmax(0, 1fr); }
+  .dl-hero { min-height: 0; padding-bottom: 0; }
+  .sc-copy { gap: 20px; }
+  .dl-shot { height: 380px; margin-right: calc(-1 * var(--st-side)); }
+  .dl-shot-pc { top: 0; width: 760px; translate: none; }
+  :root[data-os=android] .dl-shot { height: 480px; overflow: hidden; }
+  :root[data-os=android] .dl-shot-cel { top: 0; left: 0; width: 240px; translate: none; }
+  :root[data-os=android] .dl-shot-cel.two { left: 190px; top: 40px; translate: none; }
+  .dl-steps ol, .sc-faq-grid, .pv-grid { grid-template-columns: minmax(0, 1fr); }
+  .dl-step-num { margin-bottom: 4px; }
+  .pv-short { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pv-index { display: none; } /* no celular o índice só empurraria o texto para baixo */
+  .dl-web { flex-direction: column; align-items: flex-start; padding: 36px 24px; }
 }
-@media (max-width: 520px) {
-  .dl-top { padding: 14px 16px; }
-  .dl-main { padding: 0 16px 40px; gap: 56px; }
-  .dl-hero { padding-top: 40px; }
-  .dl-lead { font-size: 16px; }
-  .dl-button { width: 100%; justify-content: center; }
-  .dl-cta, .dl-buttons { width: 100%; }
-  .dl-buttons { grid-auto-flow: row; }
+@media (max-width: 560px) {
+  .dl-tabs, .dl-buttons, .dl-cta { width: 100%; }
+  .dl-tabs a { flex: 1; padding: 11px 0; text-align: center; }
+  .dl-features { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .dl-steps li { padding: 24px; border-radius: 20px; }
+  .pv-short li { min-height: 104px; padding: 18px; font-size: 16px; }
+  .pv-doc { font-size: 16px; }
+  .pv-doc .pv-summary { font-size: 18px; }
   .dl-dialog-body { padding: 24px 20px 20px; }
-  .dl-dialog-actions { flex-direction: column-reverse; padding: 14px 20px 18px; }
-  .dl-dialog-btn { height: 44px; }
-  .dl-features { grid-template-columns: 1fr; }
-  .dl-features article { padding: 16px 4px; }
+  .dl-dialog-actions { flex-direction: column-reverse; padding: 0 20px 20px; }
 }
-:root[data-reduce-motion=true] .dl-page *, .dl-page.reduce-motion *, :root[data-reduce-motion=true] .dl-dialog::backdrop { animation: none !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) { .dl-page *, .dl-dialog::backdrop { animation: none !important; transition: none !important; } }
-
-/* ---------- Política de privacidade ---------- */
-.pv-doc { max-width: 720px; margin: 0 auto; padding: 40px 24px 64px; color: var(--text); font-size: 15px; line-height: 1.7; }
-.pv-doc h1 { margin: 0 0 6px; color: var(--text-strong); font-size: clamp(30px, 4.4vw, 40px); font-weight: 800; line-height: 1.15; letter-spacing: -.03em; }
-.pv-doc h2 { margin: 36px 0 8px; color: var(--text-strong); font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
-.pv-doc p, .pv-doc ul { margin: 0 0 12px; }
-.pv-doc ul { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
-.pv-doc li::marker { color: var(--brand); }
-.pv-doc strong { color: var(--text-strong); font-weight: 600; }
-.pv-updated { color: var(--text-muted); font-size: 13px; }
-.pv-summary {
-  margin-top: 24px !important; padding: 16px 18px; border-radius: 14px;
-  background: color-mix(in srgb, var(--brand) 10%, var(--bg-sidebar)); color: var(--text-strong);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 26%, transparent);
-}
-.pv-contact { margin-top: 36px !important; padding-top: 20px; border-top: 1px solid var(--divider); color: var(--text-muted); font-size: 14px; }
-@media (max-width: 520px) { .pv-doc { padding: 24px 16px 48px; } }
-
-/* Página /compartilhar-tela: perguntas no mesmo texto corrido da privacidade. */
-.sc-faq { padding: 0; }
-.sc-faq h2 { margin: 0 0 20px; font-size: 24px; font-weight: 800; }
-.sc-faq h3 { margin: 20px 0 4px; color: var(--text-strong); font-size: 16px; font-weight: 700; }
+:root[data-reduce-motion=true] .dl-dialog::backdrop { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { html:has(body.dl-page) { scroll-behavior: auto; } .dl-dialog::backdrop { animation: none !important; transition: none !important; } }

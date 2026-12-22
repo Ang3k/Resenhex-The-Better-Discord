@@ -24,78 +24,133 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="experience.css">
   <link rel="stylesheet" href="polish.css">
+  <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="download.css">
   <link rel="stylesheet" href="brand.css">
   <script>
     try { const theme = JSON.parse(localStorage.getItem('appearance'))?.theme; if (['midnight', 'contrast'].includes(theme)) document.documentElement.dataset.theme = theme; } catch {}
   </script>
 </head>
-<body class="dl-page">
-  <header class="dl-top">
-    <a class="dl-brand" href="/"><span class="brand-mark" data-logo="22"></span><span>Resenhex</span></a>
-    <a class="dl-open" href="/#criar-conta">Abrir o Resenhex <span data-icon="chevronRight" data-size="16"></span></a>
+<body class="st dl-page">
+  <header class="st-top">
+    <div class="st-wrap st-top-in">
+      <a class="st-brand" href="/"><span class="brand-mark" data-logo="22"></span><span>Resenhex</span></a>
+      <nav class="st-nav" aria-label="Páginas">
+        <a href="/#recursos">Recursos</a>
+        <a href="/compartilhar-tela">Compartilhar tela</a>
+        <a class="keep" href="/baixar">Baixar</a>
+      </nav>
+      <a class="ld-login" href="/#entrar">Entrar</a>
+    </div>
   </header>
 
-  <main class="pv-doc">
-    <h1>Política de <span class="dl-hl">privacidade</span></h1>
-    <p class="pv-updated">Atualizada em 24 de outubro de 2026. Vale para o site do Resenhex e para os apps Resenhex para Windows e Android.</p>
-
-    <p class="pv-summary">O Resenhex é um chat de texto e voz para grupos de amigos. Ele guarda só o que precisa para funcionar. Não tem anúncios, não vende dados e não usa rastreadores ou serviços de análise de terceiros.</p>
-
-    <h2>O que fica guardado no servidor</h2>
-    <ul>
-      <li><strong>Conta:</strong> seu nome de usuário e a sua senha. A senha é guardada só como um código embaralhado (scrypt), nunca em texto. Ninguém consegue lê-la, nem o administrador.</li>
-      <li><strong>E-mail (opcional):</strong> só se você cadastrar. Serve apenas para confirmar que o endereço é seu e para enviar o link de "Esqueci a senha". Ninguém mais vê o seu e-mail, e ele é apagado quando você o remove em Minha conta. Os e-mails saem pelo Gmail do Resenhex (resenhex.app@gmail.com).</li>
-      <li><strong>Perfil:</strong> foto, banner, nome de exibição e outras informações que você mesmo coloca.</li>
-      <li><strong>Conteúdo:</strong> as mensagens, imagens e arquivos que você envia, e também seus servidores, cargos, amizades e bloqueios.</li>
-      <li><strong>Sessão:</strong> um código aleatório que mantém você conectado até sair da conta.</li>
+  <main class="st-wrap">
+    <div class="pv-head">
+      <h1 class="st-h1">Política de <span class="st-hl">privacidade</span></h1>
+      <p class="pv-updated">Atualizada em 24 de outubro de 2026. Vale para o site do Resenhex e para os apps Resenhex para Windows e Android.</p>
+    </div>
+    <ul class="pv-short" aria-label="Em resumo">
+      <li>Sem anúncios</li>
+      <li>Seus dados não são vendidos</li>
+      <li>Sem rastreadores de terceiros</li>
+      <li>Chamadas não são gravadas</li>
     </ul>
-    <p>Esses dados ficam num servidor na nuvem (Oracle Cloud). Só os membros dos servidores e das conversas de que você participa podem ver o que você escreve ali.</p>
+    <div class="pv-grid">
+      <nav class="pv-index" aria-label="Nesta página">
+        <ol>
+          <li><a href="#o-que-fica-guardado-no-servidor">O que fica guardado no servidor</a></li>
+          <li><a href="#sugestoes-de-melhoria">Sugestões de melhoria</a></li>
+          <li><a href="#voz-video-e-transmissao-de-tela">Voz, vídeo e transmissão de tela</a></li>
+          <li><a href="#no-app-para-windows">No app para Windows</a></li>
+          <li><a href="#no-app-para-android">No app para Android</a></li>
+          <li><a href="#endereco-ip">Endereço IP</a></li>
+          <li><a href="#no-seu-navegador">No seu navegador</a></li>
+          <li><a href="#apagar-seus-dados">Apagar seus dados</a></li>
+          <li><a href="#criancas">Crianças</a></li>
+          <li><a href="#mudancas">Mudanças</a></li>
+        </ol>
+      </nav>
+      <article class="pv-doc">
+        <p class="pv-summary">O Resenhex é um chat de texto e voz para grupos de amigos. Ele guarda só o que precisa para funcionar. Não tem anúncios, não vende dados e não usa rastreadores ou serviços de análise de terceiros.</p>
 
-    <h2>Sugestões de melhoria</h2>
-    <p>Ao usar <strong>Propor Melhorias</strong>, o texto da sua sugestão, seu nome de usuário, a versão do Resenhex e a data do envio vão por e-mail, pelo Gmail do próprio Resenhex, para o mantenedor. Se a sua conta tem e-mail confirmado, ele vai junto para o mantenedor poder responder. Não enviamos sua senha, sessão ou conversas junto da sugestão. Se você escolher <strong>Mensagem pro dev</strong>, a sugestão não vai por e-mail: ela fica guardada no Resenhex como uma mensagem privada sua para o mantenedor, como qualquer mensagem direta.</p>
+        <h2 id="o-que-fica-guardado-no-servidor">O que fica guardado no servidor</h2>
+        <ul>
+          <li><strong>Conta:</strong> seu nome de usuário e a sua senha. A senha é guardada só como um código embaralhado (scrypt), nunca em texto. Ninguém consegue lê-la, nem o administrador.</li>
+          <li><strong>E-mail (opcional):</strong> só se você cadastrar. Serve apenas para confirmar que o endereço é seu e para enviar o link de "Esqueci a senha". Ninguém mais vê o seu e-mail, e ele é apagado quando você o remove em Minha conta. Os e-mails saem pelo Gmail do Resenhex (resenhex.app@gmail.com).</li>
+          <li><strong>Perfil:</strong> foto, banner, nome de exibição e outras informações que você mesmo coloca.</li>
+          <li><strong>Conteúdo:</strong> as mensagens, imagens e arquivos que você envia, e também seus servidores, cargos, amizades e bloqueios.</li>
+          <li><strong>Sessão:</strong> um código aleatório que mantém você conectado até sair da conta.</li>
+        </ul>
+        <p>Esses dados ficam num servidor na nuvem (Oracle Cloud). Só os membros dos servidores e das conversas de que você participa podem ver o que você escreve ali.</p>
 
-    <h2>Voz, vídeo e transmissão de tela</h2>
-    <p>O Resenhex só usa o microfone, a câmera ou a tela quando você entra numa chamada, liga a câmera ou escolhe o que transmitir. O áudio e o vídeo vão em tempo real para quem está na chamada, direto entre os participantes ou por um servidor de retransmissão quando a rede exige. <strong>Nada é gravado.</strong></p>
-    <p>Para achar o caminho da conexão, o seu navegador ou o app consulta um servidor público do Google (STUN). Nessa consulta, o Google vê o seu endereço IP, como acontece em qualquer chamada pela internet.</p>
-    <p>Para cuidar do serviço, o administrador do Resenhex vê, enquanto acontece, quem está em chamada e em qual servidor e sala. Chamadas privadas entre amigos aparecem só como um número, sem dizer quem está nelas. Esse painel não guarda histórico e não dá acesso ao áudio, ao vídeo nem à tela de ninguém.</p>
+        <h2 id="sugestoes-de-melhoria">Sugestões de melhoria</h2>
+        <p>Ao usar <strong>Propor Melhorias</strong>, o texto da sua sugestão, seu nome de usuário, a versão do Resenhex e a data do envio vão por e-mail, pelo Gmail do próprio Resenhex, para o mantenedor. Se a sua conta tem e-mail confirmado, ele vai junto para o mantenedor poder responder. Não enviamos sua senha, sessão ou conversas junto da sugestão. Se você escolher <strong>Mensagem pro dev</strong>, a sugestão não vai por e-mail: ela fica guardada no Resenhex como uma mensagem privada sua para o mantenedor, como qualquer mensagem direta.</p>
 
-    <h2>No app para Windows</h2>
-    <ul>
-      <li><strong>Push-to-talk em segundo plano:</strong> quando você ativa essa opção, o app observa só a tecla que você escolheu, para saber quando ela é apertada e solta. Nenhuma outra tecla é registrada, guardada ou enviada.</li>
-      <li><strong>Transmitir tela:</strong> a lista de telas e janelas aparece só no seu computador. Só é enviado o que você escolher transmitir.</li>
-      <li><strong>No seu computador:</strong> ficam o tamanho da janela, as preferências da bandeja e um registro técnico de erros. Esse registro nunca sai do seu computador.</li>
-    </ul>
+        <h2 id="voz-video-e-transmissao-de-tela">Voz, vídeo e transmissão de tela</h2>
+        <p>O Resenhex só usa o microfone, a câmera ou a tela quando você entra numa chamada, liga a câmera ou escolhe o que transmitir. O áudio e o vídeo vão em tempo real para quem está na chamada, direto entre os participantes ou por um servidor de retransmissão quando a rede exige. <strong>Nada é gravado.</strong></p>
+        <p>Para achar o caminho da conexão, o seu navegador ou o app consulta um servidor público do Google (STUN). Nessa consulta, o Google vê o seu endereço IP, como acontece em qualquer chamada pela internet.</p>
+        <p>Para cuidar do serviço, o administrador do Resenhex vê, enquanto acontece, quem está em chamada e em qual servidor e sala. Chamadas privadas entre amigos aparecem só como um número, sem dizer quem está nelas. Esse painel não guarda histórico e não dá acesso ao áudio, ao vídeo nem à tela de ninguém.</p>
 
-    <h2>No app para Android</h2>
-    <ul>
-      <li><strong>Microfone e câmera:</strong> o app pede na hora em que você entra numa chamada ou liga a câmera. Eles só são usados durante a chamada.</li>
-      <li><strong>Notificações:</strong> o app pede na primeira abertura, para avisar de mensagens e de quem está ligando. Você pode desligar quando quiser nas configurações do Android.</li>
-      <li><strong>Segundo plano:</strong> durante uma chamada, o app mostra a notificação “Na call” e pede para o Android não pausá-lo, para a chamada não cair com a tela bloqueada. Fora da chamada, ele não fica rodando por conta própria.</li>
-      <li><strong>No seu celular:</strong> ficam só a sua sessão e as preferências do site, como no navegador. O app não coleta nada além do que o site já usa.</li>
-    </ul>
+        <h2 id="no-app-para-windows">No app para Windows</h2>
+        <ul>
+          <li><strong>Push-to-talk em segundo plano:</strong> quando você ativa essa opção, o app observa só a tecla que você escolheu, para saber quando ela é apertada e solta. Nenhuma outra tecla é registrada, guardada ou enviada.</li>
+          <li><strong>Transmitir tela:</strong> a lista de telas e janelas aparece só no seu computador. Só é enviado o que você escolher transmitir.</li>
+          <li><strong>No seu computador:</strong> ficam o tamanho da janela, as preferências da bandeja e um registro técnico de erros. Esse registro nunca sai do seu computador.</li>
+        </ul>
 
-    <h2>Endereço IP</h2>
-    <p>O servidor usa o seu endereço IP por pouco tempo, para barrar tentativas repetidas de senha e outros abusos. Ele também pode aparecer em registros técnicos do servidor, que servem só para segurança e correção de problemas.</p>
+        <h2 id="no-app-para-android">No app para Android</h2>
+        <ul>
+          <li><strong>Microfone e câmera:</strong> o app pede na hora em que você entra numa chamada ou liga a câmera. Eles só são usados durante a chamada.</li>
+          <li><strong>Notificações:</strong> o app pede na primeira abertura, para avisar de mensagens e de quem está ligando. Você pode desligar quando quiser nas configurações do Android.</li>
+          <li><strong>Segundo plano:</strong> durante uma chamada, o app mostra a notificação “Na call” e pede para o Android não pausá-lo, para a chamada não cair com a tela bloqueada. Fora da chamada, ele não fica rodando por conta própria.</li>
+          <li><strong>No seu celular:</strong> ficam só a sua sessão e as preferências do site, como no navegador. O app não coleta nada além do que o site já usa.</li>
+        </ul>
 
-    <h2>No seu navegador</h2>
-    <p>As preferências (tema, microfone e alto-falante escolhidos, volumes, notificações) e o login ficam salvos no armazenamento local do navegador ou do app, no seu próprio aparelho.</p>
+        <h2 id="endereco-ip">Endereço IP</h2>
+        <p>O servidor usa o seu endereço IP por pouco tempo, para barrar tentativas repetidas de senha e outros abusos. Ele também pode aparecer em registros técnicos do servidor, que servem só para segurança e correção de problemas.</p>
 
-    <h2>Apagar seus dados</h2>
-    <p>Você pode apagar suas mensagens no próprio Resenhex. Para excluir a conta inteira, com perfil, mensagens e arquivos, mande uma mensagem direta ao administrador do Resenhex pelo próprio app. A exclusão é feita em até 30 dias.</p>
+        <h2 id="no-seu-navegador">No seu navegador</h2>
+        <p>As preferências (tema, microfone e alto-falante escolhidos, volumes, notificações) e o login ficam salvos no armazenamento local do navegador ou do app, no seu próprio aparelho.</p>
 
-    <h2>Crianças</h2>
-    <p>O Resenhex não é feito para menores de 13 anos.</p>
+        <h2 id="apagar-seus-dados">Apagar seus dados</h2>
+        <p>Você pode apagar suas mensagens no próprio Resenhex. Para excluir a conta inteira, com perfil, mensagens e arquivos, mande uma mensagem direta ao administrador do Resenhex pelo próprio app. A exclusão é feita em até 30 dias.</p>
 
-    <h2>Mudanças</h2>
-    <p>Se esta política mudar, a data no topo da página é atualizada. Mudanças importantes também são avisadas nas novidades do Resenhex.</p>
+        <h2 id="criancas">Crianças</h2>
+        <p>O Resenhex não é feito para menores de 13 anos.</p>
 
-    <p class="pv-contact">Mantido por Angel D. Mansilla. Dúvidas sobre privacidade podem ser enviadas ao administrador pelo próprio Resenhex.</p>
+        <h2 id="mudancas">Mudanças</h2>
+        <p>Se esta política mudar, a data no topo da página é atualizada. Mudanças importantes também são avisadas nas novidades do Resenhex.</p>
+
+        <p class="pv-contact">Mantido por Angel D. Mansilla. Dúvidas sobre privacidade podem ser enviadas ao administrador pelo próprio Resenhex.</p>
+      </article>
+    </div>
   </main>
 
-  <footer class="dl-footer">Resenhex · chat e voz para você e seus amigos · <a href="/baixar">Apps para Windows e Android</a></footer>
+  <footer class="st-footer">
+    <div class="st-wrap st-footer-in">
+      <div>
+        <a class="st-brand" href="/"><span class="brand-mark" data-logo="22"></span><span>Resenhex</span></a>
+        <p class="st-p">Voz, tela e chat para você e seus amigos. Feito no Brasil, de graça e de código aberto.</p>
+      </div>
+      <nav aria-labelledby="ft-app"><h2 id="ft-app">Resenhex</h2><ul>
+        <li><a href="/baixar">Baixar o app</a></li>
+        <li><a href="/compartilhar-tela">Compartilhar tela</a></li>
+        <li><a class="dl-open" href="/#criar-conta">Abrir no navegador</a></li>
+      </ul></nav>
+      <nav aria-labelledby="ft-conf"><h2 id="ft-conf">Confiança</h2><ul>
+        <li><a href="/privacidade">Privacidade</a></li>
+        <li><a href="https://github.com/Ang3k/Resenhex-The-Better-Discord">Código no GitHub</a></li>
+      </ul></nav>
+      <nav aria-labelledby="ft-fale"><h2 id="ft-fale">Fale com a gente</h2><ul>
+        <li><a href="mailto:resenhex.app@gmail.com">resenhex.app@gmail.com</a></li>
+        <li><a href="https://www.instagram.com/resenhex.app/">Instagram</a></li>
+        <li><a href="https://www.tiktok.com/@resenhex_app">TikTok</a></li>
+      </ul></nav>
+    </div>
+  </footer>
 
   <script src="icons.js"></script>
+  <script src="site.js"></script>
   <script src="download.js"></script>
 </body>
 </html>
