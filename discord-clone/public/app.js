@@ -1355,7 +1355,7 @@
       dialog.close(); closePanels(); refreshServerUnread();
       toast('Servidor criado! Agora é só chamar a turma.', 'info');
       await copyInvite();
-    } }, el('label', { htmlFor: input.id, textContent: 'Nome do servidor' }), input,
+    } }, el('label', { htmlFor: input.id, textContent: 'NOME DO SERVIDOR' }), input,
     el('div', { class: 'dialog-actions' }, el('button', { type: 'button', class: 'secondary', textContent: 'Voltar', onclick: openAddServer }), submit)));
   }
 
@@ -1386,7 +1386,7 @@
     dialog.body.append(el('form', { onsubmit: (event) => {
       event.preventDefault();
       try { showInviteAcceptance(codeFromInvite(input.value)); } catch (error) { note.textContent = error.message; input.focus(); }
-    } }, el('label', { htmlFor: input.id, textContent: 'Link ou código do convite' }), input, note,
+    } }, el('label', { htmlFor: input.id, textContent: 'LINK OU CÓDIGO DO CONVITE' }), input, note,
     el('p', { class: 'dialog-hint' }, 'Os convites são assim: ', el('code', { textContent: siteOrigin() + '/?invite=AbC…' })),
     el('div', { class: 'dialog-actions' }, el('button', { type: 'button', class: 'secondary', textContent: 'Voltar', onclick: openAddServer }),
       el('button', { type: 'submit', class: 'btn-primary', textContent: 'Ver convite' }))));
@@ -1446,7 +1446,7 @@
         copy.reset = setTimeout(() => { copy.textContent = 'Copiar link'; copy.classList.remove('copied'); }, 2200);
       } catch { input.focus(); input.select(); toast('O navegador não permitiu copiar automaticamente. Copie o link selecionado.', 'info'); }
     } });
-    dialog.body.append(el('label', { htmlFor: input.id, textContent: 'Link do servidor' }), el('div', { class: 'invite-field' }, input, copy),
+    dialog.body.append(el('label', { htmlFor: input.id, textContent: 'LINK DO SERVIDOR' }), el('div', { class: 'invite-field' }, input, copy),
       el('p', { class: 'invite-note' }, Icon('info', 16), el('span', { textContent: 'O convite não expira. Quem receber pode criar uma conta e entrar neste servidor.' })));
     if (hasPerm('ADMIN')) dialog.body.append(el('button', { type: 'button', class: 'invite-revoke', textContent: 'Revogar este link e gerar outro', onclick: async () => {
       if (!await confirmDialog({ title: 'Revogar o convite atual?', text: 'O link antigo vai parar de funcionar. Quem já entrou permanece no servidor.', confirm: 'Gerar novo convite' })) return;
@@ -1479,7 +1479,7 @@
         el('div', { class: 'delete-target' }, serverIcon(name, state.server.serverIcon),
           el('div', {}, el('strong', { textContent: name }),
             el('small', { textContent: `${members} ${members === 1 ? 'membro' : 'membros'} · ${channels} ${channels === 1 ? 'canal' : 'canais'}` }))),
-        el('div', { class: 'delete-list-title', textContent: 'Será apagado' }),
+        el('div', { class: 'delete-list-title', textContent: 'SERÁ APAGADO' }),
         el('ul', { class: 'delete-list' }, losses.map((text) => el('li', {}, Icon('x', 14), el('span', { textContent: text })))),
         el('p', { class: 'delete-keep' }, Icon('info', 15), el('span', { textContent: 'Contas, amizades e mensagens diretas dos membros continuam intactas.' }))),
       el('form', { onsubmit: async (event) => {
@@ -2352,6 +2352,7 @@
     autoresize();
     renderComposer();
     renderMessages();
+    window.UISounds?.play('send');
     const res = await call('chat:send', payload);
     if (res?.ephemeral) mudae.ephemeral(payload.channel, res.ephemeral);
     if (!res && (state.textChannel !== payload.channel || !input.value)) {
@@ -2518,14 +2519,14 @@
     if (slash) {
       const commands = dj.suggestions(slash[1]);
       if (!commands.length) return closeAutocomplete();
-      ac = { items: commands, index: 0, start: 0, title: 'Comandos do DJ' };
+      ac = { items: commands, index: 0, start: 0, title: 'COMANDOS DO DJ' };
       return renderAutocomplete();
     }
     const dollar = !inDm() && /^\$(\S*)$/.exec(before);
     if (dollar) {
       const commands = mudae.suggestions(dollar[1]);
       if (!commands.length) return closeAutocomplete();
-      ac = { items: commands, index: 0, start: 0, title: 'Comandos do Mudae' };
+      ac = { items: commands, index: 0, start: 0, title: 'COMANDOS DO MUDAE' };
       return renderAutocomplete();
     }
     const m = /(^|\s)@([^\s@]{0,32})$/.exec(before);
@@ -2551,7 +2552,7 @@
   function renderAutocomplete() {
     const box = $('#autocomplete');
     box.classList.remove('hidden');
-    box.replaceChildren(el('div', { class: 'menu-section', textContent: ac.title || 'Membros e cargos' }), ...ac.items.map((item, i) => el('button', {
+    box.replaceChildren(el('div', { class: 'menu-section', textContent: ac.title || 'MEMBROS E CARGOS' }), ...ac.items.map((item, i) => el('button', {
       type: 'button',
       class: 'ac-item' + (i === ac.index ? ' active' : ''),
       onmousedown: (e) => { e.preventDefault(); applyAutocomplete(item); },
@@ -3189,7 +3190,7 @@
     const hidden = !self && !isWatching(v.sid);
     const pinned = state.pinned === tile.dataset.key;
     const menu = $('#context-menu');
-    const items = [el('div', { class: 'menu-section', textContent: self ? 'Sua transmissão' : 'Transmissão de ' + m.name })];
+    const items = [el('div', { class: 'menu-section', textContent: self ? 'SUA TRANSMISSÃO' : 'TRANSMISSÃO DE ' + m.name.toUpperCase() })];
     if (!self && !hidden) {
       const sound = streamSound(m.id);
       const vol = Math.round((sound.muted ? 0 : state.streamVolume[m.id] ?? 1) * 100);
@@ -4229,7 +4230,7 @@
         PRESENCE[key].hint ? el('small', { textContent: PRESENCE[key].hint }) : null),
       state.presence === key ? Icon('check', 16) : null);
     menu.replaceChildren(
-      el('div', { class: 'menu-section', textContent: 'Status' }),
+      el('div', { class: 'menu-section', textContent: 'STATUS' }),
       ...['online', 'idle', 'dnd', 'invisible'].map(item),
       el('div', { class: 'menu-sep' }),
       menuAction(state.statusText ? 'Editar frase de status' : 'Definir frase de status', 'message', openStatusTextEditor),
@@ -4302,7 +4303,7 @@
     el('div', { class: 'nickname-heading' }, Icon('message', 24), el('h2', { id: 'status-title', textContent: 'Frase de status' })),
     el('p', { class: 'nickname-subtitle', textContent: 'Aparece embaixo do seu nome para amigos e membros dos servidores.' }),
     el('div', { class: 'nickname-preview' }, el('div', { class: 'avatar-wrap' }, avatar(me), previewDot), el('div', {}, el('strong', { textContent: me.name }), previewText)),
-    el('label', { htmlFor: input.id }, el('span', { class: 'status-label-row' }, 'O que você está fazendo?', count), input),
+    el('label', { htmlFor: input.id }, el('span', { class: 'status-label-row' }, 'O QUE VOCÊ ESTÁ FAZENDO?', count), input),
     ideas, clear, error,
     el('div', { class: 'confirm-actions' }, cancel, save));
     const overlay = el('div', { class: 'confirm-overlay nickname-overlay', onmousedown: (event) => { if (event.target === overlay) close(); } }, form);
@@ -4359,7 +4360,7 @@
     el('div', { class: 'nickname-heading' }, Icon('pencil', 24), el('h2', { id: 'nickname-title', textContent: 'Editar nome no servidor' })),
     el('p', { class: 'nickname-subtitle', textContent: 'Escolha como você aparece em ' + serverName() + '.' }),
     el('div', { class: 'nickname-preview' }, previewAvatar, el('div', {}, display, el('small', { textContent: 'Nome de usuário: ' + username }))),
-    el('label', { htmlFor: name.id, textContent: 'Nome no servidor' }, name),
+    el('label', { htmlFor: name.id, textContent: 'NOME NO SERVIDOR' }, name),
     el('p', { class: 'nickname-hint', textContent: 'Até 32 caracteres. Deixe em branco para usar seu nome de usuário.' }), reset, error,
     el('div', { class: 'confirm-actions' }, cancel, save));
     const overlay = el('div', { class: 'confirm-overlay nickname-overlay', onmousedown: (event) => { if (event.target === overlay) close(); } }, form);
@@ -4565,7 +4566,7 @@
     if (hasPerm('TIMEOUT') && !self && iOutrank(m)) {
       mod.push(timedOut(m)
         ? menuAction('Remover castigo', 'refresh', () => modAction(m, 'timeout', 0))
-        : menuSub(`Castigar ${m.name}`, 'pause', () => [el('div', { class: 'menu-section', textContent: 'Não fala nem escreve por' }), ...TIMEOUTS.map(([label, min]) => menuAction(label, null, () => modAction(m, 'timeout', min)))]));
+        : menuSub(`Castigar ${m.name}`, 'pause', () => [el('div', { class: 'menu-section', textContent: 'NÃO FALA NEM ESCREVE POR' }), ...TIMEOUTS.map(([label, min]) => menuAction(label, null, () => modAction(m, 'timeout', min)))]));
     }
     if (hasPerm('MANAGE_ROLES') && actOn && state.server.roles.length > 1) {
       mod.push(menuSub('Cargos', 'crown', () => {
@@ -4652,7 +4653,7 @@
       roleChips.push(el('button', { type: 'button', class: 'pc-role add', tip: 'Adicionar cargo', ariaLabel: 'Adicionar cargo', onclick: (e) => {
         e.stopPropagation();
         const menu = $('#context-menu');
-        menu.replaceChildren(el('div', { class: 'menu-section', textContent: 'Adicionar cargo' }),
+        menu.replaceChildren(el('div', { class: 'menu-section', textContent: 'ADICIONAR CARGO' }),
           ...addable.slice().reverse().map((r) => el('button', { type: 'button', class: 'menu-item', onclick: () => { closeMenu(); modAction(m, 'setRoles', [...m.roles, r.id]); } },
             el('span', { class: 'mi-label' }, el('span', { class: 'dot', style: { background: r.color || '#99aab5' } }), el('span', { textContent: r.name })))));
         menu.classList.add('member-menu');
@@ -4667,7 +4668,7 @@
       const range = el('input', { type: 'range', min: 0, max: 100, value: vol, ariaLabel: 'Volume de ' + m.name });
       range.oninput = () => { value.textContent = range.value + '%'; setLocalVolume(m, range.value / 100); };
       return el('div', { class: 'pc-section' },
-        el('div', { class: 'pc-label', textContent: 'Volume para você' }),
+        el('div', { class: 'pc-label', textContent: 'VOLUME PARA VOCÊ' }),
         el('div', { class: 'pc-volume' }, Icon('volume', 18), range, value),
         el('label', { class: 'pc-switch' }, el('span', { textContent: 'Mutar para mim' }),
           (() => { const t = el('input', { type: 'checkbox', class: 'ds-switch', checked: state.localMuted.has(m.id) }); t.onchange = () => setLocalMute(m, t.checked); return t; })()));
@@ -4731,22 +4732,19 @@
           m.serverDeafened ? el('span', { class: 'pc-tag warn' }, Icon('headphonesOff', 12), 'Ensurdecido') : null),
         timedOut(m) ? el('div', { class: 'pc-timeout' }, Icon('pause', 14), el('span', { textContent: 'De castigo até ' + formatUntil(m.timeoutUntil) })) : null,
         el('div', { class: 'pc-panel' },
-          m.activity ? el('div', { class: 'pc-section' }, el('div', { class: 'pc-label', textContent: 'Jogando agora' }),
+          m.activity ? el('div', { class: 'pc-section' }, el('div', { class: 'pc-label', textContent: 'JOGANDO AGORA' }),
             el('div', { class: 'pc-playing' }, el('span', { class: 'pc-playing-icon' }, Icon('gamepad', 22)),
               el('div', { class: 'pc-playing-text' }, el('strong', { textContent: m.activity.name }), el('span', { textContent: playingSince(m.activity.since) })))) : null,
-          m.bio ? el('div', { class: 'pc-section' }, el('div', { class: 'pc-label', textContent: 'Sobre mim' }), el('div', { class: 'pc-bio' }, Format.render(m.bio, fmtCtx)))
+          m.bio ? el('div', { class: 'pc-section' }, el('div', { class: 'pc-label', textContent: 'SOBRE MIM' }), el('div', { class: 'pc-bio' }, Format.render(m.bio, fmtCtx)))
             : self ? el('button', { type: 'button', class: 'pc-bio-add', onclick: () => { closeProfile(); closePanels(); preferences.open('profile').then(() => $('#profile-bio').focus()); } }, Icon('pencil', 14), 'Escrever o seu Sobre mim') : null,
-          m.since ? el('div', { class: 'pc-section' }, el('div', { class: 'pc-label', textContent: 'Membro desde' }),
+          m.since ? el('div', { class: 'pc-section' }, el('div', { class: 'pc-label', textContent: 'MEMBRO DESDE' }),
             el('div', { class: 'pc-since' }, el('span', { class: 'pc-server-mini', textContent: initials(serverName()) }), new Date(m.since).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }))) : null,
-          el('div', { class: 'pc-section' }, el('div', { class: 'pc-label', textContent: roles.length ? `Cargos — ${roles.length}` : 'Cargos' }),
+          el('div', { class: 'pc-section' }, el('div', { class: 'pc-label', textContent: roles.length ? `CARGOS — ${roles.length}` : 'CARGOS' }),
             el('div', { class: 'pc-roles' }, roleChips.length ? roleChips : el('span', { class: 'muted-text', textContent: 'Sem cargos' }))),
           state.home ? null : salon.profileSection(m.id, () => profileFor?.id === m.id && renderProfile()),
           voiceBox),
         actions.length ? el('div', { class: 'pc-actions' }, actions) : null));
     card.classList.remove('hidden');
-    // O cartão cresce quando a parte do Mudae chega: sobe o que faltar para continuar inteiro na tela.
-    const lowest = Math.max(8, innerHeight - card.offsetHeight - 8);
-    if (parseFloat(card.style.top) > lowest) card.style.top = lowest + 'px';
   }
   document.addEventListener('mousedown', (e) => {
     if (!profileFor || e.target.closest('#profile-card, #context-menu, #context-submenu, .confirm-overlay')) return;
@@ -4810,7 +4808,7 @@
     { id: 'soundboard', label: 'Efeitos sonoros', icon: 'music', perm: 'MANAGE_SOUNDBOARD' },
     { id: 'emojis', label: 'Emojis', icon: 'smile', perm: 'MANAGE_EMOJIS' },
     { id: 'members', label: 'Membros', icon: 'users', perm: null },
-    { id: 'bans', label: 'Banimentos', icon: 'lock', perm: 'BAN', group: 'Moderação' },
+    { id: 'bans', label: 'Banimentos', icon: 'lock', perm: 'BAN', group: 'MODERAÇÃO' },
   ];
   const ADMIN_PERMS = ['ADMIN', 'MANAGE_ROLES', 'MANAGE_CHANNELS', 'MANAGE_SOUNDBOARD', 'MANAGE_EMOJIS', 'BAN', 'KICK', 'TIMEOUT'];
   const admin = { mode: 'server', page: 'overview', channelId: null, roleId: null, roleTab: 'display', draft: null, base: null, draftKey: null, search: {}, busy: false };
@@ -4946,7 +4944,7 @@
       const c = channelById(admin.channelId);
       nav.replaceChildren(
         el('div', { class: 'admin-nav-title' }, Icon(c.type === 'text' ? 'hash' : 'volume', 16), el('span', { textContent: c.name })),
-        el('div', { class: 'settings-nav-label', textContent: c.type === 'text' ? 'Canal de texto' : 'Canal de voz' }),
+        el('div', { class: 'settings-nav-label', textContent: c.type === 'text' ? 'CANAL DE TEXTO' : 'CANAL DE VOZ' }),
         el('nav', { ariaLabel: 'Seções do canal' },
           navButton('Visão geral', 'settings', admin.page === 'overview', () => go({ page: 'overview' })),
           navButton('Permissões', 'lock', admin.page === 'permissions', () => go({ page: 'permissions' }))),
@@ -4963,8 +4961,8 @@
       items.push(navButton(p.label, p.icon, admin.page === p.id, () => go({ page: p.id, roleId: null })));
     }
     nav.replaceChildren(
-      el('div', { class: 'admin-nav-title' }, el('span', { textContent: serverName() })),
-      el('div', { class: 'settings-nav-label', textContent: 'Configurações do servidor' }),
+      el('div', { class: 'admin-nav-title' }, el('span', { textContent: serverName().toUpperCase() })),
+      el('div', { class: 'settings-nav-label', textContent: 'CONFIGURAÇÕES DO SERVIDOR' }),
       el('nav', { ariaLabel: 'Seções do servidor' }, items),
       ...(isOwner(state.me.accountId) ? [el('div', { class: 'settings-nav-bottom' },
         navButton('Excluir servidor', 'trash', false, deleteCurrentServer, 'danger'))] : []));
@@ -5016,7 +5014,7 @@
       pageHead('Visão geral do servidor', 'Informações básicas do servidor e de quem está nele.'),
       serverIconEditor(d),
       el('div', { class: 'admin-field' },
-        el('label', { class: 'admin-label', textContent: 'Nome do servidor' }), name,
+        el('label', { class: 'admin-label', textContent: 'NOME DO SERVIDOR' }), name,
         hasPerm('ADMIN') ? null : el('span', { class: 'hint', textContent: 'Só administradores podem mudar o nome e o ícone.' })),
       el('div', { class: 'admin-stats' },
         stat(s.members.length, 'membros', 'users'),
@@ -5051,7 +5049,7 @@
     const pick = () => canEdit && file.click();
     return el('div', { class: 'server-icon-editor' },
       el('button', { type: 'button', class: 'server-icon-button', disabled: !canEdit, ariaLabel: 'Alterar ícone do servidor', onclick: pick },
-        preview, canEdit ? el('span', { class: 'server-icon-hover' }, Icon('camera', 20), el('span', { textContent: 'Alterar ícone' })) : null),
+        preview, canEdit ? el('span', { class: 'server-icon-hover' }, Icon('camera', 20), el('span', { textContent: 'ALTERAR ÍCONE' })) : null),
       canEdit ? el('div', { class: 'server-icon-actions' },
         el('strong', { textContent: 'Ícone do servidor' }),
         el('span', { class: 'hint', textContent: 'Aparece na faixa de servidores e na aba do navegador. Use uma imagem quadrada de pelo menos 256×256; o centro é recortado.' }),
@@ -5072,7 +5070,7 @@
     const fill = () => {
       const rows = [...roles].reverse().filter((r) => r.id !== 'everyone' && matches(r.name, 'roles'));
       list.replaceChildren(
-        el('div', { class: 'admin-table-head' }, el('span', { class: 'grow', textContent: `Cargos — ${roles.length - 1}` }), el('span', { class: 'col-members', textContent: 'Membros' }), el('span', { class: 'col-actions' })),
+        el('div', { class: 'admin-table-head' }, el('span', { class: 'grow', textContent: `CARGOS — ${roles.length - 1}` }), el('span', { class: 'col-members', textContent: 'MEMBROS' }), el('span', { class: 'col-actions' })),
         ...rows.map((r) => {
           const count = membersWith(r.id).length;
           const locked = roleIdx(r.id) >= myTop;
@@ -5117,7 +5115,7 @@
     // Coluna com os cargos (como no Discord), para pular de um para outro.
     const side = el('div', { class: 'role-side' },
       el('div', { class: 'role-side-head' },
-        el('button', { type: 'button', class: 'link-btn', onclick: () => go({ roleId: null }) }, el('span', { class: 'back-arrow', textContent: '←' }), 'Voltar'),
+        el('button', { type: 'button', class: 'link-btn', onclick: () => go({ roleId: null }) }, el('span', { class: 'back-arrow', textContent: '←' }), 'VOLTAR'),
         el('button', { type: 'button', class: 'icon-btn', tip: 'Criar cargo', ariaLabel: 'Criar cargo', onclick: createRole }, Icon('plus', 16))),
       [...roles].reverse().map((r) => el('button', {
         type: 'button', class: 'role-side-item' + (r.id === role.id ? ' active' : ''),
@@ -5141,7 +5139,7 @@
     return el('section', { class: 'role-layout' }, side,
       el('div', { class: 'role-main' },
         el('div', { class: 'role-main-head' },
-          el('h2', { textContent: 'Editar cargo — ' + (everyone ? '@everyone' : d.name || role.name) }), more),
+          el('h2', { textContent: 'EDITAR CARGO — ' + (everyone ? '@everyone' : d.name || role.name).toUpperCase() }), more),
         !editable ? el('div', { class: 'admin-notice' }, Icon('lock', 16), el('span', { textContent: 'Este cargo está no mesmo nível ou acima do seu cargo mais alto, então você só pode vê-lo.' })) : null,
         tabs, panel));
   }
@@ -5160,9 +5158,9 @@
     const preview = el('div', { class: 'role-preview' }, avatar(meMember()),
       el('div', {}, el('strong', { textContent: meMember().name, style: { color: d.color || 'var(--text-strong)' } }), el('span', { textContent: 'É assim que o nome aparece com esse cargo.' })));
     return el('div', { class: 'admin-panel' },
-      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'Nome do cargo *' }), name),
+      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'NOME DO CARGO *' }), name),
       el('div', { class: 'admin-divider' }),
-      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'Cor do cargo *' }),
+      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'COR DO CARGO *' }),
         el('span', { class: 'hint', textContent: 'Membros usam a cor do cargo mais alto que tiverem.' }), swatches, preview),
       el('div', { class: 'admin-divider' }),
       el('label', { class: 'admin-switch-row' },
@@ -5186,7 +5184,7 @@
       box.replaceChildren(...PERM_GROUPS.map(([title, keys]) => {
         const rows = keys.filter((k) => state.permNames[k] && matches(PERM_INFO[k][0] + ' ' + PERM_INFO[k][1], 'perms'));
         if (!rows.length) return null;
-        return el('div', { class: 'perm-group' }, el('h3', { class: 'admin-label', textContent: title }),
+        return el('div', { class: 'perm-group' }, el('h3', { class: 'admin-label', textContent: title.toUpperCase() }),
           rows.map((k) => {
             const has = d.perms.includes(k);
             const cantGive = !has && !hasPerm(k);
@@ -5304,15 +5302,15 @@
     showPreview();
     return el('section', {},
       pageHead('Visão geral', c.type === 'text' ? 'Canal de texto: mensagens, imagens, arquivos e reações.' : 'Canal de voz: voz, câmera e compartilhamento de tela.'),
-      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'Nome do canal' }),
+      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'NOME DO CANAL' }),
         el('div', { class: 'input-prefix' }, Icon(c.type === 'text' ? 'hash' : 'volume', 18), name),
         preview),
-      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'Grupo de canais' }), group,
+      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'GRUPO DE CANAIS' }), group,
         el('span', { class: 'hint', textContent: 'Mover de grupo mantém as permissões, as mensagens e a chamada.' })),
-      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'Descrição do canal' }), topic,
+      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'DESCRIÇÃO DO CANAL' }), topic,
         el('span', { class: 'hint', textContent: 'Até 512 caracteres. Aparece no cabeçalho do chat e ao passar o mouse sobre o canal.' })),
       el('div', { class: 'admin-divider' }),
-      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'Acesso' }),
+      el('div', { class: 'admin-field' }, el('label', { class: 'admin-label', textContent: 'ACESSO' }),
         el('button', { type: 'button', class: 'admin-callout clickable', onclick: () => go({ page: 'permissions' }) },
           el('span', { class: 'callout-icon' }, Icon(d.private ? 'lock' : 'users', 20)),
           el('span', { class: 'grow' }, el('strong', { textContent: d.private ? 'Canal privado' : 'Todos os membros podem ver' }),
@@ -5326,7 +5324,7 @@
     const fill = () => {
       const rows = [...state.server.members].sort((a, b) => (b.online - a.online) || topPos(b) - topPos(a) || a.name.localeCompare(b.name)).filter((m) => matches(m.name, 'members'));
       list.replaceChildren(
-        el('div', { class: 'admin-table-head' }, el('span', { class: 'grow', textContent: `Membros — ${rows.length}` }), el('span', { class: 'col-roles', textContent: 'Cargos' }), el('span', { class: 'col-actions' })),
+        el('div', { class: 'admin-table-head' }, el('span', { class: 'grow', textContent: `MEMBROS — ${rows.length}` }), el('span', { class: 'col-roles', textContent: 'CARGOS' }), el('span', { class: 'col-actions' })),
         ...rows.map((m) => el('div', { class: 'admin-row', oncontextmenu: (e) => openMemberMenu(m.id, e) },
           el('span', { class: 'member-cell' }, avatar(m),
             el('span', { class: 'member-cell-text' },
@@ -6603,7 +6601,7 @@
     const preview = el('div', { class: 'sound-preview hidden' }, el('div', { class: 'sound-preview-title' }, Icon('headphones', 16), 'Pré-escuta · só você ouve'), trimSlot, audio);
     const fileIcon = el('span', { style: { display: 'contents' } }), fileName = el('span', { class: 'sound-file-name' }), fileLength = el('small');
     const change = el('button', { type: 'button', class: 'sound-file-change', textContent: 'Trocar', ariaLabel: 'Trocar arquivo', onclick: () => file.click() });
-    const fileField = el('div', { class: 'sound-file-field hidden' }, el('span', { class: 'sound-field-label', textContent: 'Arquivo' }),
+    const fileField = el('div', { class: 'sound-file-field hidden' }, el('span', { class: 'sound-field-label', textContent: 'ARQUIVO' }),
       el('div', { class: 'sound-file-row' }, fileIcon, fileName, fileLength, change));
     const submit = el('button', { type: 'submit', class: 'btn-primary', textContent: 'Adicionar ao servidor', disabled: true });
     const choose = el('button', { type: 'button', class: 'sound-dropzone', onclick: () => file.click() },
@@ -6659,7 +6657,7 @@
     el('div', { class: 'sound-dialog-head' }, el('span', { class: 'sound-dialog-emblem' }, Icon('music', 28)),
       el('div', {}, el('h2', { id: 'sound-upload-title', textContent: 'Adicionar efeito sonoro' }), el('p', { textContent: 'Um som com a cara de ' + serverName() + '.' }))),
     el('div', { class: 'sound-limit-note' }, Icon('info', 16), 'Escolha até 8 segundos de qualquer áudio ou vídeo. Disponível para a turma nos canais de voz.'),
-    choose, file, preview, fileField, el('label', { htmlFor: name.id, textContent: 'Nome do efeito' }, name), status,
+    choose, file, preview, fileField, el('label', { htmlFor: name.id, textContent: 'NOME DO EFEITO' }, name), status,
     el('div', { class: 'confirm-actions' }, cancel, submit));
     // Soltar um arquivo em qualquer ponto da janela também serve, antes ou depois de escolher.
     form.ondragover = (event) => { event.preventDefault(); choose.classList.add('dragging'); };
@@ -6775,8 +6773,8 @@
       volLabel.textContent = `Volume dos efeitos: ${vol.value}%`;
       localStorage.setItem('sbVolume', state.sbVolume);
     };
-    menu.replaceChildren(el('div', { class: 'menu-section', textContent: 'Efeitos sonoros' }), grid,
-      el('div', { class: 'menu-section', textContent: 'Do servidor' }),
+    menu.replaceChildren(el('div', { class: 'menu-section', textContent: 'EFEITOS SONOROS' }), grid,
+      el('div', { class: 'menu-section', textContent: 'DO SERVIDOR' }),
       custom.length ? customGrid : el('p', { class: 'sb-empty', textContent: 'Adicione o primeiro som da sua turma.' }),
       el('button', { type: 'button', class: 'sb-add', disabled: !hasPerm('MANAGE_SOUNDBOARD'),
         tip: hasPerm('MANAGE_SOUNDBOARD') ? 'Enviar um áudio de até 8 segundos' : 'Requer a permissão Gerenciar efeitos sonoros',
@@ -6872,7 +6870,7 @@
 
   function openWatchQualityMenu(sid, anchor) {
     const menu = $('#context-menu');
-    menu.replaceChildren(el('div', { class: 'menu-section', textContent: 'Qualidade para assistir' }),
+    menu.replaceChildren(el('div', { class: 'menu-section', textContent: 'QUALIDADE PARA ASSISTIR' }),
       ...Object.entries(MediaPolicy.watchModes).map(([key, mode]) => el('button', {
         class: 'menu-item preset' + (key === getWatchQuality(sid) ? ' selected' : ''),
         onclick: () => { closeMenu(); setWatchQuality(sid, key); },
@@ -7009,7 +7007,7 @@
       el('p', { class: 'vfx-preview-note', textContent: 'Use fone. Durante o teste, seu microfone fica mudo na chamada.' }));
       items.push(el('div', { class: 'device-footer' }, menuItem('Configurações de voz', 'settings', () => { closePanels(); preferences.open('voice'); })));
     } else {
-      items.push(el('div', { class: 'menu-section', textContent: 'Câmera' }), ...choices('videoinput', 'cameraDeviceId', 'Câmera', async (id, label) => {
+      items.push(el('div', { class: 'menu-section', textContent: 'CÂMERA' }), ...choices('videoinput', 'cameraDeviceId', 'Câmera', async (id, label) => {
         state.cameraDeviceId = id;
         localStorage.setItem('cameraDeviceId', id);
         // Com a câmera ligada, reabre já no aparelho novo.
@@ -7050,7 +7048,7 @@
         : mobileStream.touch
           ? (window.ResenhexAndroid ? 'Este celular não permite transmitir a tela.' : 'Navegadores de celular não permitem transmitir a tela. No Android, o app do Resenhex transmite.') + ' Pelo celular você pode assistir às transmissões em tela cheia (pince para aproximar) e ligar a câmera.'
           : 'Este navegador não permite transmitir a tela. Use o Chrome, Edge ou Firefox atualizado no computador (navegadores embutidos em outros apps não funcionam).';
-      menu.replaceChildren(el('div', { class: 'menu-section', textContent: 'Compartilhar tela' }),
+      menu.replaceChildren(el('div', { class: 'menu-section', textContent: 'COMPARTILHAR TELA' }),
         el('div', { class: 'menu-tip', textContent: why }),
         ...(state.local.camera || !canVideo() ? [] : [menuItem('Ligar câmera', 'camera', () => startVideo('camera'))]));
       const rect = anchor.getBoundingClientRect();
@@ -7065,7 +7063,7 @@
     // No navegador, a escolha do som fica aqui (no app, fica na janela de escolha da tela).
     const sound = !PHONE_SHARE && !window.DesktopApp?.available && window.ShareAudio ? shareSoundField(live, placeMenu) : null;
     menu.replaceChildren(
-      el('div', { class: 'menu-section', textContent: live ? 'Qualidade da transmissão' : 'Compartilhar tela' }),
+      el('div', { class: 'menu-section', textContent: live ? 'QUALIDADE DA TRANSMISSÃO' : 'COMPARTILHAR TELA' }),
       ...sharePresetEntries().map(([key, p]) => el('button', {
         class: 'menu-item preset' + (key === state.sharePreset ? ' selected' : ''),
         onclick: () => {
@@ -7561,7 +7559,7 @@
     'sens-auto': 'sensAuto', 'sens-range': 'sensThreshold', 'input-mode': 'inputMode',
     'ptt-code': 'pttCode', 'ptt-label': 'pttLabel', 'keybinds-data': 'keybinds', 'upload-select': 'uploadMbps',
     'share-preset': 'sharePreset', 'share-audio': 'shareAudio', 'allow-clips': 'allowClips', 'call-pip-toggle': 'callPip', 'stream-stats': 'showStreamStats', 'camera-preview-toggle': 'cameraPreview', 'camera-mirror-toggle': 'mirrorCamera',
-    'sounds-toggle': 'sounds', 'notify-toggle': 'notify', 'sb-toggle': 'soundboard', 'sb-volume': 'sbVolume',
+    'sounds-toggle': 'sounds', 'ui-sounds-toggle': 'uiSounds', 'notify-toggle': 'notify', 'sb-toggle': 'soundboard', 'sb-volume': 'sbVolume',
     'output-volume': 'outputVolume', 'theme-select': 'theme', 'density-select': 'density',
     'font-size': 'fontSize', 'reduce-motion': 'reduceMotion', 'overlay-toggle': 'overlayEnabled', 'overlay-x': 'overlayX', 'overlay-y': 'overlayY',
     'overlay-show': 'overlayShow', 'overlay-names': 'overlayNames', 'overlay-animated': 'overlayAnimated', 'overlay-opacity': 'overlayOpacity',
@@ -7823,7 +7821,7 @@
   for (const id of ['mic-select', 'speaker-select', 'camera-select']) document.getElementById(id).replaceChildren(new Option('Padrão do sistema', ''));
 
   function readPreferences() {
-    return { ...state, color: meMember()?.color || '#5865f2', bio: meMember()?.bio || '', avatar: meMember()?.avatarUrl || '', avatarCrop: meMember()?.avatarCrop ? JSON.stringify(meMember().avatarCrop) : '', ...Object.assign({}, ...profileImages.map((draft) => draft.read())), sounds: Sounds.enabled,
+    return { ...state, color: meMember()?.color || '#5865f2', bio: meMember()?.bio || '', avatar: meMember()?.avatarUrl || '', avatarCrop: meMember()?.avatarCrop ? JSON.stringify(meMember().avatarCrop) : '', ...Object.assign({}, ...profileImages.map((draft) => draft.read())), sounds: Sounds.enabled, uiSounds: window.UISounds?.enabled ?? true,
       soundboard: !state.sbMuted, sbVolume: Math.round(state.sbVolume * 100),
       inputMode: state.ptt.enabled ? 'ptt' : 'voice', pttCode: state.ptt.code, pttLabel: state.ptt.label,
       keybinds: JSON.stringify(state.keybinds) };
@@ -7990,6 +7988,7 @@
     state.sbMuted = !values.soundboard; state.sbVolume = values.sbVolume / 100;
     localStorage.setItem('sbMuted', state.sbMuted); localStorage.setItem('sbVolume', state.sbVolume);
     Sounds.enabled = values.sounds;
+    if (window.UISounds) UISounds.enabled = values.uiSounds;
     if (values.noiseMode === 'ai' || values.noiseMode === 'ai-lite') localStorage.setItem('lastAiMode', state.lastAiMode = values.noiseMode);
     for (const key of ['theme', 'density', 'fontSize', 'reduceMotion']) state[key] = values[key];
     localStorage.setItem('appearance', JSON.stringify({ theme: state.theme, density: state.density, fontSize: state.fontSize, reduceMotion: state.reduceMotion }));

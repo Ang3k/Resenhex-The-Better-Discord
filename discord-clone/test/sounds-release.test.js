@@ -19,7 +19,8 @@ function load() {
     AudioContext: FakeContext,
     localStorage: { getItem: () => null, setItem() {} },
     performance: { now: () => now },
-    setTimeout: (fn, ms) => timers.push({ at: now + ms, fn }),
+    setTimeout: (fn, ms) => { const t = { at: now + ms, fn }; timers.push(t); return t; },
+    clearTimeout: (t) => { if (timers.includes(t)) timers.splice(timers.indexOf(t), 1); },
     setInterval: () => 0, clearInterval() {},
     fetch: () => Promise.reject(new Error('sem rede')),
   };
@@ -78,4 +79,27 @@ test('route: o contexto próprio dos sons fecha 15 s depois de a chamada assumir
   Sounds.route(call, {}); // o mesmo contexto de novo: nada a fechar
   advance(20_000);
   assert.equal(call.state, 'running');
+});
+
+test('through (sons de toque): abre o contexto só para eles e fecha 12 s depois do último, sem segurar o da chamada', () => {
+  const { Sounds, made, FakeContext, advance } = load();
+  let drawn = 0;
+  Sounds.through(() => { drawn++; });
+  advance(8000);
+  Sounds.through(() => { drawn++; });
+  advance(8000);
+  assert.equal(drawn, 2);
+  assert.equal(made.length, 1);
+  assert.equal(made[0].state, 'running', 'o segundo toque recomeça a conta');
+  advance(4100);
+  assert.equal(made[0].state, 'closed');
+  Sounds.enabled = false;
+  Sounds.through(() => { drawn++; });
+  assert.equal(drawn, 2, 'com os sons desligados, nada');
+  Sounds.enabled = true;
+  const call = new FakeContext();
+  Sounds.route(call, null);
+  Sounds.through(() => { drawn++; });
+  advance(1100);
+  assert.equal(Sounds.release(call), true, 'um toque há mais de 1 s não segura o contexto da chamada');
 });

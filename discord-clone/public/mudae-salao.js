@@ -1971,11 +1971,11 @@ window.MudaeSalon = function ({ state, el, Icon, call, onSocket, member, avatar,
       if (name) svg.dataset.tip = name;
       return svg;
     })) : null;
-    if (!s?.favorite) return medals && el('div', { class: 'pc-section' }, el('div', { class: 'pc-label', textContent: 'Mudae' }), medals);
+    if (!s?.favorite) return medals && el('div', { class: 'pc-section' }, el('div', { class: 'pc-label', textContent: 'MUDAE' }), medals);
     const salon = state.server.channels.find((c) => c.mudae);
     const f = s.favorite;
     return el('div', { class: 'pc-section' },
-      el('div', { class: 'pc-label', textContent: 'Mudae' }), medals,
+      el('div', { class: 'pc-label', textContent: 'MUDAE' }), medals,
       el('button', { type: 'button', class: 'pc-mudae r-' + f.rarity, disabled: !salon, title: salon ? 'Ver o harem' : '',
         onclick: () => { closeProfile(); openChannel(salon.id); setTimeout(() => openHarem(accountId)); } },
         MudaeFotos.guard(el('img', { referrerPolicy: MudaeFotos.POLICY, src: f.image, alt: f.name, loading: 'lazy', decoding: 'async' })),

@@ -434,7 +434,7 @@ window.MusicDJ = function ({ state, el, Icon, toast, call, callInfo, callPerm, c
       el('img', { class: 'dj-thumb', src: thumb(t.videoId), alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }),
       el('div', { class: 'dj-track-text' }, el('strong', { textContent: t.title }),
         el('small', { textContent: [t.author, t.byName ? 'pedido por ' + t.byName : ''].filter(Boolean).join(' · ') })),
-      el('span', { class: 'dj-time', textContent: t.live ? 'Ao vivo' : t.duration ? clock(t.duration) : '' }),
+      el('span', { class: 'dj-time', textContent: t.live ? 'AO VIVO' : t.duration ? clock(t.duration) : '' }),
       removable ? el('button', { type: 'button', class: 'icon-btn dj-remove', ariaLabel: 'Tirar ' + t.title + ' da fila', tip: 'Tirar da fila',
         onclick: () => control('remove', { trackId: t.id }) }, Icon('x', 16)) : null);
   }
@@ -470,7 +470,7 @@ window.MusicDJ = function ({ state, el, Icon, toast, call, callInfo, callPerm, c
       el('div', { class: 'dj-marks' }), el('span', { class: 'dj-hover-time', ariaHidden: 'true' }));
     seekable(bar, t);
     return el('div', { class: 'dj-progress' + (t.live ? ' is-live' : '') }, el('span', { class: 'dj-elapsed' }), bar,
-      el('span', { class: 'dj-total', textContent: t.live ? 'Ao vivo' : t.duration ? clock(t.duration) : '' }));
+      el('span', { class: 'dj-total', textContent: t.live ? 'AO VIVO' : t.duration ? clock(t.duration) : '' }));
   }
 
   // ---------- linha do tempo: mudar o ponto da música para todos ----------
@@ -580,7 +580,7 @@ window.MusicDJ = function ({ state, el, Icon, toast, call, callInfo, callPerm, c
     const t = m.current;
     const paused = m.pausedAt !== null;
     return el('section', { class: 'dj-now' + (paused ? ' paused' : '') },
-      el('div', { class: 'dj-section-title', textContent: paused ? 'Pausada' : 'Tocando agora' }),
+      el('div', { class: 'dj-section-title', textContent: paused ? 'PAUSADA' : 'TOCANDO AGORA' }),
       el('div', { class: 'dj-now-row' }, el('img', { class: 'dj-now-art', src: thumb(t.videoId), alt: '', referrerPolicy: 'no-referrer' }),
         el('div', { class: 'dj-track-text' }, el('strong', { textContent: t.title }), el('small', { textContent: credits(t) }))),
       progress(t), transport(m));
@@ -608,7 +608,7 @@ window.MusicDJ = function ({ state, el, Icon, toast, call, callInfo, callPerm, c
     if (panel.status) results.append(el('p', { class: 'dj-status', textContent: panel.status }));
     if (panel.results?.length) {
       const list = panel.playlist;
-      results.append(el('div', { class: 'dj-section-title' }, list ? `Playlist · ${list.title}` : 'Resultados',
+      results.append(el('div', { class: 'dj-section-title' }, list ? `PLAYLIST · ${list.title}` : 'RESULTADOS',
         el('button', { type: 'button', class: 'dj-clear', textContent: 'Limpar', onclick: () => { panel.results = null; panel.playlist = null; panel.status = ''; renderPanel(true); } })),
       ...(list ? [el('button', { type: 'button', class: 'dj-playlist-add', disabled: !canUse() || panel.listAdded === list.id,
         onclick: async () => {
@@ -643,7 +643,7 @@ window.MusicDJ = function ({ state, el, Icon, toast, call, callInfo, callPerm, c
         el('span', { textContent: 'Busque uma música aqui ou digite /play no chat. Todo mundo na sala ouve junto, cada um no próprio volume.' })));
     } else {
       body.replaceChildren(nowPlaying(m),
-        el('section', { class: 'dj-queue' }, el('div', { class: 'dj-section-title', textContent: m.queue.length ? `A seguir · ${m.queue.length}` : 'A seguir' }),
+        el('section', { class: 'dj-queue' }, el('div', { class: 'dj-section-title', textContent: m.queue.length ? `A SEGUIR · ${m.queue.length}` : 'A SEGUIR' }),
           m.queue.length ? el('ul', { class: 'dj-list' }, m.queue.map((t, i) => trackRow(t, { index: i + 1, removable: canUse() })))
             : el('p', { class: 'dj-status', textContent: 'A fila está vazia. A próxima música que alguém pedir entra aqui.' })),
         ...(m.last ? [el('p', { class: 'dj-last' }, Icon('info', 14), m.last.text)] : []));
@@ -726,7 +726,7 @@ window.MusicDJ = function ({ state, el, Icon, toast, call, callInfo, callPerm, c
       el('div', { class: 'dj-stage-who' }, el('strong', { textContent: 'DJ da sala' }),
         el('small', { textContent: 'Tocando para todos em ' + callChannelName() })),
       el('span', { class: 'dj-stage-status' + (t.live && !paused ? ' live' : '') }, paused ? Icon('pauseBars', 14) : equalizer(),
-        paused ? 'Pausada' : t.live ? 'Ao vivo' : 'Tocando agora'),
+        paused ? 'PAUSADA' : t.live ? 'AO VIVO' : 'TOCANDO AGORA'),
       el('div', { class: 'dj-stage-actions' },
         tileButton('Fila e busca', 'listMusic', (e) => openPanel(e.currentTarget)),
         cinema ? null : tileButton('Sair do destaque', 'pinOff', () => pin('dj')),
@@ -743,7 +743,7 @@ window.MusicDJ = function ({ state, el, Icon, toast, call, callInfo, callPerm, c
     const next = m.queue.slice(0, 5);
     const allowed = canUse();
     tile.querySelector('.dj-stage-next').replaceChildren(
-      el('div', { class: 'dj-section-title', textContent: m.queue.length ? `A seguir · ${m.queue.length}` : 'A seguir' }),
+      el('div', { class: 'dj-section-title', textContent: m.queue.length ? `A SEGUIR · ${m.queue.length}` : 'A SEGUIR' }),
       next.length ? el('ol', { class: 'dj-next-list' }, next.map((q, i) => el('li', {},
         el('span', { class: 'dj-index', textContent: i + 1 }),
         el('img', { src: thumb(q.videoId), alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }),
@@ -893,7 +893,7 @@ window.NovidadesDemos = Object.assign(window.NovidadesDemos || {}, {
       el('header', { class: 'dj-panel-head' }, el('span', { class: 'dj-badge' }, Icon('disc', 18)),
         el('div', {}, el('strong', { textContent: 'DJ da sala' }), el('small', { textContent: 'Sala de voz · só toca para quem está na sala' }))),
       el('section', { class: 'dj-now' },
-        el('div', { class: 'dj-section-title', textContent: 'Tocando agora' }),
+        el('div', { class: 'dj-section-title', textContent: 'TOCANDO AGORA' }),
         el('div', { class: 'dj-now-row' },
           el('span', { class: 'dj-now-art djd-art' }, el('span', { class: 'dj-eq' }, el('i'), el('i'), el('i'), el('i'))),
           el('div', { class: 'dj-track-text' }, el('strong', { textContent: 'Sessão acústica de sexta' }), el('small', { textContent: 'Canal da Resenha · pedido por Bia' }))),

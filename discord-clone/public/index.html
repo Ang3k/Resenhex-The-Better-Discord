@@ -628,12 +628,12 @@
 </span>
 <div>
 <strong>Resenhex</strong>
-<span>Do seu jeito</span>
+<span>DO SEU JEITO</span>
 </div>
 </div>
 <h2 id="settings-title">Configurações</h2>
 <input id="settings-search" type="search" placeholder="Encontrar uma seção" aria-label="Buscar seção de configurações">
-<div class="settings-nav-label">Suas preferências</div>
+<div class="settings-nav-label">SUAS PREFERÊNCIAS</div>
 <nav role="tablist" aria-label="Seções de configurações" aria-orientation="vertical">
 <button id="tab-profile" data-section="profile" data-keywords="conta avatar cor" role="tab" aria-controls="page-profile">
 <span data-icon="userCog">
@@ -813,12 +813,12 @@
 <div class="setting-group account-info">
 <h3>Dados da conta</h3>
 <div class="account-field">
-<span class="account-label">Nome de usuário</span>
+<span class="account-label">NOME DE USUÁRIO</span>
 <strong id="account-username"></strong>
 <span class="hint">É com ele que você entra. O nome de usuário não pode ser trocado, mas dá para usar outro nome em cada servidor em Meu perfil.</span>
 </div>
 <div class="account-field">
-<span class="account-label">Conta criada em</span>
+<span class="account-label">CONTA CRIADA EM</span>
 <span id="account-since"></span>
 </div>
 </div>
@@ -829,7 +829,7 @@
 <button type="button" id="account-email-resend" class="account-email-resend hidden">Reenviar confirmação</button>
 </div>
 <input type="text" id="account-email-user" autocomplete="username" hidden>
-<label>E-mail
+<label>E-MAIL
 <input id="account-email-input" type="email" maxlength="254" autocomplete="email" inputmode="email">
 <span class="hint">Serve só para criar uma senha nova se você esquecer a sua. Ninguém mais vê o seu e-mail.</span>
 </label>
@@ -842,11 +842,11 @@
 <form id="account-password-form" class="setting-group" autocomplete="on" novalidate>
 <h3>Trocar senha</h3>
 <input type="text" id="account-password-user" autocomplete="username" hidden>
-<label>Nova senha
+<label>NOVA SENHA
 <input id="account-password-next" type="password" required minlength="4" maxlength="128" autocomplete="new-password">
 <span class="hint">Pelo menos 4 caracteres.</span>
 </label>
-<label>Confirmar nova senha
+<label>CONFIRMAR NOVA SENHA
 <input id="account-password-confirm" type="password" required minlength="4" maxlength="128" autocomplete="new-password">
 </label>
 <p id="account-password-status" class="hint" role="status" aria-live="polite"></p>
@@ -868,15 +868,15 @@
 <h1>Voz e vídeo</h1>
 <p class="section-description">Encontre o som ideal para sua conversa.</p>
 <div class="setting-group">
-<h3>Dispositivos e clareza da voz</h3>        <label>Microfone
+<h3>Dispositivos e clareza da voz</h3>        <label>MICROFONE
           <select id="mic-select">
 </select>
         </label>
-        <label>Saída de áudio
+        <label>SAÍDA DE ÁUDIO
           <select id="speaker-select">
 </select>
         </label>
-        <label>Supressão de ruído
+        <label>SUPRESSÃO DE RUÍDO
           <select id="noise-mode">
 </select>
           <span class="hint">A IA roda no seu aparelho e tira barulhos de fundo (teclado, ventilador, obra, cachorro) antes da sua voz ir para a chamada.</span>
@@ -892,7 +892,7 @@
 </div>
 </div>
         </div>
-        <label>Sensibilidade de entrada
+        <label>SENSIBILIDADE DE ENTRADA
           <input type="range" id="sens-range" min="-80" max="0" step="1">
           <span class="hint">O microfone só abre quando o som passa da marca branca na barra acima. Verde = abrindo; cinza = fechado.</span>
         </label>
@@ -1112,7 +1112,7 @@
 </i>
 </div>
 <div>
-<span class="preview-tag">Prévia</span>
+<span class="preview-tag">PRÉVIA</span>
 <strong>O lugar da sua próxima resenha.</strong>
 <p>Conversas, jogos e bons momentos.</p>
 <span class="preview-message">Tudo pronto para conversar ✨</span>
@@ -1139,11 +1139,13 @@
 <div class="setting-group">
 <h3>Alertas e efeitos da chamada</h3>        <label class="row">
 <input type="checkbox" id="sb-toggle" checked> Ouvir efeitos sonoros (soundboard) dos outros</label>
-        <label>Volume dos efeitos sonoros
+        <label>VOLUME DOS EFEITOS SONOROS
           <input type="range" id="sb-volume" min="0" max="100">
         </label>
         <label class="row">
 <input type="checkbox" id="sounds-toggle"> Sons (entrar/sair da sala, mutar, menções)</label>
+        <label class="row">
+<input type="checkbox" id="ui-sounds-toggle"> Sons ao clicar e passar o mouse</label>
         <label class="row">
 <input type="checkbox" id="notify-toggle"> Notificações na área de trabalho quando me mencionarem</label>
 <p class="hint">As notificações de menções funcionam enquanto o Resenhex está aberto.</p>
@@ -1165,7 +1167,7 @@
 </label>
 </div>
 <div class="setting-group mouse-only">
-<h3>Modo de entrada</h3>        <label>Modo de entrada
+<h3>Modo de entrada</h3>        <label>MODO DE ENTRADA
           <select id="input-mode">
             <option value="voice">Detecção de voz</option>
             <option value="ptt">Pressionar para falar</option>
@@ -1263,14 +1265,14 @@
 <div class="setting-group">
 <h3>Nome do teste</h3>
 <p class="hint">Escolha antes de começar a transmitir. Cada troca abre um teste novo.</p>
-<label>O que foi transmitido
+<label>O QUE FOI TRANSMITIDO
 <select id="lab-mode">
 <option value="">Não sei</option>
 <option value="tela">Tela inteira</option>
 <option value="app">Um app só</option>
 </select>
 </label>
-<label>O que estava na tela
+<label>O QUE ESTAVA NA TELA
 <select id="lab-content">
 <option value="">Não sei</option>
 <option value="mexendo">Mexendo no celular</option>
@@ -1288,14 +1290,14 @@
 </span>
 <input id="lab-lag" type="checkbox" checked>
 </label>
-<label>Codec da call
+<label>CODEC DA CALL
 <select id="lab-codec">
 <option value="auto">Automático</option>
 <option value="h264">H.264</option>
 <option value="vp8">VP8</option>
 </select>
 </label>
-<label>Captura do celular
+<label>CAPTURA DO CELULAR
 <select id="lab-capture">
 <option value="auto">Automática (padrão)</option>
 <option value="vp8">VP8</option>
@@ -1350,7 +1352,7 @@
         <button type="button" class="close" id="create-channel-close" data-icon="x" aria-label="Fechar">
 </button>
       </div>
-      <div class="field-title">Tipo de canal</div>
+      <div class="field-title">TIPO DE CANAL</div>
       <label class="type-option">
 <input type="radio" name="ctype" value="text" checked>
 <span class="type-icon" data-icon="hash" data-size="24">
@@ -1378,13 +1380,13 @@
 <span class="muted-text">Voz, câmera e compartilhamento de tela</span>
 </span>
 </label>
-      <label>Nome do canal
+      <label>NOME DO CANAL
         <input id="create-channel-name" maxlength="64" required autocomplete="off" placeholder="novo-canal">
       </label>
-      <label>Grupo de canais
+      <label>GRUPO DE CANAIS
         <select id="create-channel-group" aria-label="Grupo de canais"></select>
       </label>
-      <label><span>Descrição <span class="optional">(opcional)</span></span>
+      <label><span>DESCRIÇÃO <span class="optional">(opcional)</span></span>
         <textarea id="create-channel-topic" maxlength="512" rows="2" placeholder="Para que serve este canal?"></textarea>
       </label>
       <label class="switch-row">
@@ -1466,6 +1468,7 @@
 </script>
   <script src="sounds.js">
 </script>
+  <script src="ui-sounds.js"></script>
   <script src="media-policy.js">
 </script>
   <script src="keybinds.js"></script>

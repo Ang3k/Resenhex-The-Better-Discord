@@ -1,33 +1,18 @@
-/* Visual do aplicativo (dezembro de 2026). Carregado por último.
-   A ideia: o app é uma mesa escura com painéis soltos em cima. Quanto mais perto de você, mais clara a superfície
-   (base < painel < cartão < menu). O roxo continua só no que é ação ou marca; o verde é de quem está na voz.
-   Só vale com a conta aberta (html.in-app, posto pelo app.js): a página inicial e a tela de entrar ficam como estão. */
+/* Visual do aplicativo (dezembro de 2026). Carregado por último, só vale com a conta aberta (html.in-app, posto pelo
+   app.js): a página inicial e a tela de entrar ficam como estão.
+   Só o que o dono aprovou em 22/12: a tela da conversa (painéis soltos, sala com gente em cartão), a chamada com as
+   pessoas ocupando a tela e os amigos em cartões. As cores são as de sempre: nada aqui clareia menu, janela ou cartão,
+   e o fundo entre os painéis é o preto dos menus (--bg-floating). */
 
-/* ---------- Tons e medidas ---------- */
-:root.in-app { --r-panel: 16px; --r-card: 14px; --r-ctl: 11px; --r-item: 9px; --frame: 8px; --bg-pop: var(--bg-panel); --bg-card: var(--bg-panel); }
-:root.in-app:not([data-theme=midnight]):not([data-theme=contrast]) {
-  --bg-rail: #0e0e11; --bg-sidebar: #18181c; --bg-main: #1e1e23; --bg-members: #18181c; --bg-card: #222228;
-  --bg-panel: #26262c; --bg-input: #29292f; --bg-pop: #2a2a31;
-  --hover: rgba(255, 255, 255, .05); --hover-strong: rgba(255, 255, 255, .09); --divider: rgba(255, 255, 255, .075);
-  --text: #dddee4; --text-strong: #fafafc; --text-muted: #a0a2ad; --channel: #a0a2ad; --interactive: #bdbfc9;
-}
-:root.in-app[data-theme=midnight] {
-  --bg-rail: #090e1a; --bg-sidebar: #121a2c; --bg-main: #172136; --bg-members: #121a2c; --bg-card: #1b2740;
-  --bg-panel: #202d49; --bg-input: #23304c; --bg-pop: #253451;
-  --brand: #5068e0; --brand-hover: #4259cc; /* o azul claro de antes não deixava ler o texto branco dos botões */
-}
-:root.in-app[data-theme=contrast] { --bg-rail: #000; --bg-sidebar: #0d0d0d; --bg-main: #121212; --bg-members: #0d0d0d; --bg-card: #1a1a1a; --bg-panel: #1c1c1c; --bg-input: #242424; --bg-pop: #1c1c1c; --brand: #7452f0; --brand-hover: #6443dd; }
-/* O contorno de cada painel: um fio de luz em cima. No Alto contraste, a borda inteira. */
-:root.in-app { --edge-panel: inset 0 1px 0 rgba(255, 255, 255, .045); --edge-pop: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .06); }
-:root.in-app[data-theme=contrast] { --edge-panel: inset 0 0 0 1px var(--divider); --edge-pop: inset 0 0 0 1px var(--divider); }
-/* Menus e cartões que abrem por cima usam a superfície mais clara. */
-.in-app :is(#context-menu, #context-submenu, #autocomplete, #profile-card, #emoji-picker, #gif-picker, #tooltip, #toast, .incoming-call, #call-float, .select-menu) { --bg-floating: var(--bg-pop); }
+/* ---------- Medidas ---------- */
+:root.in-app { --r-panel: 16px; --r-card: 14px; --r-ctl: 11px; --r-item: 9px; --frame: 8px; --base: var(--bg-floating); --edge-panel: var(--edge-light); }
+:root.in-app[data-theme=contrast] { --edge-panel: inset 0 0 0 1px var(--divider); }
 
 /* ---------- A mesa e os painéis ---------- */
 @media (min-width: 641px) {
   .in-app { --rail-w: 64px; --side-w: 256px; --dock-gap: 8px; }
-  .in-app body { background: var(--bg-rail); }
-  .in-app #app, .in-app #app.hide-members { padding: var(--frame) var(--frame) var(--frame) 0; column-gap: var(--frame); background: var(--bg-rail); box-sizing: border-box; }
+  .in-app body { background: var(--base); }
+  .in-app #app, .in-app #app.hide-members { padding: var(--frame) var(--frame) var(--frame) 0; column-gap: var(--frame); background: var(--base); box-sizing: border-box; }
   .in-app #app { grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr) 244px; }
   .in-app #app.hide-members { grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr); }
   .in-app :is(#sidebar, #main, #members) { border: 0; border-radius: var(--r-panel); box-shadow: none; overflow: hidden; }
@@ -40,22 +25,22 @@
   .in-app { --rail-w: 60px; --side-w: 232px; }
   .in-app #app, .in-app #app.hide-members { grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr); }
 }
-.in-app .dock-card { border: 0; border-radius: var(--r-panel); background: var(--bg-card); box-shadow: var(--edge-panel); }
+.in-app .dock-card { border: 0; border-radius: var(--r-panel); background: var(--bg-panel); box-shadow: var(--edge-panel); }
 
 /* ---------- Servidores ---------- */
 .in-app #servers { background: none; padding-top: 6px; gap: 13px; }
 .in-app #server-list { gap: 13px; }
 @media (min-width: 641px) { .in-app #servers .rail-item { width: var(--rail-w); } }
-.in-app #servers .rail-icon { width: 46px; height: 46px; border-radius: 15px; background: var(--bg-card); }
+.in-app #servers .rail-icon { width: 46px; height: 46px; border-radius: 15px; background: var(--bg-panel); }
 .in-app #servers .rail-icon.has-image { background: none; }
 .in-app #servers .rail-icon img { border-radius: inherit; }
 .in-app #servers .rail-item:hover .rail-icon { border-radius: 15px; }
 /* Onde você está: um anel claro em volta do ícone. A pílula fica só para as novidades. */
-.in-app #servers .rail-item.active .rail-icon { box-shadow: 0 0 0 2.5px var(--bg-rail), 0 0 0 4.5px var(--text-strong); }
+.in-app #servers .rail-item.active .rail-icon { box-shadow: 0 0 0 2.5px var(--base), 0 0 0 4.5px var(--text-strong); }
 .in-app #servers .rail-item.active .rail-pill { transform: scaleY(0); }
-.in-app .rail-badge { right: 4px; bottom: -5px; box-shadow: 0 0 0 3px var(--bg-rail); }
+.in-app .rail-badge { right: 4px; bottom: -5px; box-shadow: 0 0 0 3px var(--base); }
 .in-app .rail-item.home .rail-badge { right: 4px; bottom: -5px; }
-.in-app .rail-call { left: 4px; bottom: -5px; box-shadow: 0 0 0 3px var(--bg-rail); }
+.in-app .rail-call { left: 4px; bottom: -5px; box-shadow: 0 0 0 3px var(--base); }
 .in-app .rail-sep { width: 24px; }
 .in-app .badge { background: #d2353f; min-width: 18px; height: 18px; border-radius: 9px; font-size: 11px; font-weight: 800; }
 
@@ -71,7 +56,7 @@
 .in-app .grouped-channel { min-height: 36px; margin: 1px 0; border-radius: var(--r-item); }
 .in-app .channel { border-radius: var(--r-item); }
 .in-app .channel-entry { padding: 7px 10px; gap: 10px; border-radius: var(--r-item); }
-.in-app .channel.active { background: var(--bg-input); color: var(--text-strong); font-weight: 600; box-shadow: var(--edge-panel); }
+.in-app .channel.active { background: var(--hover-strong); color: var(--text-strong); font-weight: 600; box-shadow: var(--edge-panel); }
 .in-app .channel.active .icon { color: var(--brand-text); }
 .in-app .channel.unread { font-weight: 650; color: var(--text-strong); }
 .in-app .channel.unread::before { left: -8px; width: 4px; height: 16px; margin-top: 0; top: 50%; transform: translateY(-50%); border-radius: 0 4px 4px 0; }
@@ -84,7 +69,7 @@
 }
 
 /* Sala com gente: vira um cartão. É onde a galera está, então é o que mais aparece na lista. */
-.in-app .group-channel-item.has-people { margin: 4px 0 6px; padding: 2px 2px 6px; border-radius: var(--r-card); background: var(--bg-card); box-shadow: var(--edge-panel); }
+.in-app .group-channel-item.has-people { margin: 4px 0 6px; padding: 2px 2px 6px; border-radius: var(--r-card); background: var(--bg-panel); box-shadow: var(--edge-panel); }
 .in-app .has-people > .channel { margin: 0; border-radius: 12px; color: var(--text-strong); font-weight: 600; box-shadow: none; }
 .in-app .has-people > .channel .icon { color: var(--green); }
 .in-app .has-people > .channel.active { background: none; }
@@ -93,16 +78,15 @@
 .in-app .voice-user { height: 34px; gap: 10px; padding: 0 8px; border-radius: var(--r-item); font-weight: 500; color: var(--interactive); }
 .in-app .voice-user .avatar.small { width: 24px; height: 24px; }
 /* A sua sala, com o verde de quem está na voz. */
-.in-app .group-channel-item.my-room { background: color-mix(in srgb, var(--green) 6%, var(--bg-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 26%, transparent); }
+.in-app .group-channel-item.my-room { background: color-mix(in srgb, var(--green) 6%, var(--bg-panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 26%, transparent); }
 
 /* ---------- Rodapé: você e a chamada ---------- */
 .in-app #user-panel { height: 60px; padding: 0 10px 0 8px; }
 .in-app .me-card { border-radius: 12px; }
 .in-app .me-card .avatar { width: 36px; height: 36px; }
-.in-app .icon-btn { width: 34px; height: 34px; border-radius: var(--r-ctl); }
-.in-app .icon-btn.off { background: color-mix(in srgb, var(--red) 15%, transparent); }
+.in-app #user-panel .icon-btn { width: 34px; height: 34px; border-radius: var(--r-ctl); }
 .in-app #voice-panel { padding: 12px 12px 10px; }
-.in-app .vp-btn { height: 36px; border-radius: var(--r-ctl); font-weight: 600; background: var(--hover-strong); }
+.in-app .vp-btn { height: 36px; border-radius: var(--r-ctl); font-weight: 600; }
 
 /* ---------- Topo ---------- */
 .in-app #main-header { padding-inline: 20px 14px; border-bottom: 0; box-shadow: 0 1px 0 var(--divider); }
@@ -121,14 +105,13 @@
 .in-app .msg.mentioned { background: color-mix(in srgb, var(--yellow) 10%, transparent); }
 .in-app .msg.mentioned:hover { background: color-mix(in srgb, var(--yellow) 14%, transparent); }
 .in-app .msg.mentioned::before { top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; }
-.in-app .reply-ref { width: fit-content; max-width: 100%; margin-bottom: 4px; padding: 3px 10px; border-radius: 8px; background: var(--hover); font-size: 13px; }
+.in-app .reply-ref { width: fit-content; max-width: 100%; margin-bottom: 4px; padding: 3px 10px; border-radius: 8px; background: var(--bg-sidebar); font-size: 13px; }
 .in-app .reply-ref:hover { background: var(--hover-strong); }
 .in-app .reply-curve { left: -35px; width: 29px; border-top-left-radius: 9px; }
 .in-app .day-divider { display: grid; place-items: center; margin: 26px 20px 10px; border: 0; height: auto; }
-.in-app .day-divider span { position: static; transform: none; padding: 5px 14px; border-radius: 999px; background: var(--bg-card); font-size: 12px; font-weight: 600; }
+.in-app .day-divider span { position: static; transform: none; padding: 5px 14px; border-radius: 999px; background: var(--bg-sidebar); font-size: 12px; font-weight: 600; }
 .in-app .reaction { height: 30px; padding: 0 9px; border-radius: 10px; border-color: transparent; background: var(--bg-panel); }
 .in-app .reaction.mine { border-color: color-mix(in srgb, var(--brand) 75%, transparent); background: color-mix(in srgb, var(--brand) 20%, var(--bg-main)); }
-.in-app .msg-actions { border: 0; border-radius: 12px; padding: 3px; background: var(--bg-pop); box-shadow: var(--elev-1), var(--edge-pop); }
 
 /* Caixa de escrever: a peça que você mais usa, com altura de verdade. */
 .in-app #composer { padding-inline: 14px; }
@@ -148,152 +131,52 @@
 .in-app .member-name { font-weight: 600; }
 .in-app .feedback-link { right: 16px; bottom: 16px; }
 
-/* ---------- Chamada: a mesa inteira ---------- */
-.in-app #voice-view { background: var(--bg-sidebar); }
-.in-app #main:has(> #voice-view:not(.hidden)):not(.dm-call) > #main-header { background: var(--bg-sidebar); box-shadow: none; }
-.in-app #stage .tile:not(.screen) {
-  background: radial-gradient(95% 80% at 50% 116%, color-mix(in srgb, var(--tile, var(--brand)) 52%, transparent), transparent 100%), color-mix(in srgb, var(--tile, var(--brand)) 13%, var(--bg-card));
-}
-.in-app #stage-controls { bottom: 18px; gap: 8px; padding: 8px; border: 0; border-radius: 24px; background: var(--bg-pop); box-shadow: var(--elev-2), var(--edge-pop); }
-.in-app .sc-btn { border-radius: 16px; background: var(--hover-strong); }
-.in-app .sc-btn.off { background: color-mix(in srgb, var(--red) 24%, var(--bg-pop)); color: color-mix(in srgb, var(--red) 65%, #fff); }
-.in-app .sc-btn.hangup { background: var(--red-dark); color: #fff; }
+/* ---------- Chamada: as pessoas dividem a tela toda, com a última fileira no meio ---------- */
 @container (min-width: 561px) {
-  .in-app #stage-controls .sc-btn { width: 54px; height: 50px; }
-  .in-app #stage-controls .sc-btn.hangup { width: 76px; margin-left: 6px; }
-  /* Pessoas: os blocos dividem o palco todo, com a última fileira no meio. */
-  .in-app #main:not(.dm-call) #voice-view #stage[data-layout="people"] { padding: 4px 14px 92px; }
-  .in-app #main:not(.dm-call) #stage[data-layout="people"] #stage-primary { --cols: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; align-content: stretch; gap: 10px; }
-  .in-app #main:not(.dm-call) #stage[data-layout="people"] #stage-primary:has(> .tile:nth-child(5)) { --cols: 3; }
-  .in-app #main:not(.dm-call) #stage[data-layout="people"] #stage-primary:has(> .tile:nth-child(10)) { --cols: 4; }
+  .in-app #main:not(.dm-call) #stage[data-layout="people"] #stage-primary { --cols: 2; --av: 124px; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; align-content: stretch; gap: 10px; }
+  .in-app #main:not(.dm-call) #stage[data-layout="people"] #stage-primary:has(> .tile:nth-child(5)) { --cols: 3; --av: 96px; }
+  .in-app #main:not(.dm-call) #stage[data-layout="people"] #stage-primary:has(> .tile:nth-child(10)) { --cols: 4; --av: 72px; }
   .in-app #main:not(.dm-call) #voice-view #stage[data-layout="people"] #stage-primary > .tile:not(:fullscreen, .immersive, .cinema) {
     flex: 0 1 calc((100% - 10px * (var(--cols) - 1)) / var(--cols)); width: auto; height: auto; min-height: 150px; max-height: none; aspect-ratio: auto; border-radius: var(--r-card);
   }
   .in-app #main:not(.dm-call) #voice-view #stage[data-layout="people"] #stage-primary > .tile:only-child:not(:fullscreen, .immersive, .cinema) { flex-basis: 100%; }
-  .in-app #main:not(.dm-call) #stage[data-layout="people"] #stage-primary { --av: 124px; }
-  .in-app #main:not(.dm-call) #stage[data-layout="people"] #stage-primary:has(> .tile:nth-child(5)) { --av: 96px; }
-  .in-app #main:not(.dm-call) #stage[data-layout="people"] #stage-primary:has(> .tile:nth-child(10)) { --av: 72px; }
   .in-app #main:not(.dm-call) #stage[data-layout="people"] #stage-primary > .tile > .avatar { width: auto; height: min(var(--av), 48%); aspect-ratio: 1; font-size: calc(var(--av) * .36); }
   /* A enquete aberta empurra o palco em vez de cobrir o rosto das pessoas. */
-  .in-app #main:not(.dm-call) #voice-view:has(> #stage[data-layout="people"]) > #call-poll { position: relative; top: 0; left: 0; order: -1; align-self: center; margin: 2px 0 10px; transform: none; animation-name: visual-drop; backdrop-filter: none; }
+  .in-app #main:not(.dm-call) #voice-view:has(> #stage[data-layout="people"]) > #call-poll { position: relative; top: 0; left: 0; order: -1; align-self: center; margin: 12px 0 0; transform: none; animation-name: visual-drop; }
   .in-app #main:not(.dm-call) #voice-view:has(> #stage[data-layout="people"]) > #call-poll.leaving { animation-name: visual-lift; }
 }
-.in-app #stage .tile .label { padding: 6px 11px; border-radius: 10px; font-size: 14px; font-weight: 600; background: rgba(0, 0, 0, .5); }
-.in-app #stage-strip { justify-content: safe center; }
-.in-app #stage-strip > .tile .label { padding: 3px 7px; font-size: 11px; border-radius: 7px; }
-
+/* O painel solto gasta 8 px de cada lado: o palco devolve essa folga, e a transmissão fica do tamanho de antes. */
+@media (min-width: 641px) {
+  .in-app #main:not(.dm-call) #stage-controls { bottom: 12px; }
+  .in-app #main:not(.dm-call) #voice-view #stage { padding-bottom: 92px; }
+  .in-app #main:not(.dm-call) #voice-view #stage:not([data-layout="people"]) { padding: 12px 4px 92px; }
+  .in-app #main:not(.dm-call) #voice-view:has(> #stage:not([data-layout="people"])) > #stage-toolbar { padding: 6px 10px 0 12px; }
+}
 @keyframes visual-drop { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
 @keyframes visual-lift { to { opacity: 0; transform: translateY(-8px) scale(.97); } }
-
-/* ---------- Menus ---------- */
-.in-app :is(#context-menu, #context-submenu) { padding: 6px; border: 0; border-radius: var(--r-card); background: var(--bg-pop); box-shadow: var(--elev-2), var(--edge-pop); }
-.in-app .menu-item { min-height: 36px; padding: 7px 10px; border-radius: var(--r-item); }
-.in-app .menu-item:hover, .in-app .menu-item:focus-visible { background: var(--hover-strong); color: var(--text-strong); }
-.in-app .menu-item.danger { color: color-mix(in srgb, var(--red) 86%, #fff); }
-.in-app .menu-item.danger:hover, .in-app .menu-item.danger:focus-visible { background: color-mix(in srgb, var(--red) 18%, transparent); color: color-mix(in srgb, var(--red) 70%, #fff); }
-.in-app .menu-item.preset:hover .muted-text { color: var(--text-muted); }
-.in-app .menu-sep { margin: 6px 8px; background: var(--divider); }
-.in-app :is(.menu-section, .pc-label) { font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--text-muted); }
-
-/* ---------- Cartão de perfil ---------- */
-.in-app #profile-card { --bg-sidebar: var(--bg-pop); border: 0; border-radius: 18px; }
-@media (min-width: 641px) { .in-app #profile-card { width: 316px; box-shadow: var(--elev-2), var(--edge-pop); } }
-.in-app .pc-banner { height: 108px; }
-.in-app .pc-avatar .avatar { width: 88px; height: 88px; }
-.in-app .pc-body { gap: 12px; }
-.in-app .pc-name { font-size: 22px; font-weight: 750; letter-spacing: -.02em; }
-.in-app .pc-btn { height: 40px; border-radius: var(--r-ctl); font-weight: 600; }
-.in-app :is(.pc-role, button.pc-role.add) { height: 28px; border-radius: 8px; }
-.in-app button.pc-role.add { width: 28px; }
-
-/* ---------- Janelas ---------- */
-.in-app :is(#create-channel, .confirm-overlay), .in-app .channel-dialog::backdrop { background: rgba(6, 6, 9, .72); }
-.in-app :is(#create-channel .card, .confirm-card, .channel-dialog, .server-dialog, .campv-card) { border: 0; border-radius: 20px; background: var(--bg-card); box-shadow: var(--elev-3), var(--edge-pop); }
-.in-app :is(#create-channel .card, .confirm-card, .channel-dialog, .server-dialog) h2 { font-size: 22px; font-weight: 750; letter-spacing: -.02em; }
-.in-app :is(#create-channel .field-title, #create-channel .card > label:not(.row):not(.type-option), .channel-dialog label, .server-dialog label) { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); }
-.in-app #create-channel :is(.card .type-option, .switch-row) { border-radius: var(--r-card); background: var(--hover); }
-.in-app #create-channel .card .type-option:has(input:checked) { background: color-mix(in srgb, var(--brand) 16%, var(--bg-card)); }
-.in-app #create-channel .buttons, .in-app .confirm-actions { background: none; border-top: 0; padding-top: 8px; }
-.in-app :is(#create-channel .buttons, .confirm-actions) button { height: 42px; border-radius: var(--r-ctl); }
-.in-app :is(#create-channel .buttons button:not(.secondary), .confirm-actions .btn-primary, .confirm-actions .btn-danger, .server-dialog .btn-primary) { box-shadow: none; }
-
-/* Campos: um rebaixo escuro que você preenche. Mesmo desenho em todas as telas. */
-.in-app :is(#create-channel .card, .channel-dialog, .server-dialog, .settings-content, .confirm-card, .admin-content) :is(input:not([type=checkbox], [type=radio], [type=range], [type=hidden], [type=color], [type=file]), select, textarea),
-.in-app :is(#settings-search, .friends-search input, .friends-add-box, .campv-select) {
-  border: 1px solid var(--divider); border-radius: var(--r-ctl); background: color-mix(in srgb, var(--bg-rail) 62%, var(--bg-main));
-}
-.in-app :is(.friends-add-box, .invite-field) input { border: 0 !important; background: none !important; }
-
-/* ---------- Configurações: a mesma mesa, com o painel solto ---------- */
-:root.in-app .settings-overlay { background: rgba(6, 6, 9, .76); }
-@media (min-width: 761px) {
-  .in-app .settings-shell { width: min(1200px, 100%); height: min(860px, 100%); grid-template-columns: 252px minmax(0, 1fr); border: 0; border-radius: 22px; background: var(--bg-rail); box-shadow: var(--elev-3), var(--edge-pop); }
-  .in-app .settings-nav { padding: 22px 10px 14px 14px; border: 0; background: none; }
-  .in-app .settings-main { margin: 8px 8px 8px 4px; border-radius: 16px; background: var(--bg-sidebar); box-shadow: var(--edge-panel); overflow: hidden; }
-  .in-app .card.settings-content { background: none; }
-}
-.in-app .settings-content { --bg-sidebar: var(--bg-card); }
-.in-app .settings-footer { background: none; }
-.in-app #settings-savebar { padding: 10px 10px 10px 18px; border: 0; border-radius: var(--r-card); background: var(--bg-pop); box-shadow: var(--elev-1), var(--edge-pop); }
-.in-app #settings-savebar span { font-size: 14px; font-weight: 600; }
-.in-app #settings-savebar button { height: 36px; padding: 0 14px; border-radius: var(--r-ctl); font-size: 13.5px; }
-.in-app .admin-nav-title { font-size: 17px; font-weight: 750; letter-spacing: -.015em; }
-.in-app .admin-stat { border: 0; border-radius: var(--r-card); box-shadow: var(--edge-panel); }
-.in-app .settings-brand div span { font-size: 12px; letter-spacing: 0; }
-.in-app .settings-nav h2 { display: none; }
-.in-app #settings-search { height: 40px; margin-top: 18px; padding: 0 12px; font-size: 14px; }
-.in-app .settings-nav-label { margin: 18px 10px 6px; font-size: 12.5px; font-weight: 600; letter-spacing: 0; }
-.in-app .settings-nav nav { gap: 2px; }
-.in-app .settings-nav button { padding: 9px 10px; gap: 12px; border-radius: var(--r-ctl); font-size: 14px; font-weight: 500; }
-.in-app .settings-nav button.active { background: var(--bg-input); font-weight: 600; box-shadow: var(--edge-panel); }
-.in-app .settings-nav button.active > .ico, .in-app .settings-nav button.active > span:first-child > .ico { color: var(--brand-text); }
-.in-app .settings-content .eyebrow { display: none; }
-.in-app .settings-content h1 { font-size: 28px; font-weight: 750; letter-spacing: -.025em; }
-.in-app .settings-content p.section-description { margin-top: -14px; font-size: 15px; }
-.in-app :is(.setting-group, .server-icon-editor) { padding: 20px 22px; border: 0; border-radius: 16px; background: var(--bg-card); box-shadow: var(--edge-panel); }
-.in-app .setting-group h3 { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
-.in-app .settings-content label { font-size: 13.5px; }
-.in-app .settings-content .setting-switch { font-size: 15px; }
-.in-app .settings-content :is(.setting-switch small, .hint) { font-size: 13px; }
-.in-app .admin-label { font-size: 13px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none; }
-.in-app .settings-exit > span { width: 36px; height: 36px; border: 0; background: var(--hover-strong); }
 
 /* ---------- Amigos: cartões que aproveitam a largura ---------- */
 .in-app #friends-tabs { padding: 14px 20px; gap: 4px; border-bottom: 0; }
 .in-app .ft-tab { height: 36px; padding: 0 14px; border-radius: var(--r-ctl); font-size: 14.5px; font-weight: 600; }
-.in-app .ft-tab.active { background: var(--bg-input); box-shadow: var(--edge-panel); }
-.in-app .ft-tab.add { margin-left: 8px; background: var(--brand); }
-.in-app .ft-tab.add:hover { background: var(--brand-hover); }
-.in-app .ft-tab.add.active { background: color-mix(in srgb, var(--brand) 20%, transparent); color: var(--brand-text); outline: 0; }
+.in-app .ft-tab.active { background: var(--hover-strong); box-shadow: var(--edge-panel); }
+/* Roxo só no tema padrão: nos outros dois o roxo é claro e o texto branco sumiria, então fica o verde de hoje. */
+.in-app .ft-tab.add { margin-left: 8px; }
+.in-app:not([data-theme=midnight], [data-theme=contrast]) .ft-tab.add { background: var(--brand); }
+.in-app:not([data-theme=midnight], [data-theme=contrast]) .ft-tab.add:hover { background: var(--brand-hover); }
+.in-app:not([data-theme=midnight], [data-theme=contrast]) .ft-tab.add.active { background: color-mix(in srgb, var(--brand) 20%, transparent); color: var(--brand-text); outline: 0; }
 .in-app .friends-search { margin: 4px 20px 6px; }
 .in-app .friends-search input { height: 44px; padding-left: 16px; font-size: 15px; }
 .in-app .friends-search .ico { top: 13px; right: 14px; }
 .in-app .friends-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 8px; padding: 0 20px; }
 .in-app .friends-list > :not(.friend-row) { grid-column: 1 / -1; }
 .in-app .friends-section { padding: 14px 2px 2px; font-size: 13px; font-weight: 600; letter-spacing: 0; }
-.in-app .friend-row { --ring: var(--bg-card); min-height: 72px; padding: 10px 14px; gap: 14px; border: 0; border-radius: var(--r-card); background: var(--bg-card); box-shadow: var(--edge-panel); }
-.in-app .friend-row:hover { --ring: var(--bg-input); background: var(--bg-input); }
+.in-app .friend-row { --ring: var(--bg-sidebar); min-height: 72px; padding: 10px 14px; gap: 14px; border: 0; border-radius: var(--r-card); background: var(--bg-sidebar); box-shadow: var(--edge-panel); }
+.in-app .friend-row:hover { --ring: var(--bg-rail); background: var(--bg-rail); }
 .in-app .friend-row .avatar { width: 44px; height: 44px; }
 .in-app .friend-row .status { width: 12px; height: 12px; }
 .in-app .friend-name { font-size: 16px; }
 .in-app .friend-btn { border-radius: var(--r-ctl); background: var(--hover-strong); }
 .in-app .friend-btn:hover { background: color-mix(in srgb, var(--text) 16%, transparent); }
-
-/* ---------- Emojis, GIFs e avisos ---------- */
-.in-app :is(#emoji-picker, #gif-picker) { border: 0; border-radius: 18px; box-shadow: var(--elev-2), var(--edge-pop); }
-.in-app #tooltip { padding: 7px 11px; border-radius: var(--r-item); box-shadow: var(--elev-1), var(--edge-pop); }
-.in-app #toast { padding: 12px 18px; border-radius: var(--r-card); font-weight: 600; box-shadow: var(--elev-2), var(--edge-pop); }
-
-/* Todo título pequeno do app usa o mesmo desenho: caixa normal, cinza, sem espaço extra entre as letras. */
-.in-app :is(.device-field-label, .poll-head, .poll-field-label, .share-setting-title, .my-games-open-head, .ep-section-title, .dj-section-title),
-.in-app #page-profile :is(.profile-preview-label, .profile-chat-label) { font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.in-app #autocomplete { border: 0; border-radius: var(--r-card); box-shadow: var(--elev-2), var(--edge-pop); }
-.in-app .incoming-call { border: 0; border-radius: 20px; padding: 18px; box-shadow: var(--elev-3), var(--edge-pop); }
-
-/* ---------- Começo do canal ---------- */
-.in-app .welcome { padding: 36px 24px 14px; }
-.in-app .welcome-icon { width: 68px; height: 68px; border-radius: 22px; }
-.in-app .welcome h2 { font-size: 30px; font-weight: 750; letter-spacing: -.03em; }
 
 /* ---------- Colunas da mensagem ---------- */
 .in-app .msg { grid-template-columns: 42px minmax(0, 1fr); }
@@ -307,11 +190,10 @@
   .in-app #dock { padding: 8px 8px max(8px, env(safe-area-inset-bottom)); border-radius: 0 0 20px 0; }
   .in-app #app #members { border-radius: 20px 0 0 0; }
   .in-app #composer { padding-inline: 10px; }
-  .in-app .icon-btn { width: 38px; height: 38px; }
+  .in-app #user-panel .icon-btn { width: 38px; height: 38px; }
   .in-app .friends-search, .in-app .friends-list { margin-inline: 0; padding-inline: 12px; }
   .in-app .ft-tab { padding: 0 8px; }
   .in-app .ft-tab.add { margin-left: 0; }
-  .in-app :is(.setting-group, .server-icon-editor) { padding: 16px; }
 }
 
 /* ---------- Entrada: ao abrir o app, os painéis assentam na mesa, um depois do outro ---------- */
@@ -321,11 +203,3 @@
   .in-app :is(#members, .dock-card) { animation-delay: .1s; }
 }
 @keyframes panel-in { from { opacity: 0; transform: translateY(12px); } }
-
-/* ---------- DJ, sugestões do chat e outras superfícies que abrem por cima ---------- */
-.in-app :is(#dj-panel, .dj-panel, .djd-panel) { background: var(--bg-pop); border: 0; border-radius: 18px; box-shadow: var(--elev-2), var(--edge-pop); }
-.in-app #autocomplete { left: 14px; right: 14px; bottom: calc(100% - 20px); background: var(--bg-pop); }
-.in-app .ac-item { height: 38px; border-radius: var(--r-item); }
-.in-app .feedback-card { border: 0; border-radius: 20px; background: var(--bg-card); box-shadow: var(--elev-3), var(--edge-pop); }
-.in-app .feedback-card textarea { border-radius: var(--r-ctl); background: color-mix(in srgb, var(--bg-rail) 62%, var(--bg-main)); }
-.in-app .incoming-call .ic-btn.video { background: var(--hover-strong); }
