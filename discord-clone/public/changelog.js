@@ -6,9 +6,10 @@ window.CHANGELOG = [
   {
     version: '3.0.0', date: '2026-12-22', name: 'Resenhex 3.0: agora é premium',
     celebrate: true,
-    summary: 'Mais um recado do dev: dei um banho de loja no Resenhex. O app está de cara nova, com o preto mais fundo, cada parte no seu lugar e as cores saindo da foto de vocês. A call ganhou sons novos e gasta cerca de metade do processador, então sobra mais PC pro jogo. Premium no visual, de graça como sempre. Entra numa call com a galera e vê como ficou.',
+    summary: 'Mais um recado do dev: dei um banho de loja no Resenhex. O app está de cara nova, com o preto mais fundo, cada parte no seu lugar e as cores saindo da foto de vocês. A transmissão ficou muito mais nítida: com internet boa, chega quase igual à tela de quem transmite. A call ganhou sons novos e gasta cerca de metade do processador, então sobra mais PC pro jogo. Premium no visual, de graça como sempre. Entra numa call com a galera e vê como ficou.',
     sections: [
       { kind: 'new', items: [
+        'Transmissão de tela muito mais nítida: cada pessoa que assiste recebe até 30 Mbps (antes eram 8), e "Mais nitidez" virou o padrão no computador. A transmissão se ajusta sozinha à internet de quem transmite e de quem assiste. No celular nada muda, para não gastar os dados móveis.',
         'Visual novo do app: canais, conversa e membros ficam em painéis separados, em tons de preto que mostram onde começa cada parte. O cartão de perfil, os Amigos e a chamada pegam a cor da foto de cada pessoa.',
         'Chamada em grade: com três pessoas, ficam duas em cima e uma embaixo, e os quadros se ajeitam sozinhos quando alguém entra ou sai.',
         'Amigos em cartões, com a foto maior.',
@@ -16,6 +17,7 @@ window.CHANGELOG = [
         'Silenciar a própria transmissão: um botão corta o som da sua tela para todo mundo que assiste, sem parar a imagem. Serve para acabar com o retorno.',
       ] },
       { kind: 'improved', items: [
+        'O limite de upload padrão passou de 50 para 200 Mbps. Se o jogo ou a internet da casa ficarem lentos enquanto você transmite, diminua em "Limite de upload disponível", nas Configurações.',
         'A chamada gasta cerca de metade do processador: as barrinhas verdes de quem fala agora seguem o volume da voz, em vez de se mexer sem parar.',
         'O Salão do Mudae aberto e o DJ tocando também ficaram mais leves.',
         'Os sons da chamada (entrar, sair, silenciar, transmitir e os outros) têm as mesmas notas, mais cheias.',
