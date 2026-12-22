@@ -35,6 +35,7 @@ function harness({ serverVersion = '1.13.8', codecs = ['video/VP8', 'video/VP9',
           const sender = { params: { degradationPreference: options.degradationPreference, encodings: [{}] }, getParameters() { return structuredClone(this.params); } };
           const publication = { source: options.source, track: { mediaStreamTrack: track, sender, async setDegradationPreference(value) { sender.params.degradationPreference = value; } } };
           publications.set(track.id, publication);
+          published.at(-1).publication = publication;
           return publication;
         },
         async unpublishTrack() {},
@@ -132,4 +133,18 @@ test('SFU voices play on the chosen speaker as soon as they arrive', async () =>
   await fallback.sfu.connect({ url: 'wss://sfu.test', token: 't' });
   fallback.handlers.trackSubscribed({ mediaStreamTrack: { kind: 'audio' } }, { source: 'microphone' }, { identity: 'ana' });
   assert.deepEqual(fallback.sinks, [], 'no speaker chosen: the system default stays');
+});
+
+test('SFU keeps a muted own stream silent when LiveKit re-enables the new source', async () => {
+  const h = harness();
+  await h.sfu.connect({ url: 'wss://sfu.test', token: 't' });
+  const first = h.track('audio', 1, 1), second = h.track('audio', 2, 2);
+  await h.sfu.publish('screen', h.stream(h.track('video', 1920, 1080), first));
+  assert.equal(first.enabled, true);
+  h.state.shareMuted = true;
+  second.enabled = false;
+  const publication = h.published.at(-1).publication;
+  publication.track.replaceTrack = async (track) => { track.enabled = true; }; // como o SDK faz
+  await h.sfu.publish('screen', h.stream(second));
+  assert.equal(second.enabled, false);
 });

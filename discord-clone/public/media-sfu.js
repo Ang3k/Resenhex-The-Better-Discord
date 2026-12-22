@@ -240,6 +240,8 @@ window.MediaSfu = function ({ state, renderStage, applyAudio, watchSpeaking, unw
           const publication = await publishTrack(current, track, opts);
           if (track.kind === 'video') { layouts.set(kind, layout(opts).key); await confirmDegradation(publication, opts.degradationPreference); }
         }
+        // O LiveKit religa a trilha ao trocar de fonte: a transmissão silenciada continua calada.
+        if (kind === 'screen' && track.kind === 'audio') track.enabled = !state.shareMuted;
         if (current !== room || epoch !== generation) throw new Error('A chamada mudou.');
       }
       // Changing from a source with audio to one without it removes the old audio.

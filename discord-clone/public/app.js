@@ -81,6 +81,7 @@
     lastTextChannel: null, // para onde o chat volta ao fechar o chat da sala
     outputVolume: Math.min(100, Math.max(0, Number(localStorage.getItem('outputVolume') ?? 100))),
     shareAudio: localStorage.getItem('shareAudio') !== 'false',
+    shareMuted: false, // o som da minha transmissão está calado (a tela segue); volta ao normal na próxima
     shareAudioDevice: window.ShareAudio?.load() || null, // no navegador: o som da transmissão vem deste dispositivo ({ id, label })
     cameraPreview: localStorage.getItem('cameraPreview') !== 'false', // prévia local antes de ligar a câmera
     // Espelho só na própria tela (como um espelho de verdade); quem está na chamada sempre vê sem espelho.
@@ -2927,12 +2928,13 @@
         // Como no bloco de cada pessoa: a etiqueta só é refeita quando o texto dela muda.
         const screenLabel = tile.querySelector('.label');
         const screenLabelText = self ? `Sua transmissão · ${SHARE_PRESETS[state.sharePreset].label}` : 'Tela de ' + m.name;
-        const screenLabelKey = JSON.stringify([!!v.paused, screenLabelText]);
+        const silent = self && !!ownStreamSound()?.muted;
+        const screenLabelKey = JSON.stringify([!!v.paused, screenLabelText, silent]);
         if (screenLabel.dataset.key !== screenLabelKey) {
           screenLabel.dataset.key = screenLabelKey;
           screenLabel.replaceChildren(
             el('span', { class: 'live-pill' + (v.paused ? ' paused' : '') }, v.paused ? 'PAUSADO' : 'AO VIVO'),
-            Icon('screen', 16), el('span', { class: 'label-name', textContent: screenLabelText }));
+            Icon('screen', 16), el('span', { class: 'label-name', textContent: screenLabelText }), ...(silent ? [el('span', { class: 'label-silent' }, Icon('volumeX', 16), 'Sem som')] : []));
           screenLabel.querySelector('.ico').style.color = '#fff';
         }
         tile.setAttribute('aria-label', self ? 'Destacar sua transmissão' : 'Destacar tela de ' + m.name);
@@ -3142,12 +3144,25 @@
     renderStage();
   }
 
+  // Som da minha transmissão: calar aqui cala para todo mundo que assiste, sem parar a tela. null: ela foi sem som.
+  function ownStreamSound() {
+    if (!state.local.screen?.getAudioTracks().length) return null;
+    const muted = state.shareMuted;
+    return { muted, label: muted ? 'Ativar som da sua transmissão' : 'Silenciar sua transmissão', icon: muted ? 'volumeX' : 'volume' };
+  }
+  function toggleShareMute() {
+    state.shareMuted = !state.shareMuted;
+    applyAudio();
+    renderStage();
+  }
+
   // Botões que aparecem ao passar o mouse sobre um bloco.
   function renderTileControls(tile, o) {
     const pinned = state.pinned === tile.dataset.key;
     const sound = streamSound(o.accountId), muted = sound.muted;
     const vol = state.streamVolume[o.accountId] ?? 1;
-    const sig = JSON.stringify([o, pinned, sound, !!document.fullscreenElement]);
+    const mine = o.kind === 'screen' && o.self ? ownStreamSound() : null;
+    const sig = JSON.stringify([o, pinned, sound, mine, !!document.fullscreenElement]);
     if (tile.dataset.ctl === sig) return;
     tile.dataset.ctl = sig;
     const box = tile.querySelector('.tile-controls');
@@ -3163,6 +3178,7 @@
       slider.disabled = !!sound.locked;
     }
     if (o.kind === 'screen' && o.self) {
+      if (mine) items.push(btn(mine.label, mine.icon, toggleShareMute, 'tc-mute' + (mine.muted ? ' off' : '')));
       items.push(btn('Qualidade / trocar tela', 'settings', (e) => openShareMenu(e.currentTarget), 'tc-quality'));
     }
     if (o.kind === 'screen' && !o.self && !o.hidden) {
@@ -3208,6 +3224,8 @@
       if (!sound.locked) items.push(menuItem(sound.label, sound.muted ? 'volume' : 'volumeX', () => toggleStreamMute(m.id)));
       items.push(menuItem('Qualidade para assistir', 'settings', () => openWatchQualityMenu(v.sid, tile)));
     }
+    const mine = self && ownStreamSound();
+    if (mine) items.push(menuItem(mine.label, mine.muted ? 'volume' : 'volumeX', toggleShareMute));
     items.push(menuItem(pinned ? 'Desafixar' : 'Fixar', pinned ? 'pinOff' : 'pin', () => togglePin(tile.dataset.key)));
     if (!hidden) {
       if (document.pictureInPictureEnabled) items.push(menuItem('Abrir em janela flutuante', 'pip', () => togglePip(tile.querySelector('video'))));
@@ -5749,6 +5767,7 @@
     const blocked = !state.me || !state.server || selfSilent();
     noise.pipes.get(state.micStream)?.fx?.setBlocked?.(blocked);
     state.micStream?.getAudioTracks().forEach((t) => (t.enabled = !blocked));
+    state.local.screen?.getAudioTracks().forEach((t) => (t.enabled = !state.shareMuted));
     if (micTest) routeAudio('mic-test', micTest.audio, micTest.stream, false, 1);
     if (!state.server || !state.me) return;
     const me = callMe();
@@ -7061,6 +7080,7 @@
     }
     const rect = anchor.getBoundingClientRect();
     const placeMenu = () => showMenuAt(rect.left, rect.top - menu.offsetHeight - 8);
+    const mine = live ? ownStreamSound() : null;
     // No navegador, a escolha do som fica aqui (no app, fica na janela de escolha da tela).
     const sound = !PHONE_SHARE && !window.DesktopApp?.available && window.ShareAudio ? shareSoundField(live, placeMenu) : null;
     menu.replaceChildren(
@@ -7077,6 +7097,7 @@
       ...(live
         ? [el('div', { class: 'menu-sep' }),
           // No celular a fonte é escolhida na pergunta do Android: para trocar, para e transmite de novo.
+          ...(mine ? [menuItem(mine.label, mine.muted ? 'volume' : 'volumeX', toggleShareMute)] : []),
           ...(PHONE_SHARE ? [] : [menuItem('Trocar tela/aplicativo', 'refresh', () => switchScreen())]),
           el('button', { class: 'menu-item danger', textContent: '⏹ Parar transmissão', onclick: () => { closeMenu(); stopVideo('screen'); } })]
         : [...(sound ? [el('div', { class: 'menu-sep' })] : []), el('div', { class: 'menu-tip', textContent: PHONE_SHARE

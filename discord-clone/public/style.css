@@ -482,6 +482,7 @@ html[data-mirror-camera="false"] :is(.tile video.cam.mirror, .campv-video, .came
 .tc-btn:hover { background: rgba(0, 0, 0, .9); }
 .tc-btn.active { background: var(--brand); }
 .tc-btn.off { color: var(--red); }
+.label-silent { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .tc-btn .slash { stroke: currentColor; }
 .tc-volume { position: relative; display: flex; align-items: center; border-radius: 8px; background: rgba(0, 0, 0, .65); }
 .tc-volume .tc-btn { background: transparent; }

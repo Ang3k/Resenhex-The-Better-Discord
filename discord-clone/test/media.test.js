@@ -1245,3 +1245,23 @@ test('browser sound: window audio is asked for, retried without it when unknown,
   assert.equal(opened.length, 0);
   h.media.stopVideo('screen');
 });
+
+test('a muted own stream stays silent on the new source and comes back with sound on the next stream', async () => {
+  const h = mediaHarness();
+  h.self.viewers = ['viewer']; h.media.syncScreenSubscriptions(); await settle(h);
+  h.state.shareMuted = true;
+  const next = h.stream([h.track('video'), h.track('audio')]), sound = next.getAudioTracks()[0];
+  let whenSent;
+  for (const sender of h.peer.senders.screen) {
+    const replace = sender.replaceTrack;
+    sender.replaceTrack = function (track) { if (track === sound) whenSent = track.enabled; return replace.call(this, track); };
+  }
+  h.context.navigator.mediaDevices.getDisplayMedia = async () => next;
+  await h.media.switchScreen(); await settle(h);
+  assert.equal(whenSent, false, 'silenced before anyone receives it');
+  assert.equal(h.state.local.screen.getAudioTracks()[0], sound);
+  assert.equal(sound.enabled, false);
+  assert.notEqual(h.state.local.screen.getVideoTracks()[0].enabled, false, 'the picture goes on');
+  h.media.stopVideo('screen');
+  assert.equal(h.state.shareMuted, false);
+});

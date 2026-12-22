@@ -524,6 +524,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     const changed = [];
     try {
       next = await captureScreen();
+      next.getAudioTracks().forEach((track) => { track.enabled = !state.shareMuted; }); // calada antes, calada na fonte nova
       if (state.local.screen !== current || epoch !== epochs.screen) { releaseCapture(next); return; }
       if (sfu?.active()) await sfu.publish('screen', next);
       for (const peer of state.peers.values()) {
@@ -542,6 +543,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
       current.desktopAudioCleanup?.();
       current.getTracks().forEach((track) => { track.onended = track.onmute = track.onunmute = null; current.removeTrack(track); track.stop(); });
       next.getTracks().forEach((track) => current.addTrack(track));
+      current.getAudioTracks().forEach((track) => { track.enabled = !state.shareMuted; }); // o botão pode ter mudado durante a troca
       // Quem começou a assistir enquanto a troca percorria as conexões recebeu as trilhas antigas,
       // que acabaram de parar: confere todo mundo de novo com as novas.
       for (const peer of state.peers.values()) peer.screenKey = null;
@@ -579,6 +581,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
 
   function stopVideo(kind, notify = true) {
     epochs[kind]++;
+    if (kind === 'screen') state.shareMuted = false; // a próxima transmissão começa com som
     const stream = state.local[kind];
     state.local[kind] = null;
     if (sfu?.active()) sfu.stop(kind).catch(() => {});
@@ -665,7 +668,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     if (!root) return;
     $('#media-health').textContent = state.mediaHealth;
     const sound = { native: 'som sem as vozes da chamada', filter: 'vozes da chamada tiradas pelo filtro do Resenhex', mixed: 'som com as vozes da chamada', tab: 'som da aba', app: 'som dos aplicativos selecionados' }[state.local.screen && state.shareAudioMode];
-    $('#diagnostics-summary').textContent = !state.voiceChannel ? 'Entre em uma chamada para ver as conexões.' : [sfu?.active() ? 'SFU · Uma conexão com o servidor de mídia' : `${state.peers.size} conexões`, `${viewers().length} espectadores da sua tela`, sound, state.videoEncoder, state.gpuCapabilities?.videoEncode ? `GPU no app: ${state.gpuCapabilities.videoEncode}` : ''].filter(Boolean).join(' · ');
+    $('#diagnostics-summary').textContent = !state.voiceChannel ? 'Entre em uma chamada para ver as conexões.' : [sfu?.active() ? 'SFU · Uma conexão com o servidor de mídia' : `${state.peers.size} conexões`, `${viewers().length} espectadores da sua tela`, sound && state.shareMuted ? 'som da transmissão silenciado por você' : sound, state.videoEncoder, state.gpuCapabilities?.videoEncode ? `GPU no app: ${state.gpuCapabilities.videoEncode}` : ''].filter(Boolean).join(' · ');
     const states = { connected: 'Conectado', connecting: 'Conectando', new: 'Preparando', disconnected: 'Reconectando', failed: 'Falha na conexão', closed: 'Encerrado' };
     root.replaceChildren(...[...state.peers].map(([sid, peer]) => {
       const stats = peer.stats || {};
