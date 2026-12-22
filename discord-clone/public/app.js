@@ -3213,7 +3213,7 @@
     const hidden = !self && !isWatching(v.sid);
     const pinned = state.pinned === tile.dataset.key;
     const menu = $('#context-menu');
-    const items = [el('div', { class: 'menu-section', textContent: self ? 'SUA TRANSMISSÃO' : 'TRANSMISSÃO DE ' + m.name.toUpperCase() })];
+    const items = [el('div', { class: 'menu-section as-is', textContent: self ? 'Sua transmissão' : 'Transmissão de ' + m.name })];
     if (!self && !hidden) {
       const sound = streamSound(m.id);
       const vol = Math.round((sound.muted ? 0 : state.streamVolume[m.id] ?? 1) * 100);

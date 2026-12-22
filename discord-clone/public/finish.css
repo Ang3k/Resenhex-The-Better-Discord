@@ -86,9 +86,16 @@
 .in-app .pc-name { font-size: 22px; font-weight: 680; letter-spacing: -.02em; }
 
 /* ---------- Rótulos: frase normal no lugar das maiúsculas espaçadas ---------- */
-.in-app :is(.eyebrow, .settings-brand div span, .settings-nav-label, .pc-label, .menu-section, .account-label, .preview-tag, .field-title, .device-field-label, .share-setting-title, .admin-label, .delete-list-title, .cl-versions-title) { font-size: 12.5px !important; font-weight: 550 !important; letter-spacing: 0 !important; color: var(--text-muted) !important; text-transform: lowercase; }
+.in-app :is(.eyebrow, .settings-brand div span, .settings-nav-label, .pc-label, .menu-section, .account-label, .preview-tag, .field-title, .device-field-label, .share-setting-title, .admin-label, .delete-list-title, .cl-versions-title) { font-size: 12.5px !important; font-weight: 550 !important; letter-spacing: 0 !important; text-transform: lowercase; }
+/* O título roxo do alto das configurações (.eyebrow), o aviso vermelho de apagar servidor e os rótulos por cima da
+   imagem de fundo do cartão ficam com a cor deles. O dono sentiu falta do roxo (22/12). */
+.in-app :is(.account-label, .preview-tag, .field-title, .device-field-label, .share-setting-title, .admin-label) { color: var(--text-muted) !important; }
 .in-app :is(.eyebrow, .settings-brand div span, .settings-nav-label, .pc-label, .menu-section, .account-label, .preview-tag, .field-title, .device-field-label, .share-setting-title, .admin-label, .delete-list-title, .cl-versions-title)::first-letter { text-transform: uppercase; }
 .in-app :is(#page-calls, #page-health, #page-lab) .eyebrow { text-transform: none; }
+/* Já escritos em frase, ou com nome de gente: a caixa das letras fica como veio. O rótulo solto precisa ser bloco para a
+   primeira letra maiúscula valer. */
+.in-app :is(.device-field-label, .share-setting-title, .menu-section.as-is) { text-transform: none; }
+.in-app .admin-label { display: inline-block; }
 .in-app .admin-table-head > * { font-size: 12.5px; font-weight: 550; letter-spacing: 0; text-transform: lowercase; }
 .in-app .admin-table-head > *::first-letter { text-transform: uppercase; }
 .in-app #page-profile :is(.profile-preview-label, .profile-chat-label) { font-size: 12.5px; font-weight: 550; letter-spacing: 0; text-transform: none; }
