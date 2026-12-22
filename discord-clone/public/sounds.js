@@ -1,6 +1,7 @@
 // Sons do app. Os da chamada são arquivos curtos de public/sfx/chamada (tools/sons-chamada.py) e o soundboard toca
 // gravações CC0 de public/sfx/board (tools/sons.js), os dois com a versão sintetizada de reserva se um arquivo falhar.
-// Os outros (menções, toque de ligação, Mudae) são gerados na hora com Web Audio.
+// Os outros (menções, toque de ligação, Mudae) são gerados na hora com Web Audio. A escolha e o volume do som das
+// mensagens ficam em notify-sounds.js.
 window.Sounds = (() => {
   let ctx = null;
   let callBus = null; // saída única da chamada, quando ligada (ver callOutput no app.js)
@@ -59,9 +60,14 @@ window.Sounds = (() => {
   };
   const PARTIALS = [[1, 1, 1], [2, 0.22, 0.45], [3, 0.07, 0.3], [4.2, 0.03, 0.18]]; // [múltiplo, volume, fração do decaimento]
 
-  function chime(c, out, notes, at) {
-    const bus = c.createGain();
-    bus.gain.value = 0.07;
+  // Mensagem e ligação saem na altura dos avisos do Windows (~-17,5 LUFS; até 22/12/2026 eram -30 e -33, muito baixas).
+  const CHIME_GAIN = { mention: 0.29, ring: 0.33 };
+  let ringVolume = 1; // Notificações e sons > Volume do toque de ligação
+
+  function chime(c, out, name, at, volume = 1) {
+    if (!(volume > 0)) return;
+    const notes = CHIMES[name], bus = c.createGain();
+    bus.gain.value = (CHIME_GAIN[name] || 0.07) * volume;
     const lowpass = c.createBiquadFilter();
     lowpass.type = 'lowpass';
     lowpass.frequency.value = 4200;
@@ -251,7 +257,7 @@ window.Sounds = (() => {
     const notes = PRESETS[name];
     try {
       const now = ctx.currentTime + 0.01;
-      if (CHIMES[name]) { chime(ctx, destination(), CHIMES[name], now); return; }
+      if (CHIMES[name]) { chime(ctx, destination(), name, now, name === 'ring' ? ringVolume : 1); return; }
       if (SPECIAL[name]) { SPECIAL[name](ctx, destination(), now); return; }
       for (const [freq, start, dur] of notes) {
         const osc = ctx.createOscillator();
@@ -272,12 +278,13 @@ window.Sounds = (() => {
 
   // Os sons de toque (ui-sounds.js) tocam pela mesma saída: draw(contexto, saída, quando). Se o contexto foi aberto só
   // por eles, fecha sozinho depois de 12 s parado, para não ficar um áudio ligado à toa fora da chamada.
+  // seconds: quanto o som dura, no máximo (até 10). always: toca mesmo com os sons desligados (o "Ouvir" das configurações).
   let tapCtx = null, tapTimer = null;
-  function through(draw) {
-    if (!enabled) return;
+  function through(draw, { seconds = 1, always = false } = {}) {
+    if (!enabled && !always) return;
     try {
       if (!ctx) ctx = tapCtx = new AudioContext();
-      lastUse = Math.max(lastUse, performance.now() - 9_000); // duram uma fração de segundo: seguram o contexto só 1 s
+      lastUse = Math.max(lastUse, performance.now() - 10_000 + seconds * 1000); // seguram o contexto só enquanto tocam
       if (ctx.state === 'suspended') ctx.resume();
       draw(ctx, destination(), ctx.currentTime + 0.005);
       clearTimeout(tapTimer);
@@ -578,6 +585,8 @@ window.Sounds = (() => {
   return {
     play,
     through,
+    chime,
+    set ringVolume(v) { ringVolume = v; },
     loop,
     route,
     release,

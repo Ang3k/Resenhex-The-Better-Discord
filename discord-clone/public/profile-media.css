@@ -53,7 +53,7 @@
 .sound-dialog-card > label { display: grid; gap: 10px; color: var(--interactive); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
 .sound-dialog-card input[type=text] { width: 100%; border: 1px solid var(--divider); border-radius: 8px; background: var(--bg-input); padding: 12px 14px; color: var(--text-strong); font-size: 16px; font-weight: 400; }
 .sound-dialog-card .sound-status { margin: -8px 0 0; }
-.sound-dialog-card .confirm-actions { justify-content: flex-end; gap: 10px; margin: 0; }
+.sound-dialog-card .confirm-actions { justify-content: flex-end; gap: 10px; margin: 0; padding: 0; background: none; border: 0; }
 .sound-preview { padding: 14px; display: grid; gap: 10px; background: var(--bg-panel); border-radius: 12px; }
 .sound-preview-title { display: flex; gap: 8px; align-items: center; color: var(--interactive); font-size: 13px; }
 /* Recorte do efeito (sound-trimmer.js): play com a duração embaixo, a onda com as duas bordas e,

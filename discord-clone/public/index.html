@@ -654,7 +654,7 @@
 <button id="tab-appearance" data-section="appearance" data-keywords="tema fonte compacto contraste" role="tab" aria-controls="page-appearance">
 <span data-icon="eye">
 </span>Aparência</button>
-<button id="tab-notifications" data-section="notifications" data-keywords="menções volume soundboard" role="tab" aria-controls="page-notifications">
+<button id="tab-notifications" data-section="notifications" data-keywords="menções volume soundboard mensagem som próprio ligação toque alto baixo" role="tab" aria-controls="page-notifications">
 <span data-icon="at">
 </span>Notificações e sons</button>
 <button id="tab-accessibility" data-section="accessibility" data-keywords="teclado falar movimento" role="tab" aria-controls="page-accessibility">
@@ -1141,6 +1141,31 @@
 <h1>Notificações e sons</h1>
 <p class="section-description">Escolha o que merece sua atenção.</p>
 <div class="setting-group">
+<h3>Som das mensagens</h3>
+<p class="hint vfx-intro">Toca quando chega mensagem numa conversa que não está aberta na sua frente. Clique num som para ouvir.</p>
+<input type="hidden" id="notify-sound" value="sino">
+<div id="notify-sound-grid" class="vfx-grid" role="radiogroup" aria-label="Som das mensagens"></div>
+<button type="button" id="notify-sound-change" class="secondary hidden">Trocar o meu som</button>
+<label>Volume das mensagens <output data-output="notify-volume" data-suffix="%">
+</output>
+<input id="notify-volume" type="range" min="0" max="200" step="5">
+</label>
+<label>Quando tocar<select id="notify-when">
+<option value="mentions">Só em menções e mensagens diretas</option>
+<option value="all">Em todas as mensagens (menos as do Mudae)</option>
+</select>
+</label>
+<label>Volume do toque de ligação <output data-output="ring-volume" data-suffix="%">
+</output>
+<input id="ring-volume" type="range" min="0" max="200" step="5">
+</label>
+<div class="vfx-test">
+<button type="button" id="notify-sound-test" class="secondary">Ouvir mensagem</button>
+<button type="button" id="ring-test" class="secondary">Ouvir ligação</button>
+<span class="hint">Ainda baixo em 200%? Veja o volume do aparelho e, no Windows, o do Resenhex no misturador de volume.</span>
+</div>
+</div>
+<div class="setting-group">
 <h3>Alertas e efeitos da chamada</h3>        <label class="row">
 <input type="checkbox" id="sb-toggle" checked> Ouvir efeitos sonoros (soundboard) dos outros</label>
         <label>Volume dos efeitos sonoros
@@ -1474,6 +1499,7 @@
   <script src="sounds.js">
 </script>
   <script src="ui-sounds.js"></script>
+  <script src="notify-sounds.js"></script>
   <script src="media-policy.js">
 </script>
   <script src="keybinds.js"></script>

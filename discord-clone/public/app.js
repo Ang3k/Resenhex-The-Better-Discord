@@ -968,7 +968,7 @@
       $('#messages').dataset.channel = '';
     }
     state.server = s;
-    if (soundUploadSession && (soundUploadSession.serverId !== s.serverId || !hasPerm('MANAGE_SOUNDBOARD'))) soundUploadSession.close();
+    if (soundUploadSession?.serverId && (soundUploadSession.serverId !== s.serverId || !hasPerm('MANAGE_SOUNDBOARD'))) soundUploadSession.close();
     if (!state.me) return;
     if (!s.serverId) state.home = true;
     if (s.serverId) localStorage.setItem('serverId', s.serverId); else localStorage.removeItem('serverId');
@@ -2714,13 +2714,12 @@
       if (isViewing(channel)) markRead(channel);
       else {
         const u = (state.unread[channel] ||= { unread: true, mentions: 0 });
-        if (mentionsMe(msg)) {
-          u.mentions++;
-          // "Não perturbe" conta a menção, mas não toca som nem mostra aviso.
-          if (!msg.call && state.presence !== 'dnd') {
-            Sounds.play('mention');
-            notify(msg, channel);
-          }
+        const direct = mentionsMe(msg);
+        if (direct) u.mentions++;
+        // "Não perturbe" conta a menção, mas não toca som nem mostra aviso.
+        if (!msg.call && state.presence !== 'dnd') {
+          if (direct || !msg.bot) NotifySounds.message(direct);
+          if (direct) notify(msg, channel);
         }
         renderChannels();
         renderHomeNav();
@@ -6618,14 +6617,32 @@
   function openSoundUpload() {
     if (!hasPerm('MANAGE_SOUNDBOARD') || !state.server.serverId) return;
     if ((state.server.soundboard || []).length >= 32) return toast('O servidor já tem 32 efeitos personalizados. Remova um para adicionar outro.');
+    const serverId = state.server.serverId;
+    openSoundDialog({
+      serverId, title: 'Adicionar efeito sonoro', subtitle: 'Um som com a cara de ' + serverName() + '.',
+      note: 'Escolha até 8 segundos de qualquer áudio ou vídeo. Disponível para a turma nos canais de voz.',
+      nameLabel: 'NOME DO EFEITO', placeholder: 'Ex.: risada da turma', submitText: 'Adicionar ao servidor', saving: 'Adicionando o efeito ao servidor…',
+      async save(clip, name) {
+        const response = await fetch('/servers/' + serverId + '/sounds', { method: 'POST', headers: { 'x-token': localStorage.getItem('token'), 'x-sound-name': encodeURIComponent(name) }, body: clip.blob });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || 'Não foi possível adicionar o efeito.');
+      },
+      done() {
+        toast('Efeito sonoro adicionado ao servidor!', 'info');
+        if (adminOpen() && admin.page === 'soundboard') renderServerSettings(true);
+      },
+    });
+  }
+  // Escolher um áudio ou vídeo, recortar até 8 s e dar um nome. save(clip, nome) guarda; done() vem depois de fechar.
+  function openSoundDialog({ serverId = null, title, subtitle, note, nameLabel, placeholder, submitText, saving, save, done }) {
     soundUploadSession?.close();
-    const serverId = state.server.serverId, focus = document.activeElement;
+    const focus = document.activeElement;
     const roots = [$('#app'), $('#settings'), $('#server-settings')].map((element) => [element, element.inert]);
     roots.forEach(([element]) => { element.inert = true; });
     // Qualquer áudio ou vídeo: o arquivo inteiro é lido uma vez e o recorte escolhe até 8 s dele.
     let source = null, trimmer = null, autoName = '', epoch = 0, busy = false, closed = false;
     const status = el('p', { class: 'sound-status', role: 'status', ariaLive: 'polite' });
-    const name = el('input', { id: 'sound-upload-name', type: 'text', maxLength: 32, required: true, placeholder: 'Ex.: risada da turma', autocomplete: 'off' });
+    const name = el('input', { id: 'sound-upload-name', type: 'text', maxLength: 32, required: true, placeholder, autocomplete: 'off' });
     const file = el('input', { id: 'sound-upload-file', type: 'file', accept: 'audio/*,video/*,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov', hidden: true });
     const chosen = el('strong', { textContent: 'Escolha um áudio ou vídeo' });
     const details = el('small', { textContent: 'MP3, WAV, OGG, M4A, MP4 ou WEBM · até 50 MB' });
@@ -6636,10 +6653,10 @@
     const change = el('button', { type: 'button', class: 'sound-file-change', textContent: 'Trocar', ariaLabel: 'Trocar arquivo', onclick: () => file.click() });
     const fileField = el('div', { class: 'sound-file-field hidden' }, el('span', { class: 'sound-field-label', textContent: 'ARQUIVO' }),
       el('div', { class: 'sound-file-row' }, fileIcon, fileName, fileLength, change));
-    const submit = el('button', { type: 'submit', class: 'btn-primary', textContent: 'Adicionar ao servidor', disabled: true });
+    const submit = el('button', { type: 'submit', class: 'btn-primary', textContent: submitText, disabled: true });
     const choose = el('button', { type: 'button', class: 'sound-dropzone', onclick: () => file.click() },
       el('span', { class: 'sound-upload-icon' }, Icon('upload', 28)), chosen, details, el('span', { textContent: 'Selecionar arquivo', class: 'sound-select-label' }));
-    const readyText = () => (source?.duration > SoundTrimmer.MAX ? 'Escolha o trecho e dê um nome ao efeito.' : 'Confira a pré-escuta e dê um nome ao efeito.');
+    const readyText = () => (source?.duration > SoundTrimmer.MAX ? 'Escolha o trecho e dê um nome ao som.' : 'Confira a pré-escuta e dê um nome ao som.');
     const isVideo = (selected) => /^video\//.test(selected.type) || /\.(mp4|webm|mov|mkv)$/i.test(selected.name || '');
     async function selectFile(selected) {
       if (!selected || busy) return;
@@ -6656,7 +6673,7 @@
         trimmer = SoundTrimmer.create({ el, Icon, source, audio, encode: Sounds.encodeClip, onChange: () => { status.textContent = readyText(); }, onError: (message) => { status.textContent = message; } });
         trimSlot.replaceChildren(trimmer.node);
         // O nome sugerido acompanha a troca de arquivo até a pessoa escrever o dela.
-        if (!name.value || name.value === autoName) name.value = autoName = (selected.name || 'Meu efeito').replace(/\.[^.]+$/, '').slice(0, 32);
+        if (!name.value || name.value === autoName) name.value = autoName = (selected.name || 'Meu som').replace(/\.[^.]+$/, '').slice(0, 32);
         fileIcon.replaceChildren(Icon(isVideo(selected) ? 'clapperboard' : 'music', 18));
         fileName.textContent = fileName.title = selected.name || 'Arquivo selecionado';
         fileLength.textContent = SoundTrimmer.clock(result.duration);
@@ -6677,20 +6694,17 @@
       try { const { start, end } = trimmer.range(); clip = Sounds.encodeClip(source, start, end); }
       catch (error) { status.textContent = error.message; return; }
       busy = true; submit.disabled = change.disabled = cancel.disabled = name.disabled = true; trimmer.stop(); trimSlot.inert = true;
-      status.textContent = 'Adicionando o efeito ao servidor…';
+      status.textContent = saving;
       try {
-        const response = await fetch('/servers/' + serverId + '/sounds', { method: 'POST', headers: { 'x-token': localStorage.getItem('token'), 'x-sound-name': encodeURIComponent(name.value.trim()) }, body: clip.blob });
-        const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.error || 'Não foi possível adicionar o efeito.');
-        busy = false; close(); toast('Efeito sonoro adicionado ao servidor!', 'info');
-        if (adminOpen() && admin.page === 'soundboard') renderServerSettings(true);
+        await save(clip, name.value.trim());
+        busy = false; close(); done();
       } catch (error) { status.textContent = error.message || 'Confira a conexão e tente novamente.'; }
       finally { busy = false; submit.disabled = change.disabled = cancel.disabled = name.disabled = false; trimSlot.inert = false; }
     } },
     el('div', { class: 'sound-dialog-head' }, el('span', { class: 'sound-dialog-emblem' }, Icon('music', 28)),
-      el('div', {}, el('h2', { id: 'sound-upload-title', textContent: 'Adicionar efeito sonoro' }), el('p', { textContent: 'Um som com a cara de ' + serverName() + '.' }))),
-    el('div', { class: 'sound-limit-note' }, Icon('info', 16), 'Escolha até 8 segundos de qualquer áudio ou vídeo. Disponível para a turma nos canais de voz.'),
-    choose, file, preview, fileField, el('label', { htmlFor: name.id, textContent: 'NOME DO EFEITO' }, name), status,
+      el('div', {}, el('h2', { id: 'sound-upload-title', textContent: title }), el('p', { textContent: subtitle }))),
+    el('div', { class: 'sound-limit-note' }, Icon('info', 16), note),
+    choose, file, preview, fileField, el('label', { htmlFor: name.id, textContent: nameLabel }, name), status,
     el('div', { class: 'confirm-actions' }, cancel, submit));
     // Soltar um arquivo em qualquer ponto da janela também serve, antes ou depois de escolher.
     form.ondragover = (event) => { event.preventDefault(); choose.classList.add('dragging'); };
@@ -7594,7 +7608,7 @@
     'sens-auto': 'sensAuto', 'sens-range': 'sensThreshold', 'input-mode': 'inputMode',
     'ptt-code': 'pttCode', 'ptt-label': 'pttLabel', 'keybinds-data': 'keybinds', 'upload-select': 'uploadMbps',
     'share-preset': 'sharePreset', 'share-audio': 'shareAudio', 'allow-clips': 'allowClips', 'call-pip-toggle': 'callPip', 'stream-stats': 'showStreamStats', 'camera-preview-toggle': 'cameraPreview', 'camera-mirror-toggle': 'mirrorCamera',
-    'sounds-toggle': 'sounds', 'ui-sounds-toggle': 'uiSounds', 'notify-toggle': 'notify', 'sb-toggle': 'soundboard', 'sb-volume': 'sbVolume',
+    'sounds-toggle': 'sounds', 'ui-sounds-toggle': 'uiSounds', 'notify-toggle': 'notify', 'notify-sound': 'notifySound', 'notify-volume': 'notifyVolume', 'notify-when': 'notifyWhen', 'ring-volume': 'ringVolume', 'sb-toggle': 'soundboard', 'sb-volume': 'sbVolume',
     'output-volume': 'outputVolume', 'theme-select': 'theme', 'density-select': 'density',
     'font-size': 'fontSize', 'reduce-motion': 'reduceMotion', 'overlay-toggle': 'overlayEnabled', 'overlay-x': 'overlayX', 'overlay-y': 'overlayY',
     'overlay-show': 'overlayShow', 'overlay-names': 'overlayNames', 'overlay-animated': 'overlayAnimated', 'overlay-opacity': 'overlayOpacity',
@@ -7856,7 +7870,7 @@
   for (const id of ['mic-select', 'speaker-select', 'camera-select']) document.getElementById(id).replaceChildren(new Option('Padrão do sistema', ''));
 
   function readPreferences() {
-    return { ...state, color: meMember()?.color || '#5865f2', bio: meMember()?.bio || '', avatar: meMember()?.avatarUrl || '', avatarCrop: meMember()?.avatarCrop ? JSON.stringify(meMember().avatarCrop) : '', ...Object.assign({}, ...profileImages.map((draft) => draft.read())), sounds: Sounds.enabled, uiSounds: window.UISounds?.enabled ?? true,
+    return { ...state, color: meMember()?.color || '#5865f2', bio: meMember()?.bio || '', avatar: meMember()?.avatarUrl || '', avatarCrop: meMember()?.avatarCrop ? JSON.stringify(meMember().avatarCrop) : '', ...Object.assign({}, ...profileImages.map((draft) => draft.read())), sounds: Sounds.enabled, uiSounds: window.UISounds?.enabled ?? true, ...NotifySounds.read(),
       soundboard: !state.sbMuted, sbVolume: Math.round(state.sbVolume * 100),
       inputMode: state.ptt.enabled ? 'ptt' : 'voice', pttCode: state.ptt.code, pttLabel: state.ptt.label,
       keybinds: JSON.stringify(state.keybinds) };
@@ -7865,6 +7879,7 @@
     Object.assign(document.documentElement.dataset, { theme: values.theme, density: values.density, reduceMotion: String(values.reduceMotion), streamStats: String(values.showStreamStats), mirrorCamera: String(values.mirrorCamera !== false) });
     document.documentElement.style.setProperty('--chat-size', values.fontSize + 'px');
     if (values.voiceFx !== undefined) renderVoiceFxGrid(values.voiceFx);
+    if (values.notifySound !== undefined) renderNotifySoundGrid(values.notifySound);
     if (values.avatar !== undefined) {
       const crop = values.avatarCrop ? JSON.parse(values.avatarCrop) : null;
       setAvatarContents($('#profile-preview-avatar'), values.avatar, meMember()?.name, crop);
@@ -8026,6 +8041,7 @@
     localStorage.setItem('sbMuted', state.sbMuted); localStorage.setItem('sbVolume', state.sbVolume);
     Sounds.enabled = values.sounds;
     if (window.UISounds) UISounds.enabled = values.uiSounds;
+    NotifySounds.apply(values);
     if (values.noiseMode === 'ai' || values.noiseMode === 'ai-lite') localStorage.setItem('lastAiMode', state.lastAiMode = values.noiseMode);
     for (const key of ['theme', 'density', 'fontSize', 'reduceMotion']) state[key] = values[key];
     localStorage.setItem('appearance', JSON.stringify({ theme: state.theme, density: state.density, fontSize: state.fontSize, reduceMotion: state.reduceMotion }));
@@ -8489,6 +8505,50 @@
     next.focus();
   });
   $('#voice-fx-test').onclick = () => toggleMicTest('settings');
+
+  // Som das mensagens (notify-sounds.js): o cartão escolhido já toca, no volume que está no controle.
+  function renderNotifySoundGrid(value = $('#notify-sound').value) {
+    const grid = $('#notify-sound-grid'), mine = NotifySounds.customName();
+    if (!grid.children.length) {
+      grid.replaceChildren(...Object.entries(NotifySounds.SOUNDS).map(([id, s]) => el('button', { type: 'button', class: 'vfx-card notify-sound-card', role: 'radio', data: { sound: id }, onclick: () => pickNotifySound(id) },
+        Icon(s.icon, 22), el('strong', { textContent: s.label }), el('small', { textContent: s.desc }))));
+    }
+    for (const card of grid.children) {
+      const on = card.dataset.sound === value;
+      card.classList.toggle('selected', on);
+      card.setAttribute('aria-checked', String(on));
+      card.tabIndex = on ? 0 : -1;
+      if (card.dataset.sound === 'custom') card.querySelector('small').textContent = mine || NotifySounds.SOUNDS.custom.desc;
+    }
+    $('#notify-sound-change').classList.toggle('hidden', !mine);
+  }
+  const previewNotifySound = () => NotifySounds.preview($('#notify-sound').value, Number($('#notify-volume').value));
+  function pickNotifySound(id) {
+    if (id === 'custom' && !NotifySounds.customName()) return chooseNotifySound();
+    $('#notify-sound').value = id;
+    $('#notify-sound').dispatchEvent(new Event('input', { bubbles: true }));
+    previewNotifySound();
+  }
+  const chooseNotifySound = () => openSoundDialog({
+    title: 'O seu som das mensagens', subtitle: 'Só você ouve, neste aparelho.',
+    note: 'Escolha até 8 segundos de qualquer áudio ou vídeo. Um som curto cansa menos.',
+    nameLabel: 'NOME DO SOM', placeholder: 'Ex.: chegou mensagem', submitText: 'Usar este som', saving: 'Guardando o som…',
+    save: (clip, name) => NotifySounds.saveCustom(clip.blob, name),
+    done: () => pickNotifySound('custom'),
+  });
+  $('#notify-sound-change').onclick = chooseNotifySound;
+  $('#notify-sound-test').onclick = previewNotifySound;
+  $('#ring-test').onclick = () => NotifySounds.previewRing(Number($('#ring-volume').value));
+  $('#notify-volume').addEventListener('change', previewNotifySound);
+  $('#ring-volume').addEventListener('change', () => $('#ring-test').click());
+  $('#notify-sound-grid').addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const cards = [...$('#notify-sound-grid').children], next = cards[(cards.indexOf(e.target.closest('.notify-sound-card')) + step + cards.length) % cards.length];
+    next.focus();
+    if (next.dataset.sound !== 'custom' || NotifySounds.customName()) pickNotifySound(next.dataset.sound);
+  });
 
   // Teste local compartilhado pelas configurações e pelo menu de efeitos da chamada.
   let micTest = null;
