@@ -816,6 +816,28 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     return { out, in: incoming };
   }
 
+  // De quem é a vez de testar a internet (MediaPolicy.bandWatch): uma conexão por vez, porque duas juntas se
+  // atrapalhariam na mesma subida. Só depois de medir todas, com os números do mesmo instante: comparando a
+  // estimativa nova de uma com a antiga das outras, duas quase iguais esperavam uma pela outra, e com três pessoas
+  // a última só testava aos 15 s (medido). Passa na frente quem está mais longe da parte dela; se ainda não
+  // pode testar (a estimativa está caindo, há fila), a vez é da seguinte.
+  function testUplinks(meters, now) {
+    const lack = (meter) => (meter.share > 0 && meter.available > 0 ? meter.available / meter.share : Infinity);
+    const testing = (peer) => !!(peer.bandCap || peer.band?.probe);
+    // Primeiro sai o resultado do teste em andamento, que libera a vez.
+    const order = meters.map((meter) => ({ meter, lack: lack(meter), testing: testing(meter.peer) })).sort((a, b) => b.testing - a.testing || a.lack - b.lack);
+    for (const { meter } of order) {
+      const { peer, share, wanted: full } = meter;
+      // Com várias pessoas, primeiro cada uma alcança a parte dela; depois mede já para o próximo passo do orçamento.
+      const others = order.filter((other) => other.meter !== meter && !(other.meter.peer.band?.fails > 0)).map((other) => other.lack);
+      const wanted = Math.min(full, watchers() > 1 && Math.min(Infinity, ...others) >= 1.05 ? share * MediaPolicy.UPLINK.up : share);
+      peer.band = MediaPolicy.bandWatch(peer.band, { active: meter.active, available: meter.available, rtt: meter.rtt, ceiling: (peer.bandCeiling || 0) * 1000,
+        wanted, canProbe: ![...state.peers.values()].some((other) => other.bandCap || (other !== peer && other.band?.probe)) }, now);
+      if (peer.band.ask) probeBand(peer, meter.available, full).catch((error) => console.warn('Teste da internet:', error.name));
+    }
+    return meters.map(({ sid, peer, available, sent, rtt, share, wanted }) => ({ sid, available, sent, rtt, share, wanted, tested: peer.band.fails > 0 }));
+  }
+
   let stepDownAt = -Infinity; // última descida da escada do Movimento, entre todos os espectadores
   async function updateStreamStats() {
     if (statsBusy) return;
@@ -824,7 +846,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     const now = performance.now();
     try {
       if (sfu?.active()) { await sfu.stats(); syncScreenSubscriptions(); if (!$('#settings')?.classList.contains('hidden')) renderDiagnostics(); return; }
-      const ladders = [], sharing = [];
+      const ladders = [], meters = [];
       await Promise.allSettled([...state.peers].map(async ([sid, peer]) => {
         const report = await peer.pc.getStats();
         if (!active(peer)) return;
@@ -887,20 +909,12 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
           if (peer.cpu.fallback) lighterCodec(codec);
           peer.heavy = MediaPolicy.sustained(peer.heavy, load.heavy && preset.hint === 'detail' && !state.screenMotion, now);
           if (peer.heavy.reached) heavyContent();
-          // Um teste da internet por vez: dois juntos se atrapalhariam na mesma subida.
+          // Quanto a internet desta conexão comporta e quanto ela pediria. De quem é a vez de testar se decide depois de medir
+          // todas (testUplinks).
           const estimated = peer.estimate && now - peer.estimate.at < 8000 ? peer.estimate.bitrate : null;
           const cap = peer.relayed ? MediaPolicy.RELAY.bitrate : Infinity;
-          const share = Math.min(cap, videoBitrates().get(sid)?.screen || 0), full = Math.min(cap, MediaPolicy.screenTarget(preset, demandOf(sid), peer.adaptation.level || 0).bitrate);
-          // Com várias pessoas, primeiro cada uma alcança a parte dela, a começar por quem está pior; depois
-          // mede já para o próximo passo do orçamento.
-          const lack = (id, bitrate) => { const cut = videoBitrates().get(id)?.screen; return cut > 0 && bitrate > 0 ? bitrate / cut : Infinity; };
-          const others = [...state.peers].filter(([id, other]) => other !== peer && viewers().includes(id) && !(other.band?.fails > 0)).map(([id, other]) => lack(id, other.estimate?.bitrate));
-          const worst = Math.min(Infinity, ...others), behind = worst < 1.05 && worst < lack(sid, estimated);
-          const wanted = Math.min(full, watchers() > 1 && worst >= 1.05 ? share * MediaPolicy.UPLINK.up : share);
-          peer.band = MediaPolicy.bandWatch(peer.band, { active: stats.screen.progressing, available: estimated, rtt: stats.rtt, ceiling: (peer.bandCeiling || 0) * 1000,
-            wanted, canProbe: !behind && ![...state.peers.values()].some((other) => other.bandCap || (other !== peer && other.band?.probe)) }, now);
-          sharing.push({ sid, available: estimated, sent: stats.screen.bitrate, rtt: stats.rtt, share, wanted: full, tested: peer.band.fails > 0 });
-          if (peer.band.ask) probeBand(peer, estimated, full).catch((error) => console.warn('Teste da internet:', error.name));
+          meters.push({ sid, peer, available: estimated, sent: stats.screen.bitrate, rtt: stats.rtt, active: stats.screen.progressing,
+            share: Math.min(cap, videoBitrates().get(sid)?.screen || 0), wanted: Math.min(cap, MediaPolicy.screenTarget(preset, demandOf(sid), peer.adaptation.level || 0).bitrate) });
           const awaitingCodec = peer.cpu.since != null;
           if (preset.adaptive && !awaitingCodec) {
             const demand = demandOf(sid), level = peer.adaptation.level || 0;
@@ -938,7 +952,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
       }));
       // A subida é uma só: um orçamento para todos, em vez de cada conexão tentar pegar tudo.
       const budget = MediaPolicy.uplinkBudget(uplink, watchers());
-      uplink = MediaPolicy.uplinkWatch(uplink, sharing, now);
+      uplink = MediaPolicy.uplinkWatch(uplink, testUplinks(meters, now), now);
       if (MediaPolicy.uplinkBudget(uplink, watchers()) !== budget) tuneSenders();
       // O processador e a internet de envio são de todos os espectadores. Quando vários engasgam juntos,
       // desce primeiro o bloco menor, que libera processador e banda com a menor perda visível; um de cada

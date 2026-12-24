@@ -533,6 +533,51 @@ function mediaHarness() {
 
 async function settle(h) { for (let i = 0; i < 4; i++) { await h.peer.mediaQueue; await Promise.resolve(); } }
 
+// Três pessoas assistindo, com as estimativas que o Chromium deu numa call de verdade: sobem devagar e caem um pouco
+// a cada ~6 s, quase iguais nas três. Um teste da internet que dá certo dobra a estimativa daquela conexão.
+async function threeWatching(estimates) {
+  const h = mediaHarness();
+  h.context.setTimeout = (fn) => setTimeout(fn, 0); // a espera de cada teste não é o assunto aqui
+  Object.assign(h.state, { sharePreset: 'p1080_60', uploadMbps: 200 });
+  const sids = Object.keys(estimates), probes = [], tested = new Set();
+  h.state.peers.clear();
+  for (const sid of sids) h.state.peers.set(sid, h.makePeer(sid));
+  h.self.viewers = [...sids];
+  for (const viewer of sids) h.events.get('screen:quality')({ viewer, demand: { mode: 'source', maxHeight: 1080, background: false } });
+  h.media.syncScreenSubscriptions();
+  const video = h.screen.getVideoTracks()[0].id;
+  let at = 0, frames = 0;
+  for (const [sid, peer] of h.state.peers) peer.negotiate = async () => { probes.push([at, sid]); tested.add(sid); };
+  for (let i = 0; i < estimates[sids[0]].length; i++) {
+    at = i * 1500; frames += 90; h.clock(at);
+    for (const [sid, peer] of h.state.peers) peer.pc.report = new Map([
+      ['transport', { id: 'transport', type: 'transport', selectedCandidatePairId: 'pair' }],
+      ['pair', { id: 'pair', type: 'candidate-pair', state: 'succeeded', currentRoundTripTime: .002, availableOutgoingBitrate: estimates[sid][i] * (tested.has(sid) ? 2 : 1) * 1e6 }],
+      ['source', { id: 'source', type: 'media-source', kind: 'video', trackIdentifier: video, framesPerSecond: 60 }],
+      ['codec', { id: 'codec', type: 'codec', mimeType: 'video/H264' }],
+      ['out', { id: 'out', type: 'outbound-rtp', kind: 'video', mediaSourceId: 'source', codecId: 'codec', timestamp: at, bytesSent: frames * 12_000, framesSent: frames, framesEncoded: frames, totalEncodeTime: frames * .005,
+        framesPerSecond: 60, frameWidth: 1920, frameHeight: 1080, qualityLimitationReason: 'none', powerEfficientEncoder: true, targetBitrate: 6e6 }],
+    ]);
+    await h.media.updateStreamStats();
+    for (const peer of h.state.peers.values()) await peer.mediaQueue;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  return { h, probes };
+}
+
+test('with several viewers every connection tests the internet in the first seconds, one at a time', async () => {
+  // Medido: a primeira conexão só testava aos 15 s. Cada uma comparava a sua estimativa nova com a antiga das
+  // outras, e duas quase iguais ficavam esperando uma pela outra.
+  const { probes } = await threeWatching({
+    a: [7.2, 7.5, 5.9, 6.5, 7.5, 8.4, 6.9, 7.8, 8.7, 7.0, 7.9],
+    b: [7.2, 7.3, 6.3, 7.2, 8.0, 8.6, 7.2, 8.0, 8.7, 7.3, 8.0],
+    c: [7.2, 7.2, 5.7, 6.3, 7.4, 8.3, 6.8, 7.7, 8.6, 7.1, 7.8],
+  });
+  const first = (sid) => probes.find(([, who]) => who === sid)?.[0] ?? Infinity;
+  assert.ok(Math.max(first('a'), first('b'), first('c')) <= 7_500, `first tests: ${JSON.stringify(probes)}`);
+  assert.equal(new Set(probes.map(([at]) => at)).size, probes.length, 'never two at the same time');
+});
+
 test('capture stays at the chosen preset while viewers resize; each viewer is scaled by its encoder', async () => {
   const h = mediaHarness();
   const track = h.screen.getVideoTracks()[0];
