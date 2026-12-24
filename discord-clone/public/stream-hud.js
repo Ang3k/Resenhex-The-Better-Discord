@@ -60,6 +60,11 @@ window.StreamHud = function (app) {
     if (!preset) return 'Ajustes';
     return preset.upTo ? preset.name : `${preset.name} · ${tight(o) ? now.low + 'p' : preset.size} / ${preset.fps}`;
   }
+  // Na ilha pequena entra só o que foi medido agora: sem ninguém assistindo não há número, e a imagem parada não tem fps.
+  function measured(o) {
+    const now = app.streamNow(o.sid);
+    return now?.height ? [now.height + 'p', now.fps ? steady(now.fps) + ' fps' : ''] : ['', ''];
+  }
   function note(o) {
     const now = app.streamNow(o.sid);
     if (!now?.low) return '';
@@ -136,7 +141,7 @@ window.StreamHud = function (app) {
       h.island = el('div', { class: 'hl hl-ilha', role: 'toolbar', ariaLabel: o.self ? 'Sua transmissão' : 'Transmissão de ' + o.member.name });
       // O teclado chega nos botões mesmo com a cápsula guardada; a ilha pequena é só para o mouse. Clicar nela já abre os Ajustes.
       h.dash = el('div', { class: 'hl hl-traco', ariaHidden: 'true', onclick: () => { come(h); adjust(h); } },
-        el('span', { class: 'hl-aba' }, el('i'), Icon('settings', 17), el('em', { textContent: 'Ajustes' })));
+        el('span', { class: 'hl-aba' }, el('i'), el('b', { class: 'hl-mede' }, el('span'), el('span')), Icon('settings', 17), el('em', { textContent: 'Ajustes' })));
       h.island.addEventListener('click', (e) => {
         if (!(performance.now() - h.came < 700 && near(h, e.clientX, e.clientY, 0, 0))) return;
         e.preventDefault(); e.stopPropagation(); adjust(h);
@@ -156,6 +161,8 @@ window.StreamHud = function (app) {
       if (focused) $(`[data-k="${focused}"]`, h.island)?.focus({ preventScroll: true });
     }
     // Os números mudam a cada medição: só o texto é trocado.
+    const numbers = measured(o);
+    [...h.dash.querySelectorAll('.hl-mede span')].forEach((node, i) => { if (node.textContent !== numbers[i]) node.textContent = numbers[i]; });
     const text = $('.hl-texto', h.island), gear = $('.hl-qual', h.island);
     if (text && text.textContent !== quality(o)) text.textContent = quality(o);
     if (gear) {
@@ -172,23 +179,31 @@ window.StreamHud = function (app) {
   let tabbing = false; // andando pelo teclado; clicar também dá foco, e aí ele não segura a cápsula aberta
   document.addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbing = true; }, true);
   document.addEventListener('pointerdown', () => { tabbing = false; }, true);
+  // Pela última posição do mouse, e não por :hover: a cápsula cresce debaixo dele, e o navegador só atualiza o :hover quando ele se mexe.
+  const under = (h) => { const r = h.island.getBoundingClientRect(); return !!h.inside && h.x >= r.left && h.x <= r.right && h.y >= r.top && h.y <= r.bottom; };
   const held = (h) => !!(panel?.h === h || h.notice || entryOf(h.o).paused || $('.sz-hud:hover', h.tile)
-    || (h.island && (h.island.matches(':hover') || (tabbing && h.island.contains(document.activeElement)) || $('.hl-fader:active', h.island))));
+    || (h.island && (under(h) || (tabbing && h.island.contains(document.activeElement)) || $('.hl-fader:active', h.island))));
   // Fica à vista por `ms` e volta para a ilha pequena, a não ser que algo a segure: o menu, o mouse em cima, o teclado, um aviso, a pausa.
   function stay(h, ms) {
     if (gone(h)) { h.tile.classList.remove('hl-some'); paintClock(h); }
     clearTimeout(h.goneTimer);
     if (!touch()) h.goneTimer = setTimeout(() => (held(h) ? stay(h, LEAVE) : tuck(h)), ms);
   }
+  // A cápsula cresce da largura que a ilha pequena tem na hora, que muda com os números e com a palavra Ajustes.
+  function fit(h) {
+    const width = h.dash?.firstChild.offsetWidth;
+    if (width) h.tile.style.setProperty('--ilha', width + 'px');
+  }
   function tuck(h) {
     clearTimeout(h.goneTimer); clearTimeout(h.openTimer);
+    fit(h);
     h.tile.classList.remove('hl-perto', 'hl-aberta');
     h.tile.classList.add('hl-some');
   }
   function come(h) {
     clearTimeout(h.comeTimer); h.comeTimer = 0;
     h.woke = performance.now();
-    if (gone(h)) h.came = h.woke;
+    if (gone(h)) { h.came = h.woke; fit(h); }
     if (!touch()) h.tile.classList.add('hl-perto');
     stay(h, IDLE);
   }
@@ -242,7 +257,7 @@ window.StreamHud = function (app) {
     const now = performance.now(), mine = onControls(e.target);
     if (!(now - h.moved < 200)) { h.moved = now; alive(h); }
     if (!(reaches(h, e.clientX, e.clientY) || (mine && !gone(h))) || (!mine && (e.buttons || now < h.zoomed))) { leave(h); return; }
-    h.inside = true;
+    h.inside = true; h.x = e.clientX; h.y = e.clientY;
     // Só de passar por ali ela não abre: o mouse precisa parar um instante.
     if (gone(h)) h.comeTimer ||= setTimeout(() => come(h), INTENT);
     else if (now - h.woke > 200 || !h.tile.classList.contains('hl-perto')) come(h);

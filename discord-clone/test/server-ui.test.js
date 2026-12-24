@@ -1091,6 +1091,8 @@ test('a cápsula fica guardada na ilha pequena: passar o mouse, dar zoom e arras
 
   move(600, 300); move(600, 125); await wait(250);
   assert.deepEqual([out(), open()], [false, true], 'parar nela abre a cápsula');
+  await app.passTime();
+  assert.deepEqual([out(), open()], [false, true], 'com o mouse parado em cima, sem mexer, continua aberta');
   // Quem foi direto clicar na engrenagem encontra a cápsula já aberta: o clique vale para os Ajustes, não para o botão que caiu ali.
   const menu = () => app.d.querySelector('.hl-painel:not(.leaving)');
   const press = (node) => node.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true, clientX: 600, clientY: 125 }));
@@ -1106,6 +1108,27 @@ test('a cápsula fica guardada na ilha pequena: passar o mouse, dar zoom e arras
   tile.querySelector('.hl-traco').click();
   assert.deepEqual([open(), !!menu()], [true, true], 'clicar nela abre a cápsula e já os Ajustes');
   assert.equal($('#stage').dataset.layout, 'focus');
+});
+
+test('a ilha pequena mostra a definição e o fps que estão chegando, e acompanha quando mudam', async (t) => {
+  const app = await hudApp(t), { s, $ } = app;
+  Object.assign(s.voice[1], { sharing: true, viewers: ['ui-socket'], sharedAt: Date.now() });
+  await app.show();
+  const screen = app.screen(), track = screen.getVideoTracks()[0];
+  app.pcs[0].ontrack({ track, streams: [screen] }); await settle();
+  const small = $('[data-key="screen-remote-1"] .hl-aba'), shown = () => [...small.querySelectorAll('.hl-mede span')].map((node) => node.textContent);
+  assert.deepEqual(shown(), ['', ''], 'antes de medir ela não inventa número');
+  let at = 1000;
+  const measure = async (frameWidth, frameHeight, framesPerSecond) => {
+    app.pcs[0].getReceivers = () => [{ track, getStats: async () => { at += 1500; return new Map([['in', { id: 'in', type: 'inbound-rtp', kind: 'video', timestamp: at, bytesReceived: at * 500, framesDecoded: at, packetsReceived: at, packetsLost: 0, framesPerSecond, frameWidth, frameHeight }]]); } }];
+    await new Promise((done) => setTimeout(done, 1700));
+  };
+  await measure(1920, 1080, 59);
+  assert.deepEqual(shown(), ['1080p', '60 fps']);
+  await measure(1280, 720, 41);
+  assert.deepEqual(shown(), ['720p', '41 fps']);
+  await measure(1280, 720, undefined);
+  assert.deepEqual(shown(), ['720p', ''], 'imagem parada, sem quadro novo, fica só a definição');
 });
 
 test('sala com duas telas: cada uma tem a sua cápsula, e o alfinete destaca', async (t) => {

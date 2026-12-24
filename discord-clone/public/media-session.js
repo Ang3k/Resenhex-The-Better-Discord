@@ -1000,7 +1000,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
       else {
         const all = sent.map((peer) => peer.stats.screen), slow = sent.filter((peer) => peer.adaptation.level > 0);
         const lowest = slow.map((peer) => MediaPolicy.nominalHeight(peer.stats.screen)).filter(Boolean);
-        numbers.set(state.me.sid, { numbers: MediaPolicy.streamNumbers(all), height: Math.max(0, ...all.map((item) => MediaPolicy.nominalHeight(item) || 0)) || null, fps: all[0].fps,
+        numbers.set(state.me.sid, { numbers: MediaPolicy.streamNumbers(all), height: Math.max(0, ...all.map((item) => MediaPolicy.nominalHeight(item) || 0)) || null, fps: Math.max(0, ...all.map((item) => item.fps || 0)),
           slow: slow.map((peer) => peer.sid), low: lowest.length ? Math.min(...lowest) : null, cause: slow.map((peer) => peer.tight).find(Boolean) || null, line: MediaPolicy.formatVideoStats(all, all.length > 1) });
       }
       const own = document.querySelector(`[data-key="screen-${state.me?.sid}"]`);

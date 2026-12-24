@@ -105,28 +105,32 @@
    sempre com as pontas redondas. A sombra só chega no fim, porque no meio do caminho apareceria cortada. */
 .hl-ilha { clip-path: inset(-50px round 60px); }
 .tile.screen:not(.hl-some) .hl-ilha { animation: hl-cresce .46s var(--hl-abre); transition: opacity .12s ease, translate .42s var(--hl-abre), height .32s var(--hl-abre), padding .32s var(--hl-abre), box-shadow .3s ease .44s; }
-@keyframes hl-cresce { from { clip-path: inset(0 calc(50% - 29px) calc(100% - 30px) calc(50% - 29px) round 15px); } 99% { clip-path: inset(0 round 25px); } }
+@keyframes hl-cresce { from { clip-path: inset(0 calc(50% - var(--ilha, 58px) / 2) calc(100% - 30px) calc(50% - var(--ilha, 58px) / 2) round 15px); } 99% { clip-path: inset(0 round 25px); } }
 .tile.screen.hl-some:not(.hl-pausada, .hl-menu) .hl-ilha {
-  opacity: 0; translate: 0 -2px; clip-path: inset(0 calc(50% - 29px) calc(100% - 30px) calc(50% - 29px) round 15px); box-shadow: 0 10px 30px transparent; pointer-events: none;
+  opacity: 0; translate: 0 -2px; clip-path: inset(0 calc(50% - var(--ilha, 58px) / 2) calc(100% - 30px) calc(50% - var(--ilha, 58px) / 2) round 15px); box-shadow: 0 10px 30px transparent; pointer-events: none;
   transition: opacity .16s ease .2s, translate .36s ease, clip-path .36s cubic-bezier(.5, 0, .2, 1), height .32s var(--hl-abre), padding .32s var(--hl-abre);
 }
-/* Guardada, ela é a ilha pequena: o ponto de ao vivo e a engrenagem. --perto vai de 0 a 1 conforme o mouse chega: a engrenagem
+/* Guardada, ela é a ilha pequena: o ponto de ao vivo, a definição e o fps de agora e a engrenagem. --perto vai de 0 a 1 conforme o mouse chega: a engrenagem
    gira e, da metade em diante, a palavra Ajustes se abre ao lado. */
-.hl-traco { position: absolute; top: 0; left: 0; right: 0; width: 150px; height: 42px; margin: 0 auto; pointer-events: none; }
+.hl-traco { position: absolute; top: 0; left: 0; right: 0; width: max-content; margin: 0 auto; padding: 10px 24px 8px; pointer-events: none; }
 .hl-some:not(.hl-pausada, .hl-menu) > .hl-traco { pointer-events: auto; cursor: pointer; }
 .hl-aba {
-  position: absolute; top: 10px; left: 50%; translate: -50% 0; height: 30px; display: flex; align-items: center; padding: 0 8px 0 11px; border-radius: 999px;
+  height: 30px; display: flex; align-items: center; padding: 0 8px 0 11px; border-radius: 999px;
   background: rgba(6, 6, 8, .9); color: #fff; box-shadow: 0 6px 22px rgba(0, 0, 0, .36); opacity: 0; pointer-events: none; transition: opacity .12s ease, scale .5s var(--hl-abre);
 }
 .hl-aba i { flex: none; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--hl-vivo); }
+.hl-mede { display: flex; gap: 6px; font-size: 13px; font-weight: 660; white-space: nowrap; }
+.hl-mede span + span { min-width: 41px; margin-right: 7px; color: rgba(255, 255, 255, .7); font-weight: 560; }
+.hl-mede span:empty { display: none; }
+.hl-mede span:first-child:not(:empty):has(+ :empty) { margin-right: 9px; }
 .hl-aba .ico { flex: none; rotate: calc(var(--perto, 0) * 90deg); transition: rotate .3s ease-out; }
 .hl-aba em {
   --abre: clamp(0, (var(--perto, 0) - .5) * 3, 1); max-width: calc(var(--abre) * 60px); opacity: var(--abre); overflow: hidden; white-space: nowrap;
   font-size: 13px; font-style: normal; font-weight: 620; text-indent: 7px; transition: max-width .26s var(--hl-abre), opacity .2s ease;
 }
 .hl-some:not(.hl-pausada, .hl-menu) > .hl-traco .hl-aba { opacity: 1; transition: opacity .16s ease .14s, scale .5s var(--hl-abre); }
-.hl-some.hl-quieta:not(.hl-pausada, .hl-menu) > .hl-traco .hl-aba { opacity: .92; scale: .84; transition: opacity .6s ease, scale .6s var(--hl-abre); }
-.hl-apertada > .hl-traco .hl-aba { color: var(--hl-ambar); }
+.hl-some.hl-quieta:not(.hl-pausada, .hl-menu) > .hl-traco .hl-aba { opacity: .92; scale: .92; transition: opacity .6s ease, scale .6s var(--hl-abre); }
+.hl-apertada > .hl-traco :is(.hl-aba, .hl-mede span) { color: var(--hl-ambar); }
 /* Na tela cheia some tudo quando o mouse para, até a ilha pequena e o cursor. */
 .tile.screen:fullscreen.hl-quieta > .hl-traco { opacity: 0; transition: opacity .28s ease; }
 .tile.screen:fullscreen.hl-quieta:not(.hl-pausada, .hl-menu) .hl-ilha { opacity: 0; pointer-events: none; transition: opacity .28s ease; }

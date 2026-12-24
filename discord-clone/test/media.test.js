@@ -588,6 +588,25 @@ test('os números da minha transmissão e da que assisto ficam prontos para o me
   assert.equal(h.media.streamNow('viewer').cause, 'net');
 });
 
+test('com alguém na Economia, a definição e o fps da minha transmissão são os de quem recebe melhor', async () => {
+  const h = mediaHarness(), saver = h.makePeer('saver');
+  h.state.peers.set('saver', saver);
+  h.state.sharePreset = 'p1080_60';
+  h.self.viewers = ['saver', 'viewer'];
+  h.media.syncScreenSubscriptions(); await settle(h); await saver.mediaQueue;
+  const video = h.screen.getVideoTracks()[0].id;
+  for (const at of [1500, 3000]) {
+    h.clock(at);
+    for (const [peer, height, framesPerSecond] of [[saver, 720, 15], [h.peer, 1080, 60]]) peer.pc.report = new Map([
+      ['source', { id: 'source', type: 'media-source', kind: 'video', trackIdentifier: video, framesPerSecond: 60 }],
+      ['out', { id: 'out', type: 'outbound-rtp', kind: 'video', mediaSourceId: 'source', timestamp: at, bytesSent: at * 1000, framesSent: at / 16, framesEncoded: at / 16, totalEncodeTime: at / 10_000, framesPerSecond, frameWidth: height * 16 / 9, frameHeight: height, qualityLimitationReason: 'none', powerEfficientEncoder: true, targetBitrate: 8e6 }],
+    ]);
+    await h.media.updateStreamStats(); await settle(h);
+  }
+  const { height, fps } = h.media.streamNow('self');
+  assert.deepEqual([height, fps], [1080, 60]);
+});
+
 // Três pessoas assistindo, com as estimativas que o Chromium deu numa call de verdade: sobem devagar e caem um pouco
 // a cada ~6 s, quase iguais nas três. Um teste da internet que dá certo dobra a estimativa daquela conexão.
 async function threeWatching(estimates) {
