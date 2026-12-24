@@ -517,7 +517,7 @@ function mediaHarness() {
     } };
   };
   const peer = makePeer('viewer');
-  const self = { viewers: [], sid: 'self' };
+  const self = { viewers: [], sid: 'self' }, entries = {}, told = { count: 0 };
   const state = { me: { sid: 'self' }, local: { screen, camera: null }, sharePreset: 'auto', shareAudio: true, uploadMbps: 10, peers: new Map([['viewer', peer]]), voiceChannel: 'room', view: 'voice' };
   const notices = [];
   const domNode = { textContent: '', classList: { contains: () => true }, replaceChildren() {}, append() {} };
@@ -527,11 +527,66 @@ function mediaHarness() {
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/media-session.js'), 'utf8'), context);
   const ownAudio = { cleaned: [], synced: [], works: true, async clean(s) { this.cleaned.push(s); return this.works; }, sync(s) { this.synced.push(s); } };
-  const media = context.window.MediaSession({ state, socket: { on: (event, handler) => events.set(event, handler) }, call: async (event, payload) => { calls.push({ event, payload }); return {}; }, el: () => domNode, toast: (msg) => notices.push(msg), voiceEntry: (sid) => sid === 'self' ? self : { channel: 'room' }, member: () => ({}), render() {}, renderStage() {}, sendVoiceState() {}, preferCodec() {}, ownAudio, firstConnectMs: 20 });
-  return { media, state, self, peer, screen, microphone, notices, context, events, calls, nodes, ownAudio, track, stream, listeners, makePeer, clock: (value) => { clock = value; } };
+  const media = context.window.MediaSession({ state, socket: { on: (event, handler) => events.set(event, handler) }, call: async (event, payload) => { calls.push({ event, payload }); return {}; }, el: () => domNode, toast: (msg) => notices.push(msg), voiceEntry: (sid) => sid === 'self' ? self : entries[sid] || { channel: 'room' }, member: () => ({}), render() {}, renderStage() {}, sendVoiceState() {}, preferCodec() {}, ownAudio, firstConnectMs: 20, onStats() { told.count++; } });
+  return { media, state, self, entries, told, peer, screen, microphone, notices, context, events, calls, nodes, ownAudio, track, stream, listeners, makePeer, clock: (value) => { clock = value; } };
 }
 
 async function settle(h) { for (let i = 0; i < 4; i++) { await h.peer.mediaQueue; await Promise.resolve(); } }
+
+test('os números da minha transmissão e da que assisto ficam prontos para o menu Ajustes', async () => {
+  const h = mediaHarness();
+  assert.equal(h.media.streamNow('self'), null, 'antes de medir não há número');
+  // Enviando: um espectador recebendo 1080p60, depois com um degrau a menos por falta de internet.
+  h.state.sharePreset = 'p1080_60';
+  h.self.viewers = ['viewer'];
+  h.events.get('screen:quality')({ viewer: 'viewer', demand: { mode: 'source', maxHeight: 1080, background: false } });
+  h.media.syncScreenSubscriptions(); await settle(h);
+  const video = h.screen.getVideoTracks()[0].id;
+  const send = async (at, height, reason) => {
+    h.clock(at);
+    h.peer.pc.report = new Map([
+      ['source', { id: 'source', type: 'media-source', kind: 'video', trackIdentifier: video, framesPerSecond: 60 }],
+      ['codec', { id: 'codec', type: 'codec', mimeType: 'video/H264' }],
+      ['out', { id: 'out', type: 'outbound-rtp', kind: 'video', mediaSourceId: 'source', codecId: 'codec', timestamp: at, bytesSent: at * 1000, framesSent: at / 16, framesEncoded: at / 16, totalEncodeTime: at / 10_000,
+        framesPerSecond: 60, frameWidth: height * 16 / 9, frameHeight: height, qualityLimitationReason: reason, powerEfficientEncoder: true, targetBitrate: 8e6 }],
+    ]);
+    await h.media.updateStreamStats(); await settle(h);
+  };
+  await send(1500, 1080, 'none'); await send(3000, 1080, 'none');
+  assert.ok(h.told.count >= 2, 'quem desenha é avisado a cada medição');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.media.streamNow('self'))), { numbers: '1080p · 60 fps · 8,0 Mbps', height: 1080, fps: 60, slow: [], low: null, cause: null, line: '1920×1080 · 60 fps · captura 60 fps · 8,0 Mbps · H264' });
+  h.peer.adaptation = { level: 1 };
+  await send(4500, 900, 'bandwidth');
+  assert.equal(h.media.streamNow('self').low, 900);
+  assert.deepEqual([...h.media.streamNow('self').slow], ['viewer']);
+  assert.equal(h.media.streamNow('self').cause, 'net');
+  h.self.viewers = [];
+  await send(6000, 900, 'none');
+  assert.equal(h.media.streamNow('self'), null, 'sem ninguém assistindo não há número');
+
+  // Recebendo a tela de outra pessoa.
+  h.self.viewers = [];
+  const incoming = h.track('video');
+  h.peer.remote.screen = h.stream([incoming]);
+  const receive = async (at, lost) => {
+    h.clock(at);
+    const report = new Map([
+      ['codec', { id: 'codec', type: 'codec', mimeType: 'video/H264' }],
+      ['in', { id: 'in', type: 'inbound-rtp', kind: 'video', codecId: 'codec', timestamp: at, bytesReceived: at * 500, framesDecoded: at / 16, packetsReceived: at, packetsLost: lost, framesPerSecond: 58, frameWidth: 1280, frameHeight: 720 }],
+    ]);
+    h.peer.pc.getReceivers = () => [{ track: incoming, getStats: async () => report }];
+    h.peer.pc.report = new Map();
+    h.nodes.set('[data-key="screen-viewer"]', { querySelector: () => ({ textContent: '' }) });
+    await h.media.updateStreamStats(); await settle(h);
+  };
+  h.entries.viewer = { sid: 'viewer', sharing: true, viewers: ['self'] };
+  await receive(10_000, 0); await receive(11_500, 0);
+  assert.equal(h.media.streamNow('viewer').numbers, '720p · 58 fps · 4,0 Mbps');
+  assert.equal(h.media.streamNow('viewer').low, null);
+  await receive(13_000, 150); await receive(14_500, 300);
+  assert.equal(h.media.streamNow('viewer').low, 720);
+  assert.equal(h.media.streamNow('viewer').cause, 'net');
+});
 
 // Três pessoas assistindo, com as estimativas que o Chromium deu numa call de verdade: sobem devagar e caem um pouco
 // a cada ~6 s, quase iguais nas três. Um teste da internet que dá certo dobra a estimativa daquela conexão.

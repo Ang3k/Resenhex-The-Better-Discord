@@ -150,13 +150,15 @@
   let nicknameDialog = null;
 
   // ---------------- utilidades ----------------
-  function toast(text, kind = 'error') {
+  // `action` ({ label, run }) põe um botão no aviso, que então fica mais tempo na tela.
+  function toast(text, kind = 'error', action = null) {
     const node = $('#toast');
-    node.replaceChildren(Icon(kind === 'error' ? 'alert' : 'info', 18), el('span', { textContent: text }));
+    node.replaceChildren(Icon(kind === 'error' ? 'alert' : 'info', 18), el('span', { textContent: text }),
+      ...(action ? [el('button', { type: 'button', class: 'toast-acao', textContent: action.label, onclick: () => { node.classList.add('hidden'); action.run(); } })] : []));
     node.className = kind;
     Motion.replay(node); // recomeça a entrada quando um aviso substitui outro
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => node.classList.add('hidden'), 4500);
+    toast.t = setTimeout(() => node.classList.add('hidden'), action ? 12_000 : 4500);
   }
 
   // Emite um evento e espera a resposta; mostra o erro, se houver.
@@ -345,7 +347,7 @@
   // Chrome deixa inerte tudo que está fora da tela cheia (o popover aparecia, mas o clique atravessava
   // para o vídeo e o zoom). Por isso eles entram no próprio bloco enquanto abertos e voltam ao lugar
   // ao fechar; o bloco e o zoom ignoram o que vem deles (FLOATING_MENUS).
-  const FLOATING_MENUS = '#context-menu, #context-submenu';
+  const FLOATING_MENUS = '#context-menu, #context-submenu, .hl-painel';
   const fullscreenHomes = new Map(); // menu -> marcador do lugar dele na página
   function intoFullscreen(node) {
     const full = document.fullscreenElement;
@@ -714,6 +716,7 @@
         return toast(res.error);
       }
       sessionReady = true;
+      state.clockSkew = res.now ? res.now - Date.now() : 0; // o tempo no ar das transmissões vem no relógio do servidor
       localStorage.setItem('token', res.token);
       if (payload.name) localStorage.setItem('name', payload.name);
       state.me = { accountId: res.accountId, sid: res.sid, name: res.name, since: res.since, email: res.email || null, emailVerified: !!res.emailVerified };
@@ -2866,6 +2869,7 @@
 
   function renderStage() {
     let arrivals = 0;
+    const huds = []; // o que cada tela mostra nos controles por cima dela (stream-hud.js)
     const stage = $('#stage');
     const primary = $('#stage-primary');
     const strip = $('#stage-strip');
@@ -2884,10 +2888,16 @@
         let tile = stage.querySelector(`[data-key="${key}"]`);
         if (!tile) {
           tile = el('div', { class: 'tile screen', data: { key, sid: v.sid } }, el('video', { autoplay: true, playsInline: true }),
-            el('div', { class: 'paused-overlay hidden' }, Icon('pause', 44), el('div', { class: 'paused-title', textContent: 'Transmissão pausada' }),
-              el('div', { class: 'muted-text', textContent: 'A captura foi interrompida temporariamente. Restaure a fonte ou escolha outra tela.' })),
+            el('div', { class: 'paused-overlay hidden' }, Icon('pauseBars', 38), el('div', { class: 'paused-title', textContent: 'Transmissão pausada' }),
+              ...(self ? [el('div', { class: 'muted-text', textContent: 'Abra de novo a janela que você está transmitindo ou troque de tela.' })] : [])),
             el('div', { class: 'watch-overlay hidden' }),
             el('div', { class: 'stats' }), el('div', { class: 'stream-health' }), el('div', { class: 'label' }), el('div', { class: 'tile-controls' }));
+          // Na tela parada, qualquer lugar da imagem abre a transmissão (na fileira de baixo, o clique destaca).
+          tile.querySelector('.watch-overlay').addEventListener('click', (e) => {
+            if (e.currentTarget.dataset.state !== 'idle' || tile.parentElement !== primary || e.target.closest('.watch-btn')) return;
+            e.stopPropagation();
+            setWatching(v.sid, true);
+          });
           setupTile(tile);
           tile.oncontextmenu = (e) => { if (e.target.closest(FLOATING_MENUS)) e.preventDefault(); else openStreamMenu(tile, e); };
           primary.append(tile);
@@ -2901,19 +2911,20 @@
         const watch = tile.querySelector('.watch-overlay');
         watch.classList.toggle('hidden', !hidden && !waiting && !phoneSelf);
         const watchState = phoneSelf ? (v.paused ? 'phone-paused' : 'phone') : hidden ? 'idle' : waiting ? 'loading' : 'playing';
-        if (watch.dataset.state !== watchState) {
+        const hud = { tile, sid: v.sid, self, entry: v, accountId: v.accountId, member: m, phase: phoneSelf ? 'playing' : watchState };
+        huds.push(hud);
+        const watchKey = hidden || waiting ? streamHud.inviteKey(hud) : watchState;
+        if (watch.dataset.key !== watchKey) {
+          const focused = watch.contains(document.activeElement);
           watch.dataset.state = watchState;
+          watch.dataset.key = watchKey;
           watch.replaceChildren();
           if (phoneSelf) watch.append(Icon(v.paused ? 'pause' : 'screen', 36),
             el('div', { class: 'paused-title', textContent: v.paused ? 'O app transmitido saiu da tela' : 'Você está transmitindo a tela do celular' }),
             el('div', { class: 'muted-text', textContent: v.paused ? 'A transmissão volta quando ele voltar.' : 'Quem está na call vê o que aparece na sua tela. Para parar, toque abaixo ou use a notificação.' }),
             el('button', { class: 'watch-btn', onclick: (e) => { e.stopPropagation(); stopVideo('screen'); } }, Icon('stop', 18), el('span', { textContent: 'Parar transmissão' })));
-          else if (hidden || waiting) watch.append(hidden ? Icon('screen', 36) : el('span', { class: 'watch-spinner', ariaHidden: 'true' }),
-            el('div', { class: 'paused-title', textContent: hidden ? 'Tela de ' + m.name : 'Conectando à transmissão…' }),
-            el('div', { class: 'muted-text', textContent: hidden ? 'Entre para assistir e ouvir a tela compartilhada.' : 'A voz continua conectada. Você pode parar e tentar novamente.' }),
-            // Nas miniaturas o botão diz só "Assistir"; o nome acessível é sempre o completo.
-            el('button', { class: 'watch-btn', ariaLabel: hidden ? 'Assistir transmissão' : 'Parar de assistir', onclick: (e) => { e.stopPropagation(); setWatching(v.sid, hidden); } },
-              ...(hidden ? [Icon('eye', 18), el('span', { class: 'wb-long', ariaHidden: 'true' }, 'Assistir transmissão'), el('span', { class: 'wb-short', ariaHidden: 'true' }, 'Assistir')] : ['Parar de assistir'])));
+          else if (hidden || waiting) watch.append(streamHud.invite(hud));
+          if (focused) watch.querySelector('.watch-btn')?.focus({ preventScroll: true });
         }
         const video = tile.querySelector('video');
         const src = hidden || phoneSelf ? null : remote.screen || null;
@@ -2941,7 +2952,7 @@
           screenLabel.querySelector('.ico').style.color = '#fff';
         }
         tile.setAttribute('aria-label', self ? 'Destacar sua transmissão' : 'Destacar tela de ' + m.name);
-        renderTileControls(tile, { kind: 'screen', self, sid: v.sid, accountId: m.id, hidden });
+        renderTileControls(tile, {});
       }
 
       const key = 'user-' + v.sid;
@@ -3000,7 +3011,7 @@
       }
       tile.setAttribute('aria-description', [micOff ? 'microfone desligado' : '', deaf ? 'som desligado' : '', camStream ? 'câmera ligada' : '', v.sharing ? 'transmitindo a tela' : ''].filter(Boolean).join(', '));
       tile.setAttribute('aria-label', 'Destacar ' + m.name);
-      renderTileControls(tile, { kind: 'user', self, sid: v.sid, accountId: m.id, camera: !!camStream });
+      renderTileControls(tile, { camera: !!camStream });
     }
     const djTile = dj.stageTile(stage);
     if (djTile) wanted.add(djTile);
@@ -3037,7 +3048,8 @@
     stage.dataset.layout = focusKey ? 'focus' : screens.length ? 'streams' : 'people';
     primary.style.setProperty('--stage-columns', screens.length > 4 ? 3 : Math.min(2, mainTiles.length) || 1);
     primary.style.setProperty('--stage-count', mainTiles.length || 1);
-    $('#stage-toolbar').classList.toggle('hidden', !screens.length && !state.pinned);
+    // Com o mouse, grade e destaque ficam na cápsula de cada tela; a barra sobra para o toque e para pessoas em destaque.
+    $('#stage-toolbar').classList.toggle('hidden', hasMouse() && mainTiles.some((t) => t.classList.contains('screen')) || (!screens.length && !state.pinned));
     $('#stage-summary').textContent = screens.length ? `${screens.length} ${screens.length === 1 ? 'transmissão' : 'transmissões'}` : 'Participante em destaque';
     $('#stage-grid').setAttribute('aria-pressed', String(!focusKey));
     $('#stage-focus').setAttribute('aria-pressed', String(!!focusKey));
@@ -3051,6 +3063,7 @@
     for (const t of tiles) {
       if (t.classList.contains('screen')) streamZoom.sync(t, !mobileStream.touch && !!t.querySelector('video').srcObject && (t.classList.contains('focus') || document.fullscreenElement === t));
     }
+    streamHud.sync(huds.map((o) => ({ ...o, stage: mainTiles.includes(o.tile), focus: o.tile.dataset.key === focusKey })));
     applyAudio();
     syncViewerQuality();
     mobileStream.sync();
@@ -3081,13 +3094,13 @@
     });
     // Clique fixa/solta; clique duplo abre em tela cheia.
     tile.addEventListener('click', (e) => {
-      if (e.target.closest('.tile-controls, .watch-btn, .imm-bar, .sz-hud, .sz-mini, ' + FLOATING_MENUS)) return;
+      if (e.target.closest('.tile-controls, .watch-btn, .imm-bar, .sz-hud, .sz-mini, .hl, ' + FLOATING_MENUS)) return;
       if (streamZoom.consumeClick(tile)) return;
       if (mobileStream.handleTap(tile)) return;
       togglePin(tile.dataset.key);
     });
     tile.addEventListener('dblclick', (e) => {
-      if (mobileStream.touch || e.target.closest('.tile-controls, .watch-btn, .sz-hud, .sz-mini, ' + FLOATING_MENUS)) return;
+      if (mobileStream.touch || e.target.closest('.tile-controls, .watch-overlay, .sz-hud, .sz-mini, .hl, ' + FLOATING_MENUS)) return;
       // Na tela em destaque o clique duplo é do zoom; a tela cheia fica no botão e no menu.
       if (streamZoom.dblclick(tile, e)) return;
       togglePin(tile.dataset.key, true);
@@ -3161,43 +3174,20 @@
     renderStage();
   }
 
-  // Botões que aparecem ao passar o mouse sobre um bloco.
-  function renderTileControls(tile, o) {
+  // Botões que aparecem ao passar o mouse sobre um bloco. Os da transmissão ficam na cápsula dela (stream-hud.js);
+  // aqui sobra o alfinete, que aparece quando ela está na fileira de baixo.
+  function renderTileControls(tile, { camera = false }) {
     const pinned = state.pinned === tile.dataset.key;
-    const sound = streamSound(o.accountId), muted = sound.muted;
-    const vol = state.streamVolume[o.accountId] ?? 1;
-    const mine = o.kind === 'screen' && o.self ? ownStreamSound() : null;
-    const sig = JSON.stringify([o, pinned, sound, mine, !!document.fullscreenElement]);
+    const sig = JSON.stringify([camera, pinned, !!document.fullscreenElement]);
     if (tile.dataset.ctl === sig) return;
     tile.dataset.ctl = sig;
-    const box = tile.querySelector('.tile-controls');
     const btn = (label, icon, onclick, cls = '') => el('button', { class: 'tc-btn ' + cls, tip: label, ariaLabel: label, onclick: (e) => { e.stopPropagation(); onclick(e); } }, Icon(icon, 18));
-    const video = o.kind === 'screen' ? tile.querySelector('video') : tile.querySelector('video.cam');
-    const items = [];
-    if (o.kind === 'screen' && !o.self && !o.hidden) {
-      const slider = el('input', { type: 'range', class: 'tc-slider', min: 0, max: 100, value: Math.round((muted ? 0 : vol) * 100), ariaLabel: 'Volume da transmissão' });
-      slider.oninput = (e) => { e.stopPropagation(); setStreamVolume(o.accountId, slider.value / 100); };
-      slider.onclick = (e) => e.stopPropagation();
-      items.push(el('div', { class: 'tc-volume' },
-        btn(sound.label, muted ? 'volumeX' : 'volume', () => toggleStreamMute(o.accountId), 'tc-mute' + (muted ? ' off' : '') + (sound.locked ? ' locked' : '')), slider));
-      slider.disabled = !!sound.locked;
-    }
-    if (o.kind === 'screen' && o.self) {
-      if (mine) items.push(btn(mine.label, mine.icon, toggleShareMute, 'tc-mute' + (mine.muted ? ' off' : '')));
-      items.push(btn('Qualidade / trocar tela', 'settings', (e) => openShareMenu(e.currentTarget), 'tc-quality'));
-    }
-    if (o.kind === 'screen' && !o.self && !o.hidden) {
-      items.push(btn('Qualidade para assistir', 'settings', (e) => openWatchQualityMenu(o.sid, e.currentTarget), 'tc-quality'));
-    }
-    items.push(btn(pinned ? 'Desafixar' : 'Fixar', pinned ? 'pinOff' : 'pin', () => togglePin(tile.dataset.key), 'tc-pin' + (pinned ? ' active' : '')));
-    if ((o.kind === 'screen' && !o.hidden) || o.camera) {
-      if (document.pictureInPictureEnabled) items.push(btn('Abrir em janela flutuante', 'pip', () => togglePip(video), 'tc-pip'));
+    const items = [btn(pinned ? 'Desafixar' : 'Fixar', pinned ? 'pinOff' : 'pin', () => togglePin(tile.dataset.key), 'tc-pin' + (pinned ? ' active' : ''))];
+    if (camera) {
+      if (document.pictureInPictureEnabled) items.push(btn('Abrir em janela flutuante', 'pip', () => togglePip(tile.querySelector('video.cam')), 'tc-pip'));
       items.push(btn(document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia', document.fullscreenElement ? 'minimize' : 'maximize', () => toggleFullscreen(tile), 'tc-full'));
     }
-    if (o.kind === 'screen' && !o.self && !o.hidden) {
-      items.push(btn('Parar de assistir', 'eyeOff', () => { setWatching(o.sid, false); }, 'tc-stop'));
-    }
-    box.replaceChildren(...items);
+    tile.querySelector('.tile-controls').replaceChildren(...items);
   }
   document.addEventListener('fullscreenchange', () => { if (state.view === 'voice') renderStage(); });
 
@@ -3221,16 +3211,16 @@
       range.oninput = () => {
         label.textContent = `Volume da transmissão: ${range.value}%`;
         setStreamVolume(m.id, range.value / 100);
-        tile.dataset.ctl = '';
         renderStage();
       };
       range.disabled = !!sound.locked;
       items.push(el('div', { class: 'menu-range' }, label, range));
       if (!sound.locked) items.push(menuItem(sound.label, sound.muted ? 'volume' : 'volumeX', () => toggleStreamMute(m.id)));
-      items.push(menuItem('Qualidade para assistir', 'settings', () => openWatchQualityMenu(v.sid, tile)));
+      items.push(menuItem('Ajustes da transmissão', 'settings', () => streamHud.openFor(v.sid, tile)));
     }
     const mine = self && ownStreamSound();
     if (mine) items.push(menuItem(mine.label, mine.muted ? 'volume' : 'volumeX', toggleShareMute));
+    if (self) items.push(menuItem('Ajustes da transmissão', 'settings', () => streamHud.openFor(v.sid, tile)));
     items.push(menuItem(pinned ? 'Desafixar' : 'Fixar', pinned ? 'pinOff' : 'pin', () => togglePin(tile.dataset.key)));
     if (!hidden) {
       if (document.pictureInPictureEnabled) items.push(menuItem('Abrir em janela flutuante', 'pip', () => togglePip(tile.querySelector('video'))));
@@ -5903,10 +5893,13 @@
 
   function sendVoiceState() {
     const me = callMe();
+    // Há quanto tempo a tela está no ar: depois de uma queda da conexão, o tempo continua de onde estava.
+    if (!state.local.screen) state.sharedSince = 0; else state.sharedSince ||= Date.now();
     socket.emit('voice:state', {
       muted: state.muted || state.deafened,
       deafened: state.deafened || !!me?.serverDeafened,
       sharing: !!state.local.screen,
+      sharedFor: state.sharedSince ? Date.now() - state.sharedSince : 0,
       paused: !!state.local.screen && state.sharePaused,
       camera: !!state.local.camera,
       voiceFx: noise.pipes.get(state.micStream)?.fx?.id || null, // os outros veem um selo com o efeito
@@ -7033,24 +7026,30 @@
     joinVoice(state.voiceChannel, { keepView: state.view !== 'voice', serverId: callInfo()?.serverId, startedAt: state.callStartedAt, silent: true });
   }
   const sfu = MediaSfu({ state, renderStage, applyAudio, watchSpeaking, unwatchSpeaking, closePeer, notice: (message) => mediaNotice(message), onLost: recoverMedia, tuneReceiver: (receiver) => mobileStream.tuneReceiver(receiver) });
-  const { isWatching, setWatching, getWatchQuality, setWatchQuality, syncViewerQuality, addVideoTracks, syncScreenSubscriptions, videoBitrates, remoteDescription, tuneSenders, applySharePreset, setSharePreset, captureScreen, watchScreenTrack, switchScreen, startVideo, stopVideo, connectionChanged, renderDiagnostics, updateStreamStats, mediaNotice, firstIceServers, labStats } = MediaSession({ state, socket, call, el, toast, voiceEntry, member: callMember, render, renderStage, sendVoiceState, preferCodec, ownAudio, sfu });
+  const { isWatching, setWatching, getWatchQuality, setWatchQuality, syncViewerQuality, addVideoTracks, syncScreenSubscriptions, videoBitrates, remoteDescription, tuneSenders, applySharePreset, setSharePreset, captureScreen, watchScreenTrack, switchScreen, startVideo, stopVideo, connectionChanged, renderDiagnostics, updateStreamStats, streamNow, mediaNotice, firstIceServers, labStats } = MediaSession({ onStats: () => streamHud.refresh(), state, socket, call, el, toast, voiceEntry, member: callMember, render, renderStage, sendVoiceState, preferCodec, ownAudio, sfu });
   // Prévia da transmissão para quem está na chamada sem assistir: a última foto da tela de quem transmite.
   const streamPreview = StreamPreview({ state, socket, el, voiceEntry, roomEntries: () => voiceEntries(state.voiceChannel), onPreview: () => { if (state.view === 'voice') renderStage(); } });
   const streamZoom = StreamZoom({ el, Icon, syncViewerQuality });
-  const mobileStream = MobileStream({ state, el, Icon, toast, member: callMember, voiceEntry, syncViewerQuality, openWatchQualityMenu, toggleStreamMute, streamSound, togglePip });
-
-  function openWatchQualityMenu(sid, anchor) {
-    const menu = $('#context-menu');
-    menu.replaceChildren(el('div', { class: 'menu-section', textContent: 'QUALIDADE PARA ASSISTIR' }),
-      ...Object.entries(MediaPolicy.watchModes).map(([key, mode]) => el('button', {
-        class: 'menu-item preset' + (key === getWatchQuality(sid) ? ' selected' : ''),
-        onclick: () => { closeMenu(); setWatchQuality(sid, key); },
-      }, el('div', { textContent: mode.label }), el('div', { class: 'muted-text', textContent: mode.desc }))),
-      el('div', { class: 'menu-tip', textContent: 'A qualidade acompanha sua reprodução. Em segundo plano o vídeo economiza recursos e o áudio continua.' }));
-    const rect = anchor.getBoundingClientRect();
-    menu.classList.remove('hidden');
-    showMenuAt(rect.left, rect.top - menu.offsetHeight - 8);
-  }
+  const mobileStream = MobileStream({ state, el, Icon, toast, member: callMember, voiceEntry, syncViewerQuality, openWatchQualityMenu: (sid, anchor) => streamHud.openFor(sid, anchor), toggleStreamMute, streamSound, togglePip });
+  // Controles por cima da transmissão: cápsula, menu Ajustes, convite para assistir e plateia.
+  const streamHud = StreamHud({
+    state, el, Icon, avatar, voiceEntry, member: callMember, streamNow, streamSound, ownStreamSound, toggleShareMute, toggleStreamMute, setStreamVolume, togglePip, toggleFullscreen,
+    getWatchQuality, setWatchQuality, setWatching, setSharePreset, sharePresets: sharePresetEntries, soundSource: shareSoundSource, copyInvite,
+    get touch() { return !hasMouse(); }, phone: PHONE_SHARE,
+    shareTip: !PHONE_SHARE ? 'Para jogos, escolha a tela inteira e deixe o jogo em janela sem bordas. Uma janela minimizada pausa a transmissão.'
+      : 'O Android pergunta o que transmitir. Quem assiste vê a sua tela' + (window.AndroidScreen.audioAvailable ? ' e ouve o som dos jogos e vídeos, nunca a call.' : ', sem som neste Android.'),
+    startShare: () => startVideo('screen'), stopShare: () => stopVideo('screen'), switchScreen: () => switchScreen(),
+    pin: (key) => togglePin(key, true), showGrid: () => $('#stage-grid').click(),
+    roomPeople: () => voiceEntries(state.voiceChannel).filter((v) => v.sid !== state.me.sid), canInvite: () => !isDm(state.voiceChannel),
+    callEveryone: () => call('screen:call'),
+  });
+  // Quem transmite chamou a galera: aviso com o botão que já abre a tela.
+  socket.on('screen:call', ({ sid } = {}) => {
+    const v = voiceEntry(sid), m = v?.sharing && v.channel === state.voiceChannel && callMember(v.accountId);
+    if (!m || isWatching(sid) || state.presence === 'dnd') return;
+    Sounds.play('stream');
+    toast(m.name + ' está te chamando pra ver a tela', 'info', { label: 'Assistir', run() { state.view = 'voice'; render(); setWatching(sid, true); } });
+  });
 
   // Leva vozes, transmissões e efeitos para a saída de áudio escolhida.
   function syncSpeaker() {
@@ -7229,117 +7228,84 @@
       showMenuAt(rect.left, rect.top - menu.offsetHeight - 8);
       return;
     }
-    const rect = anchor.getBoundingClientRect();
-    const placeMenu = () => showMenuAt(rect.left, rect.top - menu.offsetHeight - 8);
-    const mine = live ? ownStreamSound() : null;
-    // No navegador, a escolha do som fica aqui (no app, fica na janela de escolha da tela).
-    const sound = !PHONE_SHARE && !window.DesktopApp?.available && window.ShareAudio ? shareSoundField(live, placeMenu) : null;
-    menu.replaceChildren(
-      el('div', { class: 'menu-section', textContent: live ? 'QUALIDADE DA TRANSMISSÃO' : 'COMPARTILHAR TELA' }),
-      ...sharePresetEntries().map(([key, p]) => el('button', {
-        class: 'menu-item preset' + (key === state.sharePreset ? ' selected' : ''),
-        onclick: () => {
-          closeMenu();
-          setSharePreset(key);
-          if (!live) startVideo('screen');
-        },
-      }, el('div', { textContent: p.label }), el('div', { class: 'muted-text', textContent: p.desc }))),
-      ...(sound ? [el('div', { class: 'menu-sep' }), sound] : []),
-      ...(live
-        ? [el('div', { class: 'menu-sep' }),
-          // No celular a fonte é escolhida na pergunta do Android: para trocar, para e transmite de novo.
-          ...(mine ? [menuItem(mine.label, mine.muted ? 'volume' : 'volumeX', toggleShareMute)] : []),
-          ...(PHONE_SHARE ? [] : [menuItem('Trocar tela/aplicativo', 'refresh', () => switchScreen())]),
-          el('button', { class: 'menu-item danger', textContent: '⏹ Parar transmissão', onclick: () => { closeMenu(); stopVideo('screen'); } })]
-        : [...(sound ? [el('div', { class: 'menu-sep' })] : []), el('div', { class: 'menu-tip', textContent: PHONE_SHARE
-          ? 'O Android pergunta o que transmitir. Quem assiste vê o que aparece na sua tela' + (window.AndroidScreen.audioAvailable ? ' e ouve o som dos jogos e vídeos (nunca a call).' : '. Neste Android a tela vai sem som.')
-          : 'Dica: para jogos, escolha "Tela inteira" e use o jogo em modo janela sem bordas. Se você compartilhar só uma janela e minimizá-la, a transmissão pausa.' })]));
-    if (sound) menu.style.width = '300px';
-    // No celular o menu abre como folha embaixo (igual ao aviso acima).
-    menu.classList.toggle('sheet-menu', PHONE_SHARE && !hasMouse() && matchMedia('(max-width:640px)').matches);
-    menu.classList.remove('hidden');
-    placeMenu();
+    closeMenu();
+    if (!live) { streamHud.startPanel(anchor); return; }
+    if (state.view !== 'voice') renderStage(); // a cápsula acompanha o palco, que não é redesenhado fora da tela da chamada
+    streamHud.openOwn(anchor);
   }
 
   // Som da transmissão no navegador (share-audio.js): o do seletor do navegador, o de um
   // dispositivo de som do PC (a saída do computador vista como entrada) ou nenhum. Vale para a
   // próxima captura; com a transmissão no ar, ao trocar de tela.
-  function shareSoundField(live, reposition) {
-    const kind = ShareAudio.support();
-    const linux = ShareAudio.linux();
-    let inputs = [];
-    const select = el('select', { id: 'share-sound-select', class: 'device-select', ariaLabel: 'Som da transmissão' });
-    const hint = el('small', { class: 'share-sound-hint', role: 'status' });
-    const help = el('div', { class: 'share-sound-help hidden' });
+  let shareInputs = []; // última lista de entradas de som: o menu abre já preenchido
+  const shareSoundUsed = new WeakMap(); // captura no ar -> de onde veio o som dela
+  function shareSoundSource(live, changed) {
+    if (PHONE_SHARE || window.DesktopApp?.available || !window.ShareAudio) return null; // no app, fica na janela de escolha da tela
+    const kind = ShareAudio.support(), linux = ShareAudio.linux();
+    const select = el('select', { id: 'share-sound-select', ariaLabel: 'De onde vem o som' });
+    const hint = el('span', { role: 'status' }), help = el('div', { class: 'hp-ajuda' });
     const current = () => !state.shareAudio ? 'none' : state.shareAudioDevice ? 'device:' + state.shareAudioDevice.id : 'browser';
     const option = (value, textContent) => el('option', { value, textContent });
+    if (live && !shareSoundUsed.has(state.local.screen)) shareSoundUsed.set(state.local.screen, current());
+    const later = () => !!live && shareSoundUsed.get(state.local.screen) !== current();
     function fill() {
-      const pc = inputs.filter((input) => input.loopback), others = inputs.filter((input) => !input.loopback);
+      const pc = shareInputs.filter((input) => input.loopback), others = shareInputs.filter((input) => !input.loopback);
       const saved = state.shareAudioDevice;
       select.replaceChildren(...[
-        option('browser', kind === 'none' ? `Pelo ${ShareAudio.browserName()} (vai sem som)` : 'Pelo navegador'),
+        option('browser', kind === 'none' ? `${ShareAudio.browserName()} (vai sem som)` : 'Pelo navegador'),
         pc.length ? el('optgroup', { label: 'Som do PC' }, ...pc.map((input) => option('device:' + input.id, input.label))) : null,
         others.length ? el('optgroup', { label: 'Outras entradas de som' }, ...others.map((input) => option('device:' + input.id, input.mic ? `${input.label} (seu microfone)` : input.label))) : null,
-        state.shareAudio && saved && !inputs.some((input) => input.id === saved.id) ? option('device:' + saved.id, `${saved.label || 'Dispositivo salvo'} (desconectado)`) : null,
+        state.shareAudio && saved && !shareInputs.some((input) => input.id === saved.id) ? option('device:' + saved.id, `${saved.label || 'Dispositivo salvo'} (desconectado)`) : null,
         option('none', 'Sem som'),
       ].filter(Boolean));
       select.value = current();
-      select.title = select.selectedOptions[0]?.textContent || '';
       describe();
     }
     function describe() {
-      const value = current();
-      const input = inputs.find((item) => 'device:' + item.id === value);
-      const later = live ? ' Vale na próxima tela: use Trocar tela/aplicativo.' : '';
-      hint.textContent = (value === 'none' ? 'A transmissão vai sem som.'
-        : value === 'browser' ? ShareAudio.browserHint(kind)
+      const value = current(), input = shareInputs.find((item) => 'device:' + item.id === value);
+      const warning = input?.mic || (!input && value.startsWith('device:'));
+      select.title = select.selectedOptions[0]?.textContent || '';
+      hint.className = warning ? 'aviso' : '';
+      hint.textContent = later() ? 'Vale na próxima tela.'
+        : value === 'none' ? ''
+        : value === 'browser' ? (kind === 'full' ? '' : ShareAudio.browserHint(kind))
         : input?.mic ? 'É o seu microfone: a sua voz vai duas vezes. Prefira o som do PC.'
-        : input?.loopback ? 'Vai o som do PC. As vozes da chamada saem pelo filtro do Resenhex.'
-        : input ? 'Vai o som desta entrada junto com a tela.'
-        : 'Esse som não está ligado agora. A tela vai sem som até ele voltar.') + later;
-      if (inputs.length && inputs.every((item) => !item.named)) hint.textContent += ' Permita o microfone para ver os nomes.';
+        : input ? '' : 'Esse som não está ligado agora. A tela vai sem som até ele voltar.';
+      if (shareInputs.length && shareInputs.every((item) => !item.named)) hint.textContent = (hint.textContent + ' Permita o microfone para ver os nomes.').trim();
+      const parts = hint.textContent ? [hint] : [];
       // Sem som do PC na lista e um navegador que não manda o dele: como conseguir um.
-      const needsHelp = value === 'browser' && kind !== 'full' && !inputs.some((item) => item.loopback);
-      help.classList.toggle('hidden', !needsHelp);
-      if (!needsHelp) { help.replaceChildren(); return; }
-      if (linux) {
-        help.replaceChildren(
+      if (value === 'browser' && kind !== 'full' && !shareInputs.some((item) => item.loopback)) {
+        if (linux) parts.push(
           el('p', { textContent: 'Para mandar o som do PC, rode este comando no terminal e escolha "Som_do_PC" na lista (vale até reiniciar o PC):' }),
           el('code', { textContent: ShareAudio.LINUX_COMMAND }),
-          el('button', { type: 'button', class: 'share-sound-copy', onclick: async (event) => {
-            event.stopPropagation();
+          el('button', { type: 'button', class: 'hp-copiar', onclick: async () => {
             try { await navigator.clipboard.writeText(ShareAudio.LINUX_COMMAND); toast('Comando copiado. Cole no terminal e abra este menu de novo.', 'info'); }
             catch { toast('Não deu para copiar. Selecione o comando e copie.', 'error'); }
           } }, Icon('copy', 14), el('span', { textContent: 'Copiar comando' })),
-          el('p', { textContent: 'Ou use o app do Resenhex para Linux, que manda o som do PC sem comando: ' },
-            el('a', { href: '/baixar', target: '_blank', rel: 'noopener', textContent: 'baixar o app' })));
-      } else if (/Mac OS X|Macintosh/.test(navigator.userAgent)) {
-        help.replaceChildren(el('p', { textContent: 'No Mac, transmita pelo Chrome, que manda o som do PC, ou instale um cabo virtual de som e escolha ele aqui.' }));
-      } else {
-        help.replaceChildren(el('p', { textContent: 'Transmita pelo Chrome ou pelo Edge, que mandam o som do PC, ou ligue a "Mixagem estéreo" do Windows (Configurações › Som › Mais configurações de som › Gravação) e escolha ela aqui.' }));
+          el('p', {}, 'Ou use o app do Resenhex para Linux, que manda o som do PC sem comando: ', el('a', { href: '/baixar', target: '_blank', rel: 'noopener', textContent: 'baixar o app' })));
+        else if (/Mac OS X|Macintosh/.test(navigator.userAgent)) parts.push(el('p', { textContent: 'No Mac, transmita pelo Chrome, que manda o som do PC, ou instale um cabo virtual de som e escolha ele aqui.' }));
+        else parts.push(el('p', { textContent: 'Transmita pelo Chrome ou pelo Edge, que mandam o som do PC, ou ligue a "Mixagem estéreo" do Windows (Configurações › Som › Mais configurações de som › Gravação) e escolha ela aqui.' }));
       }
+      help.replaceChildren(...parts);
+      changed?.(later());
     }
     select.onchange = () => {
-      const value = select.value;
-      const input = inputs.find((item) => 'device:' + item.id === value);
+      const value = select.value, input = shareInputs.find((item) => 'device:' + item.id === value);
       state.shareAudio = value !== 'none';
       if (value === 'none' || value === 'browser') state.shareAudioDevice = null;
       else if (input) state.shareAudioDevice = { id: input.id, label: input.named ? input.label : '' };
       localStorage.setItem('shareAudio', String(state.shareAudio));
       ShareAudio.save(state.shareAudioDevice);
-      select.title = select.selectedOptions[0]?.textContent || '';
       describe();
-      reposition?.();
     };
     navigator.mediaDevices?.enumerateDevices?.().then((devices) => {
-      inputs = ShareAudio.inputs(devices, state.micDeviceId);
+      const found = ShareAudio.inputs(devices, state.micDeviceId);
+      if (JSON.stringify(found) === JSON.stringify(shareInputs)) return;
+      shareInputs = found;
       fill();
-      reposition?.();
     }, () => {});
     fill();
-    return el('div', { class: 'device-field share-sound' },
-      el('label', { class: 'device-field-label', htmlFor: 'share-sound-select' }, Icon('volume', 14), el('span', { textContent: 'Som da transmissão' })),
-      select, hint, help);
+    return el('div', {}, el('label', { class: 'hp-linha' }, el('span', { class: 'hp-texto' }, el('b', { textContent: live ? 'De onde vem' : 'Som da transmissão' })), el('span', { class: 'hp-escolha' }, select)), help);
   }
 
   // ---------------- botões ----------------
@@ -8529,6 +8495,7 @@
   const backLayers = [
     { open: () => feedback.isOpen(), close: () => feedback.close() },
     { open: () => lightbox.isOpen(), close: () => lightbox.close() },
+    { open: () => streamHud.isOpen(), close: () => streamHud.close() },
     { open: () => !!messageSheet, close: () => closeMessageSheet() },
     { open: () => openDialogs().length, count: () => openDialogs().length, close: () => dismissDialog(openDialogs().at(-1)) },
     { open: () => isShown('#create-channel'), close: () => closeCreateChannel() },

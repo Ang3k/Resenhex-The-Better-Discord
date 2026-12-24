@@ -1,0 +1,261 @@
+/* Os controles da transmissão por cima da imagem (stream-hud.js): a cápsula, o tracinho, o convite para assistir, o menu
+   Ajustes e a plateia. Regras: preto do tema, nada de cinza claro nem de contorno em volta, as partes se separam pelo tom;
+   sem desfoque e sem animação sem fim por cima do vídeo (cada quadro dele obrigaria a redesenhar). */
+:root {
+  --hl-vidro: rgba(9, 9, 11, .88); --hl-vivo: #f0383e; --hl-ambar: #ffc45c;
+  --hl-abre: cubic-bezier(.22, 1, .36, 1);
+}
+.tile.screen { container: tela / inline-size; border: 0; }
+
+/* ---------- o que a cápsula substitui ---------- */
+#stage-primary > .tile.screen > :is(.label, .tile-controls),
+#stage .tile.screen:not(.immersive) > :is(.stats, .stream-health) { display: none; }
+#stage-primary > .tile.screen.focus { box-shadow: none; }
+#stage-strip > .tile > .hl, .tile.immersive > .hl { display: none; }
+/* O zoom continua na rodinha do mouse; a barra dele só aparece depois que a pessoa aproxima, abaixo da cápsula. */
+.tile.screen:not(.sz-zoomed) .sz-hud { display: none !important; }
+.tile.screen.sz-zoomed .sz-hud { top: 70px; border: 0; border-radius: 999px; background: var(--hl-vidro); }
+.tile.screen .sz-hint { top: auto; bottom: 14px; }
+.tile.screen .sz-mini { bottom: 12px; }
+
+/* ---------- a imagem sem faixas pretas ---------- */
+/* stream-hud.js mede o espaço livre e dá ao bloco o tamanho exato da imagem; a fileira de baixo encosta nele. */
+#main #voice-view #stage[data-plateia] { justify-content: center; gap: 12px; padding-top: 12px; }
+#stage[data-plateia] #stage-primary { flex: 0 0 auto; min-height: 0; justify-items: center; }
+#main #voice-view #stage[data-plateia] #stage-primary > .tile.screen:not(:fullscreen, .immersive, .cinema) { width: var(--caixa-w, 100%); height: var(--caixa-h, 100%); border-radius: 16px; }
+#main #voice-view #stage:not([data-plateia]) #stage-primary > .tile.screen:not(:fullscreen, .immersive, .cinema) { border-radius: 16px; }
+
+/* ---------- peças ---------- */
+.hl { z-index: 3; color: #fff; font-family: var(--font); line-height: 1.2; font-variant-numeric: tabular-nums; cursor: default; }
+.hl button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.hl button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.hl-vivo { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; white-space: nowrap; }
+.hl-vivo i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hl-vivo); }
+.hl-vivo b { font-weight: 660; }
+.hl-vivo time { color: rgba(255, 255, 255, .66); font-weight: 500; }
+.hl-vivo.pausada i { height: 9px; border: solid var(--hl-ambar); border-width: 0 3px; border-radius: 0; background: none; }
+.tile .avatar.hl-foto { flex: none; width: 24px; height: 24px; margin: 0; font-size: 9.5px; opacity: 1; filter: none; }
+.hl-pilha { display: inline-flex; align-items: center; }
+.hl-pilha > * + * { margin-left: -5px; }
+/* A foto de trás é recortada em volta da foto da frente, em vez de levar um contorno. */
+.hl-pilha > .hl-foto:not(:last-child, :has(+ .hl-mais)) { -webkit-mask: radial-gradient(circle 14px at calc(100% + 7px) 50%, transparent 98%, #000); mask: radial-gradient(circle 14px at calc(100% + 7px) 50%, transparent 98%, #000); }
+.hl-pilha > .hl-mais { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-left: 3px; padding: 0 6px; font-size: 12.5px; font-weight: 650; color: rgba(255, 255, 255, .8); }
+.hl-quem { display: inline-flex; align-items: center; }
+.hl-dono { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-right: 11px; font-size: 14px; white-space: nowrap; }
+.hl-dono b { max-width: 180px; overflow: hidden; text-overflow: ellipsis; font-weight: 660; }
+.in-app .tile .hl-dono .avatar.speaking, .in-app .tile .hl-convite > .avatar.speaking { outline: 2px solid var(--green); outline-offset: 2px; box-shadow: none; }
+.hl .hl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 34px; height: 36px; padding: 0; border-radius: 999px; }
+.hl .hl-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .13); }
+.hl .hl-btn:active:not(:disabled) { transform: scale(.94); }
+.hl .hl-btn:disabled { opacity: .4; cursor: default; }
+.hl .hl-btn.desligado, .hl-semsom { color: #ff8b8e; }
+.hl .hl-btn:is(.parar, .sair) { padding: 0 14px 0 11px; font-size: 13.5px; font-weight: 640; }
+.hl .hl-btn.parar { background: #401518; color: #ffb9bb; }
+.hl .hl-btn.parar:hover { background: #d5343a; color: #fff; }
+.hl .hl-btn.sair { background: rgba(255, 255, 255, .1); }
+.hl .hl-btn.sair:hover { background: rgba(255, 255, 255, .19); }
+
+/* ---------- a cápsula ---------- */
+.hl-ilha {
+  position: absolute; top: 12px; left: 0; right: 0; width: fit-content; max-width: calc(100% - 20px); height: 42px; margin: 0 auto; padding: 0 5px 0 15px; display: flex; align-items: center;
+  border-radius: 999px; background: var(--hl-vidro); box-shadow: 0 10px 30px rgba(0, 0, 0, .42); white-space: nowrap;
+  transition: opacity .22s ease, translate .34s var(--hl-abre), scale .34s var(--hl-abre), height .32s var(--hl-abre), padding .32s var(--hl-abre);
+}
+.hl-ilha:has(> .hl-dono) { padding-left: 9px; }
+.hl-ilha > .hl-quem { margin-left: 12px; }
+.hl-semsom { display: inline-grid; margin-left: 11px; }
+.hl-dobra { display: inline-grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns .32s var(--hl-abre), opacity .16s ease; }
+.hl-dentro { display: flex; align-items: center; min-width: 0; overflow: hidden; }
+.hl-dentro > * { flex: none; }
+.hl-ilha > .hl-dobra:last-child > .hl-dentro { padding-left: 6px; }
+.hl .hl-qual {
+  display: inline-flex; align-items: center; height: 32px; margin-left: 12px; padding: 0 7px; border-radius: 999px; background: rgba(255, 255, 255, .12); font-size: 13.5px; font-weight: 560;
+  transition: height .32s var(--hl-abre), padding .32s var(--hl-abre), margin .32s var(--hl-abre), background-color .15s;
+}
+.hl .hl-qual:hover, .hl-menu .hl .hl-qual { background: rgba(255, 255, 255, .2); }
+.hl-qual > .ico { transition: transform .45s var(--hl-abre); }
+.hl-qual .hl-dentro { gap: 5px; }
+.hl-qual .hl-dentro > :first-child { margin-left: 8px; }
+.hl-qual .hl-dentro .ico { opacity: .6; }
+.hl-qual.ajustada { color: var(--hl-ambar); }
+.hl .hl-chama { height: 28px; margin-left: 12px; padding: 0 13px; border-radius: 999px; background: var(--brand); font-size: 13px; font-weight: 640; }
+.hl .hl-chama:hover:not(:disabled) { background: var(--brand-hover); }
+.hl .hl-chama:disabled { background: none; padding: 0 2px; color: rgba(255, 255, 255, .66); cursor: default; }
+/* Aberta: com o mouse na imagem, com o menu aberto ou nos primeiros segundos. */
+.tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha:not(.avisando) { height: 50px; padding-right: 7px; }
+.tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha .hl-dobra { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns .36s var(--hl-abre), opacity .22s ease .08s; }
+.tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha .hl-qual { height: 36px; margin: 0 6px 0 14px; padding: 0 10px; }
+.tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha .hl-qual > .ico { transform: rotate(90deg); }
+/* Internet fraca: a qualidade fica escrita, mesmo com a cápsula recolhida. */
+.tile.screen.hl-apertada .hl-ilha .hl-qual .hl-dobra { grid-template-columns: 1fr; opacity: 1; }
+.hl-ilha.avisando { height: 44px; padding: 0 18px 0 8px; }
+.hl-aviso { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; animation: hl-chega .34s var(--hl-abre); }
+.tile .hl-aviso .avatar.hl-foto { width: 30px; height: 30px; font-size: 11.5px; }
+.hl-aviso b { font-weight: 680; }
+@keyframes hl-chega { from { opacity: 0; transform: translateY(-8px); } }
+
+/* Depois de recolhida, ela some subindo e deixa só um tracinho na borda; mexer o mouse na imagem traz de volta. */
+.tile.screen.hl-some:not(.hl-pausada, .hl-menu) .hl-ilha { opacity: 0; translate: 0 -16px; scale: .8; pointer-events: none; transition: opacity .6s ease, translate .7s ease, scale .7s ease; }
+.hl-traco { position: absolute; top: 0; left: 0; right: 0; width: 132px; height: 12px; margin: 0 auto; }
+.hl-traco::before {
+  content: ''; position: absolute; left: 50%; top: 6px; width: 46px; height: 4px; margin-left: -23px; border-radius: 4px; background: rgba(255, 255, 255, .8); box-shadow: 0 0 5px rgba(0, 0, 0, .5);
+  opacity: 0; scale: .3 1; transition: opacity .15s ease, scale .15s ease;
+}
+.hl-some:not(.hl-pausada, .hl-menu) > .hl-traco { height: 24px; cursor: pointer; }
+.hl-some:not(.hl-pausada, .hl-menu) > .hl-traco::before { opacity: 1; scale: 1; transition: opacity .45s ease .3s, scale .6s var(--hl-abre) .3s; }
+.hl-apertada > .hl-traco::before { background: var(--hl-ambar); }
+/* Na tela cheia some tudo quando o mouse para, até o tracinho e o cursor. */
+.tile.screen:fullscreen .hl-traco { display: none; }
+.tile.screen:fullscreen.hl-quieta:not(.hl-pausada, .hl-menu) .hl-ilha { opacity: 0; pointer-events: none; transition: opacity .28s ease; }
+.tile.screen:fullscreen.hl-quieta:not(.hl-menu, .sz-dragging), .tile.screen:fullscreen.hl-quieta:not(.hl-menu, .sz-dragging) video { cursor: none; }
+
+/* O volume de quem assiste abre ao lado do botão de som. */
+.hl-volume { display: inline-flex; align-items: center; border-radius: 999px; }
+.hl-corre { display: grid; width: 0; overflow: hidden; opacity: 0; transition: width .26s var(--hl-abre), opacity .16s ease; }
+.hl-volume:is(:hover, :focus-within) .hl-corre { width: 98px; opacity: 1; }
+.hl-fader { width: 84px; margin: 0 0 0 4px !important; --brand: #fff; }
+.hl-fader::-webkit-slider-thumb { width: 13px !important; height: 13px !important; margin-top: -4.5px !important; }
+.hl-fader::-webkit-slider-runnable-track { height: 4px !important; }
+.hl-fader:focus-visible { outline: 2px solid #fff !important; outline-offset: 3px; border-radius: 8px; }
+
+/* ---------- pausada ---------- */
+.tile.screen .paused-overlay { gap: 6px; background: rgba(0, 0, 0, .66); }
+.tile.screen .paused-overlay .ico { margin-bottom: 6px; color: var(--hl-ambar); }
+.tile.screen .paused-overlay .paused-title { font-size: 19px; font-weight: 690; letter-spacing: -.018em; }
+.tile.screen .paused-overlay .muted-text { font-size: 14px; color: rgba(255, 255, 255, .72); }
+
+/* ---------- o convite para assistir ---------- */
+#stage-primary > .tile.screen > .watch-overlay:is([data-state="idle"], [data-state="loading"]) { background: rgba(0, 0, 0, .3); }
+#stage-primary > .tile.screen:not(.has-preview) > .watch-overlay:is([data-state="idle"], [data-state="loading"]) { background: #0d0d10; }
+#stage-primary > .tile.screen > .watch-overlay[data-state="idle"] { cursor: pointer; }
+.hl-convite { display: flex; align-items: center; gap: 14px; max-width: 100%; min-height: 78px; padding: 0 16px 0 14px; border-radius: 999px; background: rgba(9, 9, 11, .92); box-shadow: 0 18px 50px rgba(0, 0, 0, .5); color: #fff; text-align: left; white-space: nowrap; cursor: default; }
+.tile .hl-convite > .avatar.hl-foto { width: 50px; height: 50px; font-size: 18px; }
+.hl-diz { display: grid; gap: 2px; min-width: 0; }
+.hl-diz :is(b, small) { overflow: hidden; text-overflow: ellipsis; }
+.hl-diz b { font-size: 16.5px; font-weight: 680; letter-spacing: -.015em; }
+.hl-diz small { font-size: 13.5px; color: #a5a7b0; }
+.hl-convite > .hl-quem { margin: 0 4px 0 12px; }
+.hl-girando { display: inline-flex; align-items: center; gap: 10px; padding: 0 4px 0 6px; font-size: 14.5px; font-weight: 600; }
+.hl-girando i { width: 17px; height: 17px; border: 2.5px solid rgba(255, 255, 255, .24); border-top-color: #fff; border-radius: 50%; animation: lb-spin .8s linear infinite; }
+#stage-primary .watch-overlay .hl-convite .watch-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex: none; height: 48px; padding: 0 24px 0 17px; border-radius: 999px; font-size: 16px; font-weight: 680; letter-spacing: -.01em; box-shadow: none; }
+#stage-primary .watch-overlay .hl-convite .watch-btn.parar { width: 40px; height: 40px; padding: 0; background: rgba(255, 255, 255, .1); }
+#stage-primary .watch-overlay .hl-convite .watch-btn.parar:hover { background: rgba(255, 255, 255, .19); }
+.hl-play, .hl-play svg { display: block; width: 21px; height: 21px; }
+/* Na miniatura fica só o botão. */
+#stage-strip > .tile .hl-convite { display: contents; }
+#stage-strip > .tile .hl-convite > :not(.watch-btn) { display: none; }
+#stage-strip > .tile .hl-convite > .watch-btn { display: inline-flex; border-radius: 999px; padding: 6px 12px 6px 9px; }
+#stage-strip > .tile .hl-play, #stage-strip > .tile .hl-play svg { width: 13px; height: 13px; }
+
+/* ---------- plateia ---------- */
+#main #voice-view #stage[data-plateia] #stage-strip { width: max(var(--caixa-w, 100%), min(100%, 640px)); align-self: center; gap: 8px; padding: 0 0 2px; }
+#main #voice-view #stage[data-plateia] #stage-strip > .tile:not(:fullscreen, .immersive, .cinema) {
+  flex: 1 1 0; width: auto; min-width: 108px; max-width: 280px; height: 92px; aspect-ratio: auto; border-radius: 22px 22px 10px 10px; box-shadow: none;
+}
+#stage[data-plateia] #stage-strip > .tile.no-palco { display: none !important; }
+#stage[data-plateia] #stage-strip > .tile[data-key^="user-"]:not(.cam-on) { flex-direction: column; padding-bottom: 16px; background: #0d0d0f; }
+#stage[data-plateia] #stage-strip > .tile[data-key^="user-"]::after { content: none; }
+#stage[data-plateia] #stage-strip > .tile[data-key^="user-"] .avatar { width: 42px; height: 42px; font-size: 16px; opacity: 1; }
+#stage[data-plateia] #stage-strip > .tile[data-key^="user-"]:not(.assiste, .speaking) .avatar { filter: grayscale(1) brightness(.5); }
+#stage[data-plateia] #stage-strip > .tile[data-key^="user-"] .label { inset: auto 0 7px; max-width: none; justify-content: center; padding: 0 8px; background: none; color: #75777f; font-size: 12px; font-weight: 580; }
+#stage[data-plateia] #stage-strip > .tile.cam-on .label { color: #fff; text-shadow: 0 1px 4px #000; }
+#stage[data-plateia] #stage-strip > .tile[data-key^="user-"] .tile-controls { display: none; }
+#stage[data-plateia] #stage-strip > .tile[data-key^="user-"] .tile-badges { top: 9px; left: 11px; }
+/* Lugar aceso: a pessoa está vendo a tela. A luz é a cor da própria imagem. */
+#stage[data-plateia] #stage-strip > .tile[data-key^="user-"].assiste:not(.cam-on) { background: radial-gradient(96% 118% at 50% -18%, color-mix(in srgb, var(--tela, #7a3fb0) 88%, #000), color-mix(in srgb, var(--tela, #7a3fb0) 30%, #121215) 60%, #121215); }
+#stage[data-plateia] #stage-strip > .tile[data-key^="user-"]:is(.assiste, .speaking) .label { color: #fff; }
+
+/* ---------- menu Ajustes ---------- */
+.hl-painel {
+  position: fixed; z-index: 900; width: min(348px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; box-sizing: border-box; padding: 8px; border-radius: 20px; outline: 0;
+  background: #131316; box-shadow: 0 26px 70px rgba(0, 0, 0, .68), 0 4px 14px rgba(0, 0, 0, .4); color: #fafafb; font-family: var(--font); line-height: 1.25; font-variant-numeric: tabular-nums; text-align: left; cursor: default;
+}
+.hl-painel.chega { transform-origin: 50% 0; animation: hp-chega .26s var(--hl-abre); }
+.hl-painel.chega[data-lado="cima"] { transform-origin: 50% 100%; }
+.hl-painel.leaving { animation: hp-sai .14s ease-in forwards; pointer-events: none; }
+@keyframes hp-chega { from { opacity: 0; transform: scale(.96); } }
+@keyframes hp-sai { to { opacity: 0; transform: scale(.97); } }
+.hl-painel :is(button, select) { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.hl-painel :is(button, select, input):focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.hl-painel p { margin: 0; }
+.hp-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 10px 11px; white-space: nowrap; }
+.hp-topo strong { font-size: 16.5px; font-weight: 680; letter-spacing: -.015em; }
+.hp-agora { overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 530; color: #9b9da6; }
+.hp-agora.ajustada { color: var(--hl-ambar); }
+.hl-painel .hp-nota { margin-top: -5px; padding: 0 10px 11px; font-size: 12.5px; color: #c9b58c; }
+.hp-lista { display: grid; gap: 2px; }
+.hl-painel .hp-perfil { display: flex; align-items: center; gap: 12px; width: 100%; height: 54px; padding: 0 12px 0 9px; border-radius: 13px; text-align: left; }
+.hp-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: rgba(255, 255, 255, .055); color: #b9bbc4; }
+.hp-texto { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.hp-texto b { font-size: 14.5px; font-weight: 620; letter-spacing: -.005em; }
+.hp-texto small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: #8f919a; }
+.hp-num { flex: none; font-size: 13.5px; font-weight: 620; color: #c9cad1; white-space: nowrap; }
+.hp-num i { font-style: normal; font-weight: 520; color: #8f919a; }
+.hl-painel .hp-perfil:hover { background: rgba(255, 255, 255, .045); }
+.hl-painel .hp-perfil.atual { background: color-mix(in srgb, var(--brand) 30%, #131316); }
+.hp-perfil.atual .hp-ico { background: var(--brand); color: #fff; }
+.hp-perfil.atual :is(small, .hp-num i) { color: #cdb7e6; }
+.hp-perfil.atual .hp-num { color: #fff; }
+.hp-som { margin-top: 8px; border-radius: 14px; background: #0c0c0e; }
+.hp-linha { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 13px; cursor: pointer; }
+.hp-linha + .hp-linha { min-height: 44px; padding-top: 0; }
+.hp-linha .hp-texto b { font-size: 14px; font-weight: 580; }
+.hp-escolha { display: inline-flex; align-items: center; min-width: 0; max-width: 190px; margin-right: -9px; border-radius: 9px; }
+.hp-escolha:hover { background: rgba(255, 255, 255, .07); }
+.hp-escolha select { min-width: 0; max-width: 100%; height: 32px; padding: 0 28px 0 10px; background-color: transparent; border-radius: 9px; font-size: 13.5px; font-weight: 580; color: #d9dae0; field-sizing: content; text-overflow: ellipsis; }
+.hp-escolha :is(option, optgroup) { background: #131316; }
+.hp-ajuda { display: grid; gap: 8px; padding: 0 13px 11px; font-size: 12.5px; line-height: 1.4; color: #9b9da6; }
+.hp-ajuda:empty { display: none; }
+.hp-ajuda.aviso, .hp-ajuda .aviso { color: var(--hl-ambar); }
+.hp-ajuda a { color: #d9b6ff; }
+.hp-ajuda code { display: block; padding: 8px 10px; border-radius: 9px; background: #000; color: #d9dae0; font-size: 11.5px; overflow-wrap: anywhere; user-select: all; }
+.hl-painel .hp-copiar { display: inline-flex; align-items: center; justify-self: start; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .07); color: #fff; font-weight: 600; }
+.hl-painel .hp-copiar:hover { background: rgba(255, 255, 255, .13); }
+.hp-pe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.hp-pe:is(.um, :has(> :only-child)) { grid-template-columns: 1fr; }
+.hl-painel .hp-acao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; border-radius: 13px; background: rgba(255, 255, 255, .07); font-size: 14px; font-weight: 620; }
+.hl-painel .hp-acao:hover { background: rgba(255, 255, 255, .12); }
+.hl-painel .hp-acao:active { transform: scale(.98); }
+.hl-painel .hp-acao.chama { background: #fff; color: #0b0b0d; }
+.hl-painel .hp-acao.parar { background: #401518; color: #ffb9bb; }
+.hl-painel .hp-acao.parar:hover { background: #d5343a; color: #fff; }
+.hl-painel .hp-dica { padding: 11px 10px 6px; font-size: 12.5px; line-height: 1.4; color: #8f919a; }
+.hp-linha .hp-vol { font-size: 14px; font-weight: 580; }
+.hl-painel .hl-fader { flex: 1; width: auto; min-width: 0; margin: 0 2px 0 6px !important; }
+.hp-pct { min-width: 38px; text-align: right; font-size: 13.5px; font-weight: 580; color: #c9cad1; }
+:root[data-stream-stats="false"] .hp-agora:not(.ajustada) { display: none; }
+/* No celular abre como folha, embaixo, com o véu em volta. */
+.hl-painel.folha { inset: auto 8px max(8px, env(safe-area-inset-bottom)); width: auto; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .5); }
+.hl-painel.folha.chega { animation-name: hp-sobe; }
+@keyframes hp-sobe { from { opacity: 0; transform: translateY(40px); } }
+
+/* Aviso com botão ("Fulano está te chamando"). */
+#toast .toast-acao { flex: none; height: 32px; margin-left: 4px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--brand); color: #fff; font: inherit; font-size: 13.5px; font-weight: 640; cursor: pointer; }
+#toast .toast-acao:hover { background: var(--brand-hover); }
+
+/* ---------- blocos estreitos (várias telas, chamada privada, celular) ---------- */
+@container tela (max-width: 640px) {
+  .hl-ilha .hl-qual .hl-dentro > .ico, .hl-ilha .hl-btn:is(.parar, .sair) span { display: none; }
+  .hl .hl-ilha .hl-btn:is(.parar, .sair), .hl-ilha .hl-btn:is(.parar, .sair) { width: 36px; padding: 0; }
+  .hl-ilha .hl-dono b { max-width: 96px; }
+}
+@container tela (max-width: 540px) {
+  .hl-ilha .hl-qual .hl-dobra { display: none; }
+  .tile.screen.hl-apertada .hl-ilha .hl-qual .hl-dobra { display: inline-grid; }
+  .hl-convite { flex-wrap: wrap; justify-content: center; gap: 10px 12px; padding: 14px 18px; border-radius: 26px; }
+  .hl-convite > .hl-quem { display: none; }
+  .tile .hl-convite > .avatar.hl-foto { width: 38px; height: 38px; font-size: 14px; }
+  .hl-diz b { font-size: 15px; }
+  #stage-primary .watch-overlay .hl-convite .watch-btn:not(.parar) { flex: 1 0 100%; height: 40px; font-size: 14.5px; }
+}
+@container tela (max-width: 400px) {
+  .hl-ilha .hl-vivo b, .hl-ilha .hl-dono b, .hl-ilha [data-k="janela"], .hl-ilha .hl-corre { display: none; }
+  .hl-ilha { top: 8px; }
+}
+html.touch .hl-traco { display: none; }
+/* No toque não há mouse para abrir a cápsula: parar, som e volume ficam nos Ajustes. */
+html.touch .hl-ilha > .hl-dobra { display: none; }
+html.touch .hl .hl-qual { min-width: 38px; height: 34px; justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) { .hl, .hl *, .hl-traco::before, .hl-painel { transition: none !important; animation: none !important; } }
+:root[data-reduce-motion="true"] .hl-traco::before { transition: none; }

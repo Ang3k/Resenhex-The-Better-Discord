@@ -80,9 +80,6 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; bord
 .card input[type=range][type=range] { padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
 input[type=range]:disabled { opacity: .45; cursor: not-allowed; }
 input[type=range]:focus-visible { outline: none; }
-/* No palco, sobre o vídeo, o trilho fica claro. */
-.tc-slider::-webkit-slider-runnable-track { background: linear-gradient(to right, #fff var(--fill), rgba(255, 255, 255, .25) var(--fill)); }
-.tc-slider::-moz-range-progress { background: #fff; }
 
 /* ---------- Listas (select) com a seta do app ----------
    !important só nas propriedades da imagem: várias regras antigas usam o atalho "background:",

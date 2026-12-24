@@ -1,9 +1,10 @@
-window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, member, render, renderStage, sendVoiceState, preferCodec, ownAudio, sfu, firstConnectMs = 8000 }) {
+window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, member, render, renderStage, sendVoiceState, preferCodec, ownAudio, sfu, onStats, firstConnectMs = 8000 }) {
   const $ = (selector) => document.querySelector(selector);
   const presets = MediaPolicy.presets;
   const epochs = { screen: 0, camera: 0 };
   const watchingRequests = new Set();
   const samples = new Map();
+  const numbers = new Map(); // sid -> números da última medição, para o menu Ajustes (streamNow)
   const demands = new Map();
   const watchQuality = new Map();
   const sentQuality = new Map();
@@ -841,7 +842,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
   let stepDownAt = -Infinity; // última descida da escada do Movimento, entre todos os espectadores
   async function updateStreamStats() {
     if (statsBusy) return;
-    if (!state.voiceChannel) { samples.clear(); return; }
+    if (!state.voiceChannel) { samples.clear(); numbers.clear(); return; }
     statsBusy = true;
     const now = performance.now();
     try {
@@ -889,8 +890,10 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
           const previous = peer.encodeSample;
           peer.encodeSample = { time: r.totalEncodeTime, frames: r.framesEncoded };
           const encodeMs = previous && r.framesEncoded > previous.frames ? (r.totalEncodeTime - previous.time) / (r.framesEncoded - previous.frames) * 1000 : null;
+          // Por que a qualidade baixou, enquanto ela estiver baixa: o processador ou a internet.
           const load = MediaPolicy.encoderLoad({ reason: r.qualityLimitationReason, encodeMs, fps: MediaPolicy.screenTarget(preset, demandOf(sid), peer.adaptation.level || 0).fps,
             bitrate: stats.screen.bitrate, target: r.targetBitrate });
+          peer.tight = load.cpu ? 'cpu' : r.qualityLimitationReason === 'bandwidth' ? 'net' : peer.adaptation.level > 0 ? peer.tight : null;
           state.videoEncoder = [r.powerEfficientEncoder === true ? 'Codificação por hardware' : r.encoderImplementation ? `Codificador: ${r.encoderImplementation}` : '',
             codec?.split('/')[1], load.cpu ? 'limitado pelo processador' : ''].filter(Boolean).join(' · ');
           // H.264 no processador em vez da placa de vídeo, por duas amostras seguidas do perfil pedido
@@ -945,7 +948,14 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
           if (receiver) {
             const incoming = await receiver.getStats();
             incoming.forEach((r) => {
-              if (r.type === 'inbound-rtp' && (r.kind === 'video' || r.mediaType === 'video')) tile.querySelector('.stats').textContent = MediaPolicy.formatVideoStats([videoMeasurement(sid, incoming, r, r.bytesReceived)]);
+              if (r.type !== 'inbound-rtp' || (r.kind !== 'video' && r.mediaType !== 'video')) return;
+              const before = samples.get('loss:' + sid) || {}, got = videoMeasurement(sid, incoming, r, r.bytesReceived);
+              samples.set('loss:' + sid, { lost: r.packetsLost, received: r.packetsReceived });
+              const link = MediaPolicy.weakLink(peer.link, { lost: r.packetsLost - before.lost || 0, received: r.packetsReceived - before.received || 0 });
+              peer.link = link;
+              const line = MediaPolicy.formatVideoStats([got]), height = MediaPolicy.nominalHeight(got);
+              tile.querySelector('.stats').textContent = line;
+              numbers.set(sid, { numbers: MediaPolicy.streamNumbers([got]), height, fps: got.fps, slow: [], low: link.weak ? height : null, cause: link.weak ? 'net' : null, line });
             });
           }
         }
@@ -984,9 +994,17 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
       if (now - stepDownAt >= 30_000 && ladders.every((o) => !(o.peer.adaptation.level > 0))) {
         for (const o of stepless) if (o.peer.adaptation.half) o.peer.adaptation = { ...o.peer.adaptation, half: false };
       }
+      const connections = viewers().map((sid) => state.peers.get(sid)).filter(Boolean);
+      const sent = connections.filter((peer) => peer.stats?.screen);
+      if (!sent.length) numbers.delete(state.me?.sid);
+      else {
+        const all = sent.map((peer) => peer.stats.screen), slow = sent.filter((peer) => peer.adaptation.level > 0);
+        const lowest = slow.map((peer) => MediaPolicy.nominalHeight(peer.stats.screen)).filter(Boolean);
+        numbers.set(state.me.sid, { numbers: MediaPolicy.streamNumbers(all), height: Math.max(0, ...all.map((item) => MediaPolicy.nominalHeight(item) || 0)) || null, fps: all[0].fps,
+          slow: slow.map((peer) => peer.sid), low: lowest.length ? Math.min(...lowest) : null, cause: slow.map((peer) => peer.tight).find(Boolean) || null, line: MediaPolicy.formatVideoStats(all, all.length > 1) });
+      }
       const own = document.querySelector(`[data-key="screen-${state.me?.sid}"]`);
       if (own) {
-        const connections = viewers().map((sid) => state.peers.get(sid)).filter(Boolean);
         const reduced = connections.some((peer) => peer.adaptation.level > 0);
         own.querySelector('.stream-health').textContent = connections.length ? `${connections.length} assistindo · ${reduced ? 'Qualidade adaptada' : 'Qualidade por espectador'}` : 'Pronto · Aguardando espectadores';
         const measured = connections.map((peer) => peer.stats?.screen).filter(Boolean);
@@ -997,9 +1015,11 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
       tuneSenders();
       if (!$('#settings').classList.contains('hidden')) renderDiagnostics();
       const validIds = new Set(state.peers.keys());
-      for (const key of samples.keys()) if (!validIds.has(key.split(':')[0])) samples.delete(key);
+      for (const key of samples.keys()) if (!validIds.has(key.replace('loss:', '').split(':')[0])) samples.delete(key);
+      for (const sid of numbers.keys()) if (sid !== state.me?.sid && !isWatching(sid)) numbers.delete(sid);
+      onStats?.();
     } finally { statsBusy = false; }
   }
   setInterval(updateStreamStats, 1500);
-  return { isWatching, setWatching, getWatchQuality, setWatchQuality, syncViewerQuality, addVideoTracks, syncScreenSubscriptions, videoBitrates, remoteDescription, tuneSenders, applySharePreset, setSharePreset, captureScreen, watchScreenTrack, switchScreen, startVideo, stopVideo, scheduleRecovery, connectionChanged, renderDiagnostics, updateStreamStats, mediaNotice, firstIceServers, labStats };
+  return { isWatching, setWatching, getWatchQuality, setWatchQuality, syncViewerQuality, addVideoTracks, syncScreenSubscriptions, videoBitrates, remoteDescription, tuneSenders, applySharePreset, setSharePreset, captureScreen, watchScreenTrack, switchScreen, startVideo, stopVideo, scheduleRecovery, connectionChanged, renderDiagnostics, updateStreamStats, streamNow: (sid) => numbers.get(sid) || null, mediaNotice, firstIceServers, labStats };
 };

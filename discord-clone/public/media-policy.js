@@ -485,6 +485,33 @@
       }).join(eol);
     }).join(eol + 'm=');
   }
+  // Resolução como a pessoa fala: a janela de 1920×1032 é 1080p e o celular em pé de 320×720 é 720p.
+  const NOMINAL = [2160, 1440, 1080, 900, 720, 540, 480, 360, 240, 180];
+  function nominalHeight({ width, height } = {}) {
+    if (!(width > 0 && height > 0)) return null;
+    const size = Math.max(height, width * 9 / 16);
+    return NOMINAL.find((step) => Math.abs(size - step) <= step * .04) || Math.round(size);
+  }
+  // A linha curta do menu Ajustes: "1080p · 60 fps · 24,7 Mbps". Com vários espectadores, do menor ao maior e a soma.
+  function streamNumbers(measurements) {
+    const range = (values) => {
+      const found = values.filter(Number.isFinite).map(Math.round), min = Math.min(...found), max = Math.max(...found);
+      return !found.length ? null : min === max ? String(min) : `${min}–${max}`;
+    };
+    const size = range(measurements.map(nominalHeight).filter(Boolean)), fps = range(measurements.map((item) => item.fps));
+    const rates = measurements.map((item) => item.bitrate).filter(Number.isFinite);
+    return [size && size + 'p', fps && fps + ' fps', rates.length && rates.length === measurements.length
+      ? (rates.reduce((sum, value) => sum + value, 0) / 1e6).toFixed(1).replace('.', ',') + ' Mbps' : null].filter(Boolean).join(' · ');
+  }
+  // Internet apertada para quem assiste: 4% ou mais dos pacotes perdidos em duas medições seguidas. O aviso só sai
+  // depois de umas seis medições boas (~9 s), para não ficar piscando.
+  function weakLink(previous = {}, { lost = 0, received = 0 } = {}) {
+    const bad = received >= 50 && lost / (lost + received) >= .04;
+    const score = Math.min(3, Math.max(0, (previous.score || 0) + (bad ? 1 : -.5)));
+    const run = bad ? (previous.run || 0) + 1 : 0;
+    return { score, run, weak: previous.weak ? score > 0 : run >= 2 };
+  }
+
   function formatVideoStats(measurements, total = false) {
     if (!measurements.length) return 'Medindo qualidade…';
     const range = (key) => {
@@ -501,5 +528,5 @@
     const captured = measurements.some((item) => Number.isFinite(item.sourceFps)) ? `captura ${range('sourceFps')} fps` : '';
     return [size, `${range('fps')} fps`, captured, rate, codecs].filter(Boolean).join(' · ');
   }
-  return { presets, sharePresetKeys, defaultSharePreset, sharePresetFor, watchModes, defaultWatchMode, uploadLimit, DEFAULT_UPLOAD, CODECS, captureFps, viewerDemand, screenTarget, stepHeights, allocate, screenEncoding, relayCap, RELAY, screenCodecs, h264Rank, screenHint, hardwareH264, pickCodec, cpuFallback, cpuStrain, sustained, encoderLoad, strained, adapt, ladder, encoding, enqueue, startBitrate, START_BITRATE, bandwidthCeiling, BAND, bandWatch, UPLINK, uplinkBudget, uplinkWatch, audioMids, opusStereo, formatVideoStats };
+  return { nominalHeight, streamNumbers, weakLink, presets, sharePresetKeys, defaultSharePreset, sharePresetFor, watchModes, defaultWatchMode, uploadLimit, DEFAULT_UPLOAD, CODECS, captureFps, viewerDemand, screenTarget, stepHeights, allocate, screenEncoding, relayCap, RELAY, screenCodecs, h264Rank, screenHint, hardwareH264, pickCodec, cpuFallback, cpuStrain, sustained, encoderLoad, strained, adapt, ladder, encoding, enqueue, startBitrate, START_BITRATE, bandwidthCeiling, BAND, bandWatch, UPLINK, uplinkBudget, uplinkWatch, audioMids, opusStereo, formatVideoStats };
 });

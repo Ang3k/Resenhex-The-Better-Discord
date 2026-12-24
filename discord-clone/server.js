@@ -1455,6 +1455,7 @@ function voiceEntry(sid, s) {
     muted: s.muted,
     deafened: s.deafened,
     sharing: s.sharing,
+    sharedAt: (s.sharing && s.sharedAt) || null, // no ar desde (relógio do servidor)
     paused: s.paused,
     camera: s.camera,
     voiceFx: s.voiceFx || null, // efeito do modificador de voz (selo para os outros)
@@ -1561,6 +1562,7 @@ function clearScreenWatchers(sharer) {
 
 const SCREEN_CODECS = ['video/H264', 'video/VP9', 'video/VP8', 'video/AV1'];
 const SCREEN_PREVIEW_BYTES = 200_000;
+const SHARED_FOR_MAX = 24 * 60 * 60 * 1000;
 // Prévia da transmissão: bytes de um WebP ("RIFF....WEBP") ou, do Safari, de um JPEG.
 const isPreviewImage = (image) => Buffer.isBuffer(image) && image.length >= 64 && image.length <= SCREEN_PREVIEW_BYTES
   && ((image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff) || (image.toString('latin1', 0, 4) === 'RIFF' && image.toString('latin1', 8, 12) === 'WEBP'));
@@ -1595,6 +1597,7 @@ function leaveVoice(socket) {
   s.voiceSince = null;
   if (!sessionsOf(online.inRoom(left.channel)).some(([, o]) => o.voiceServerId === left.server)) media.vacate(left.server, left.channel);
   s.sharing = false;
+  s.sharedAt = null;
   s.preview = null;
   s.camera = false;
   s.voiceFx = null;
@@ -1651,6 +1654,7 @@ function enforceVoice(sids) {
       } else if ((s.sharing || s.camera) && (!can(acc, 'STREAM') || timedOut(acc))) {
         clearScreenWatchers(sid);
         s.sharing = false;
+        s.sharedAt = null;
         s.preview = null;
         s.camera = false;
         notifyVoice(s);
@@ -2139,7 +2143,7 @@ io.on('connection', (socket) => {
     const legacy = typeof payload.version === 'string' && /^\d/.test(payload.version) && payload.patches !== 1;
     online.set(socket.id, { accountId: acc.id, serverId, voice: null, voiceServerId: null, muted: false, deafened: false, sharing: false, camera: false, legacy });
     save();
-    ack({ token, accountId: acc.id, name: acc.name, since: acc.createdAt || null, serverId, sid: socket.id, presence: acc.presence || 'online', statusText: acc.statusText || '', iceServers: turn.iceServers(acc.id), permNames: PERMS, maxUploadMb: MAX_UPLOAD_MB, version: APP_VERSION, gifKey: process.env.KLIPY_KEY || null, siteOwner: isSiteOwner(acc), dev: devFeedback.status(acc), ...recovery.view(acc), mailEnabled: recovery.enabled });
+    ack({ token, now: Date.now(), accountId: acc.id, name: acc.name, since: acc.createdAt || null, serverId, sid: socket.id, presence: acc.presence || 'online', statusText: acc.statusText || '', iceServers: turn.iceServers(acc.id), permNames: PERMS, maxUploadMb: MAX_UPLOAD_MB, version: APP_VERSION, gifKey: process.env.KLIPY_KEY || null, siteOwner: isSiteOwner(acc), dev: devFeedback.status(acc), ...recovery.view(acc), mailEnabled: recovery.enabled });
     // Páginas de antes da 0.99.3 não mandam a versão nem sabem mostrar o aviso de atualização.
     if (!payload.version) socket.emit('notice', 'Saiu uma versão nova do Resenhex. Aperte F5 para atualizar.');
     socket.emit('social', socialFor(acc));
@@ -3515,13 +3519,15 @@ io.on('connection', (socket) => {
     return { ok: lab.write(socket.id, sample, isSiteOwner(acc) ? { owner: true } : {}) };
   });
 
-  on('voice:state', (acc, { muted, deafened, sharing, paused, camera, voiceFx, allowClips }) => {
+  on('voice:state', (acc, { muted, deafened, sharing, sharedFor, paused, camera, voiceFx, allowClips }) => {
     const s = online.get(socket.id);
     const video = !!s.voice && (isDmCall(s) || (can(acc, 'STREAM') && !timedOut(acc)));
     s.muted = !!muted;
     s.deafened = !!deafened;
     s.sharing = !!sharing && video;
-    if (!s.sharing) { clearScreenWatchers(socket.id); s.preview = null; }
+    if (!s.sharing) { clearScreenWatchers(socket.id); s.preview = null; s.sharedAt = null; }
+    // Quem volta de uma queda diz há quanto tempo já transmitia (sharedFor, em ms): o tempo no ar não zera.
+    else s.sharedAt ||= Date.now() - (Number.isFinite(sharedFor) ? Math.min(SHARED_FOR_MAX, Math.max(0, Math.round(sharedFor))) : 0);
     // Transmissão pausada: a janela compartilhada foi minimizada (o navegador para de capturar).
     s.paused = s.sharing && !!paused;
     s.camera = !!camera && video;
@@ -3563,6 +3569,17 @@ io.on('connection', (socket) => {
     const audience = sessionsOf(online.inRoom(s.voice))
       .filter(([sid, other]) => sid !== socket.id && other.voiceServerId === s.voiceServerId && !other.watching?.has(socket.id));
     deliver(audience.map(([sid]) => sid), 'screen:preview', { sid: socket.id, image });
+  }, { voice: true });
+
+  // "Chamar a galera": quem transmite avisa quem está na mesma sala e ainda não abriu a tela.
+  on('screen:call', () => {
+    const s = online.get(socket.id);
+    if (!s.voice || !s.sharing) fail('Você não está transmitindo.');
+    if (!allow('screen-call:' + socket.id, 1, 20_000)) fail('A galera já foi chamada. Espere um pouco.');
+    const audience = sessionsOf(online.inRoom(s.voice))
+      .filter(([sid, other]) => sid !== socket.id && other.voiceServerId === s.voiceServerId && !other.watching?.has(socket.id));
+    deliver(audience.map(([sid]) => sid), 'screen:call', { sid: socket.id });
+    return { count: audience.length };
   }, { voice: true });
 
   // Quem assiste continua autorizado na sala de quem transmite (canal visível ou amizade, na privada).

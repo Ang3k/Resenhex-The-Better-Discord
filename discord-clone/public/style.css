@@ -481,20 +481,8 @@ html[data-mirror-camera="false"] :is(.tile video.cam.mirror, .campv-video, .came
 }
 .tc-btn:hover { background: rgba(0, 0, 0, .9); }
 .tc-btn.active { background: var(--brand); }
-.tc-btn.off { color: var(--red); }
 .label-silent { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .tc-btn .slash { stroke: currentColor; }
-.tc-volume { position: relative; display: flex; align-items: center; border-radius: 8px; background: rgba(0, 0, 0, .65); }
-.tc-volume .tc-btn { background: transparent; }
-/* .tc-volume na frente: vence o fundo transparente e a altura de input[type=range] (controls.css). */
-.tc-volume .tc-slider {
-  position: absolute; right: 100%; top: 0; bottom: 0; width: 116px; height: auto; margin: 0; padding: 0 10px 0 12px;
-  border-radius: 8px 0 0 8px; background: rgba(0, 0, 0, .65); accent-color: #fff; cursor: pointer;
-  opacity: 0; transform: scaleX(.6); transform-origin: right center; pointer-events: none;
-  transition: opacity var(--motion-fast) var(--ease-exit), transform var(--motion-fast) var(--ease-exit);
-}
-.tc-volume:is(:hover, :focus-within) { border-radius: 0 8px 8px 0; }
-.tc-volume:is(:hover, :focus-within) .tc-slider { opacity: 1; transform: none; pointer-events: auto; transition-timing-function: var(--ease-enter); }
 .watch-overlay {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   background: #111214; text-align: center; padding: 16px; color: var(--interactive);
@@ -629,10 +617,6 @@ html[data-mirror-camera="false"] :is(.tile video.cam.mirror, .campv-video, .came
 .menu-item.indent { padding-left: 16px; }
 .menu-item.danger { color: var(--red); }
 .menu-item.danger:hover { background: var(--red-dark); color: #fff; }
-.menu-item.preset { flex-direction: column; align-items: flex-start; gap: 0; }
-.menu-item.preset .muted-text { font-size: 12px; font-weight: 400; }
-.menu-item.preset.selected { background: color-mix(in srgb, var(--brand) 20%, transparent); color: #fff; }
-.menu-item.preset:hover .muted-text { color: #e0e3ff; }
 .menu-section { font-size: 12px; font-weight: 700; color: var(--text-muted); padding: 8px 8px 2px; letter-spacing: .02em; }
 .menu-sep { height: 1px; background: rgba(78, 80, 88, .5); margin: 4px 4px; }
 .menu-tip { font-size: 12px; color: var(--text-muted); padding: 8px; line-height: 1.4; }

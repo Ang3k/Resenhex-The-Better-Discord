@@ -33,14 +33,6 @@
    console perdia o menu do jogo). Na grade e nas miniaturas continua preenchendo, como no Discord. */
 #stage[data-layout="focus"] #stage-primary > .tile video.cam,
 #stage .tile:is(:fullscreen, .immersive, .cinema) video.cam { object-fit: contain; }
-#stage-primary > .tile.screen::after {
-  content: 'AO VIVO'; position: absolute; top: 12px; left: 12px; padding: 3px 6px;
-  border-radius: 4px; background: var(--red-dark); color: #fff; font-size: 10px; font-weight: 700;
-  letter-spacing: .04em; pointer-events: none;
-}
-#stage-primary > .tile.screen:not(.immersive) .stream-health { top: 40px; }
-/* Em blocos estreitos, as estatísticas param antes do selo AO VIVO: o fim da linha vira "…". */
-#stage-primary > .tile.screen:not(.immersive) .stats { max-width: calc(100% - 90px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #stage-primary > .tile .label { bottom: 12px; left: 12px; max-width: calc(100% - 24px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #stage-primary > .tile:hover .label, #stage-primary > .tile:focus-within .label { bottom: 52px; }
 #stage-primary > .tile.focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brand) 70%, transparent); }
@@ -49,10 +41,9 @@
 #stage-strip > .tile .avatar { width: 44px; height: 44px; font-size: 18px; }
 #stage-strip > .tile .label { bottom: 6px; left: 6px; font-size: 11px; max-width: calc(100% - 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #stage-strip > .tile.screen video { object-fit: contain; }
-#stage-strip > .tile .stats, #stage-strip > .tile .stream-health,
-#stage-strip > .tile .tc-btn:not(.tc-pin), #stage-strip > .tile .tc-volume,
+#stage-strip > .tile .tc-btn:not(.tc-pin),
 #stage-strip > .tile .paused-overlay > :not(.paused-title),
-#stage-strip > .tile .watch-overlay > :not(.watch-btn) { display: none; }
+#stage-strip > .tile .watch-overlay > :not(.watch-btn, .hl-convite) { display: none; }
 #stage-strip > .tile .paused-title { font-size: 13px; }
 #stage-strip > .tile .watch-btn { font-size: 11px; padding: 6px 8px; }
 #stage-strip > .tile .tile-controls { top: 6px; bottom: auto; right: 6px; }
@@ -79,19 +70,12 @@
 .stream-preview .sp-img { object-fit: contain; }
 /* Sobre a foto, um véu escuro (mais forte embaixo, onde fica o nome) deixa o botão legível. */
 .tile.screen.has-preview .watch-overlay { background: linear-gradient(180deg, rgb(0 0 0 / .14), rgb(0 0 0 / .3) 50%, rgb(0 0 0 / .56)); color: #fff; }
-.tile.screen.has-preview .watch-overlay[data-state="idle"] > :not(.watch-btn),
-.tile.screen.has-preview .watch-overlay[data-state="loading"] > .muted-text { display: none; }
-.tile.screen.has-preview .watch-overlay .paused-title { text-shadow: 0 1px 4px rgb(0 0 0 / .6); }
 .tile.screen.has-preview .watch-btn { box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
 .watch-overlay .watch-btn { display: inline-flex; align-items: center; gap: 8px; }
-.watch-spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid color-mix(in srgb, currentColor 22%, transparent); border-top-color: currentColor; animation: lb-spin .8s linear infinite; }
-.watch-btn .wb-short { display: none; }
 /* Na miniatura, o botão fica no meio do espaço acima do nome (que ocupa os 28 px de baixo). */
 #stage-strip > .tile .watch-overlay { padding: 4px 4px 28px; }
 #stage-strip > .tile .watch-btn { gap: 5px; white-space: nowrap; }
 #stage-strip > .tile .watch-btn .ico { width: 13px; height: 13px; }
-#stage-strip > .tile .watch-btn .wb-long { display: none; }
-#stage-strip > .tile .watch-btn .wb-short { display: inline; }
 
 @container (max-width: 560px) {
   #stage-toolbar { padding: 10px 12px 0; }
@@ -103,7 +87,6 @@
   #stage-primary > .tile .tc-pip { display: none; }
   #stage-primary > .tile .tc-btn { width: 30px; height: 30px; }
   #stage-primary > .tile .tile-controls { gap: 4px; }
-  #stage-primary > .tile .stats { font-size: 9px; max-width: calc(100% - 90px); }
   #main.dm-call #voice-view #stage-strip > .tile:not(:fullscreen, .immersive, .cinema) { flex-basis: 112px; width: 112px; height: 64px; }
 }
 @container (max-width: 440px) {
@@ -180,8 +163,6 @@
 .campv-card .btn-primary:disabled { opacity: .5; }
 @media (max-width: 600px) { .campv-card { padding: 16px; } }
 .campv-status.error ~ .campv-badge { display: none; }
-/* No palco a tela já tem o selo AO VIVO no canto; o do nome fica para as miniaturas (e o PAUSADO). */
-#stage-primary > .tile.screen .live-pill:not(.paused) { display: none; }
 
 /* No toque o quadro só mostra o botão de fixar (canto inferior direito): o nome fica embaixo à esquerda,
    longe do avatar e do ícone de mudo, e termina em reticências antes do botão. */

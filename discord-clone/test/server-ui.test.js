@@ -88,7 +88,7 @@ async function ui(t, invited = false, options = {}) {
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (text) => { copied = text; } } });
   w.RTCPeerConnection = class {}; // todo navegador atual tem; quem testa a conexão põe a sua
   options.setup?.(w);
-  for (const file of ['compat.js', 'motion.js', 'finish.js', 'icons.js', 'format.js', 'sounds.js', 'notify-sounds.js', 'media-policy.js', 'keybinds.js', 'settings.js', 'site-calls.js', 'site-health.js', 'lab-tela.js', 'photo-editor.js', 'share-audio.js', 'media-session.js', 'media-sfu.js', 'stream-preview.js', 'mobile-stream.js', 'android-screen.js', 'stream-zoom.js', 'changelog.js', 'confetti.js', 'channel-navigation.js', 'music.js', 'mudae.js', 'mudae-icones.js', 'mudae-troca.js', 'mudae-cristal.js', 'mudae-medalhas.js', 'mudae-forja.js', 'mudae-poderes.js', 'mudae-salao.js', 'dm-call.js', 'state-patch.js', 'voice-message.js', 'poll.js', 'gif-picker.js', 'emoji-picker.js', 'lightbox.js', 'voice-fx.js', 'feedback.js', 'clip-model.js', 'clip-buffer.js', 'clip-screen.js', 'clip-render.js', 'clip-ui.js', 'sound-trimmer.js', 'app.js', 'landing.js']) w.eval(fs.readFileSync(path.join(publicDir, file), 'utf8'));
+  for (const file of ['compat.js', 'motion.js', 'finish.js', 'icons.js', 'format.js', 'sounds.js', 'notify-sounds.js', 'media-policy.js', 'keybinds.js', 'settings.js', 'site-calls.js', 'site-health.js', 'lab-tela.js', 'photo-editor.js', 'share-audio.js', 'media-session.js', 'media-sfu.js', 'stream-preview.js', 'mobile-stream.js', 'android-screen.js', 'stream-zoom.js', 'stream-hud.js', 'changelog.js', 'confetti.js', 'channel-navigation.js', 'music.js', 'mudae.js', 'mudae-icones.js', 'mudae-troca.js', 'mudae-cristal.js', 'mudae-medalhas.js', 'mudae-forja.js', 'mudae-poderes.js', 'mudae-salao.js', 'dm-call.js', 'state-patch.js', 'voice-message.js', 'poll.js', 'gif-picker.js', 'emoji-picker.js', 'lightbox.js', 'voice-fx.js', 'feedback.js', 'clip-model.js', 'clip-buffer.js', 'clip-screen.js', 'clip-render.js', 'clip-ui.js', 'sound-trimmer.js', 'app.js', 'landing.js']) w.eval(fs.readFileSync(path.join(publicDir, file), 'utf8'));
   w.localStorage.setItem('seenVersion', w.APP_VERSION);
   t.after(() => { dom.window.close(); assert.deepEqual(errors.map((e) => e.message), []); });
   await settle();
@@ -184,7 +184,7 @@ async function voicePreviewApp(t, options = {}) {
   }
   const node = () => ({ gain: { value: 1 }, connect(next) { return next; }, disconnect() {} });
   const app = await ui(t, false, {
-    storage: { noiseMode: 'off', ...options.storage }, reply: { 'voice:join': () => ({ peers: [] }), ...options.reply },
+    mouse: options.mouse, storage: { noiseMode: 'off', ...options.storage }, reply: { 'voice:join': () => ({ peers: [] }), ...options.reply },
     setup(w) {
       capture = async () => { const stream = new Stream(); captures.push(stream); return stream; };
       Object.defineProperty(w.navigator, 'mediaDevices', { value: {
@@ -944,6 +944,147 @@ test('transmissões simultâneas usam grade, alternam destaque e preservam os pl
   assert.equal(app.d.querySelector('#stage-toolbar').classList.contains('hidden'), true);
   assert.equal(primary.querySelectorAll('.tile').length, 3);
   assert.equal(app.events.filter((e) => e.event === 'screen:watch').length, 0, 'o layout não altera as assinaturas de vídeo');
+});
+
+// ---------- controles da transmissão por cima da imagem (stream-hud.js) ----------
+async function hudApp(t, options = {}) {
+  const shared = [];
+  const app = await joinWithMic(t, async (w) => new w.MediaStream(), { mouse: true, peers: ['remote-1'], ...options, setup(w) {
+    w.navigator.mediaDevices.getDisplayMedia = async () => { const screen = app0.screen(); shared.push(screen); return screen; };
+    options.setup?.(w);
+  } });
+  const app0 = { screen(audio = true) {
+    const video = { kind: 'video', id: 'screen-video-' + Math.random(), readyState: 'live', enabled: true, muted: false, stop() { this.readyState = 'ended'; }, getSettings: () => ({ width: 1920, height: 1080, frameRate: 60 }), async applyConstraints() {}, addEventListener() {} };
+    const sound = { kind: 'audio', id: 'screen-audio-' + Math.random(), readyState: 'live', enabled: true, muted: false, stop() { this.readyState = 'ended'; }, clone() { return { ...this }; }, getSettings: () => ({}), addEventListener() {} };
+    const tracks = audio ? [video, sound] : [video];
+    return { id: 'screen-stream-' + Math.random(), getTracks: () => tracks, getVideoTracks: () => tracks.filter((x) => x.kind === 'video'), getAudioTracks: () => tracks.filter((x) => x.kind === 'audio'), removeTrack() {}, addTrack() {} };
+  } };
+  const s = snapshot('server-1', 'Turma', [{ id: 'server-1', name: 'Turma', owner: true }]);
+  s.myPerms.push('SPEAK');
+  s.categories.push({ id: 'voice', name: 'Voz' });
+  s.channels.push({ id: 'room-1', name: 'Sala 1', type: 'voice', categoryId: 'voice', allowedRoles: [] });
+  s.members.push({ ...person, id: 'b'.repeat(16), name: 'Bruno' }, { ...person, id: 'c'.repeat(16), name: 'Clara' });
+  s.voice = s.members.map((m, i) => ({ accountId: m.id, sid: i ? 'remote-' + i : 'ui-socket', channel: 'room-1', sharing: false, viewers: [] }));
+  const show = async () => { app.setSnapshot(s); await settle(); };
+  await show();
+  const $ = (selector) => app.d.querySelector(selector);
+  return { ...app, s, show, shared, screen: app0.screen, $, asked: (event) => app.events.filter((e) => e.event === event).map((e) => e.payload), named: (text) => [...app.d.querySelectorAll('.hl-painel button, .hl-ilha button')].find((b) => (b.getAttribute('aria-label') || b.textContent).trim() === text) };
+}
+
+test('assistir: o convite abre a tela, e a cápsula mostra tempo, plateia e ajustes', async (t) => {
+  const app = await hudApp(t), { s, $ } = app;
+  s.voice[1].sharing = true; s.voice[1].sharedAt = Date.now() - 65_000; s.voice[1].viewers = ['remote-2'];
+  await app.show();
+  const tile = $('[data-key="screen-remote-1"]');
+  assert.match(tile.querySelector('.hl-convite').textContent, /Bruno está ao vivo/);
+  assert.equal(tile.querySelector('.hl-convite .hl-quem').dataset.tip, 'Clara', 'o convite diz quem já está vendo');
+  assert.equal(tile.querySelector('.hl-ilha'), null, 'sem imagem não há cápsula');
+  assert.equal($('#stage-toolbar').classList.contains('hidden'), true, 'com o mouse, a grade fica na cápsula');
+  // Clicar em qualquer parte da imagem parada abre a transmissão, sem mexer no destaque.
+  tile.querySelector('.watch-overlay').click(); await settle();
+  assert.deepEqual(app.asked('screen:watch').map(({ target, watching }) => ({ target, watching })), [{ target: 'remote-1', watching: true }]);
+  assert.equal($('#stage').dataset.layout, 'focus');
+  s.voice[1].viewers = ['ui-socket', 'remote-2'];
+  await app.show();
+  assert.match(tile.querySelector('.hl-convite').textContent, /Abrindo/);
+  const screen = app.screen();
+  app.pcs[0].ontrack({ track: screen.getVideoTracks()[0], streams: [screen] }); await settle();
+  const island = tile.querySelector('.hl-ilha');
+  assert.ok(island, 'com a imagem chegando, aparece a cápsula');
+  assert.match(island.querySelector('time').textContent, /^01:0\d$/);
+  assert.equal(island.querySelector('.hl-dono b').textContent, 'Bruno');
+  assert.equal(island.querySelector('.hl-quem').dataset.tip, 'Clara e você');
+  // A plateia: quem vê fica aceso; quem transmite não é plateia.
+  assert.equal($('#stage-strip [data-key="user-remote-2"]').classList.contains('assiste'), true);
+  assert.equal($('#stage-strip [data-key="user-ui-socket"]').classList.contains('assiste'), true);
+  assert.equal($('#stage-strip [data-key="user-remote-1"]').classList.contains('no-palco'), true);
+  // Clicar na cápsula não é clicar na tela.
+  island.click();
+  assert.equal($('#stage').dataset.layout, 'focus');
+  app.named('Ajustes da transmissão').click(); await settle();
+  assert.ok($('.hl-painel'), 'a engrenagem abre os ajustes');
+  $('.hl-painel [data-preset="economy"]').click(); await settle();
+  assert.equal($('.hl-painel [data-preset="economy"]').getAttribute('aria-checked'), 'true');
+  $('.hl-painel .ds-switch').click(); await settle();
+  assert.equal(app.w.localStorage.getItem('streamMuted'), JSON.stringify(['b'.repeat(16)]), 'silencia só para mim');
+  assert.ok(island.querySelector('.hl-semsom'), 'a cápsula mostra que está sem som');
+  app.d.dispatchEvent(new app.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal($('.hl-painel:not(.leaving)'), null, 'Esc fecha o menu');
+  assert.ok(app.d.activeElement.closest('.hl-ilha'), 'o foco volta para a engrenagem');
+  app.named('Parar de assistir').click(); await settle();
+  assert.deepEqual({ ...app.asked('screen:watch').at(-1) }, { target: 'remote-1', watching: false });
+});
+
+test('transmitir: escolher a qualidade já começa, a cápsula chama a galera, avisa quem chegou e para', async (t) => {
+  const app = await hudApp(t), { s, $ } = app;
+  $('#sc-screen').click(); await settle();
+  assert.match($('.hl-painel').textContent, /Compartilhar tela/);
+  assert.deepEqual([...app.d.querySelectorAll('.hl-painel .hp-perfil b')].map((b) => b.textContent), ['Movimento', 'Nitidez', 'Economia', 'Automática']);
+  $('.hl-painel [data-preset="p1080_60"]').click(); await settle();
+  assert.equal(app.shared.length, 1);
+  assert.equal($('.hl-painel:not(.leaving)'), null);
+  assert.equal(app.asked('voice:state').at(-1).sharing, true);
+  assert.ok(app.asked('voice:state').at(-1).sharedFor >= 0, 'vai junto há quanto tempo está no ar, para o relógio não zerar numa reconexão');
+  s.voice[0].sharing = true; s.voice[0].sharedAt = Date.now();
+  await app.show();
+  const island = $('[data-key="screen-ui-socket"] .hl-ilha');
+  assert.match(island.textContent, /Ao vivo/);
+  assert.match(island.querySelector('.hl-texto').textContent, /^Movimento · 1080p \/ 60$/);
+  // Ninguém assistindo: um botão chama quem está na sala.
+  const call = [...island.querySelectorAll('button')].find((b) => b.textContent === 'Chamar a galera');
+  call.click(); await settle();
+  assert.equal(app.asked('screen:call').length, 1);
+  assert.match(island.textContent, /Galera avisada/);
+  s.voice[0].viewers = ['remote-1'];
+  await app.show();
+  assert.match(island.textContent, /Bruno está assistindo/);
+  await app.passTime();
+  assert.equal(island.querySelector('.hl-quem').dataset.tip, 'Bruno');
+  assert.doesNotMatch(island.textContent, /Galera avisada|Chamar a galera/);
+  // Silenciar o som da minha transmissão, pelos ajustes.
+  app.named('Ajustes da transmissão').click(); await settle();
+  assert.match($('.hl-painel').textContent, /Quem assiste está ouvindo/);
+  $('.hl-painel .ds-switch').click(); await settle();
+  assert.match($('.hl-painel').textContent, /Ninguém está ouvindo/);
+  assert.equal(app.shared[0].getAudioTracks()[0].enabled, false);
+  app.named('Parar').click(); await settle();
+  assert.equal(app.asked('voice:state').at(-1).sharing, false);
+  assert.equal(app.shared[0].getVideoTracks()[0].readyState, 'ended');
+});
+
+test('sala com duas telas: cada uma tem a sua cápsula, e o alfinete destaca', async (t) => {
+  const app = await hudApp(t), { s, $ } = app;
+  Object.assign(s.voice[1], { sharing: true, viewers: ['ui-socket'], sharedAt: Date.now() });
+  Object.assign(s.voice[2], { sharing: true, sharedAt: Date.now() });
+  await app.show();
+  const screen = app.screen();
+  app.pcs[0].ontrack({ track: screen.getVideoTracks()[0], streams: [screen] }); await settle();
+  assert.equal($('#stage').dataset.layout, 'streams');
+  assert.equal(app.d.querySelectorAll('.hl-ilha').length, 1);
+  assert.equal(app.d.querySelectorAll('.assiste').length, 0, 'sem tela em destaque não há plateia acesa');
+  app.named('Destacar esta tela').click(); await settle();
+  assert.equal($('#stage').dataset.layout, 'focus');
+  assert.equal($('#stage-primary').firstElementChild.dataset.key, 'screen-remote-1');
+  assert.ok($('#stage-strip [data-key="screen-remote-2"] .watch-btn'), 'a outra tela continua na fileira de baixo');
+  app.named('Ver em grade').click(); await settle();
+  assert.equal($('#stage').dataset.layout, 'streams');
+});
+
+test('quem é chamado para ver a tela recebe um aviso com o botão Assistir', async (t) => {
+  const app = await hudApp(t), { s, $ } = app;
+  Object.assign(s.voice[1], { sharing: true, sharedAt: Date.now() });
+  await app.show();
+  app.deliver('screen:call', { sid: 'remote-1' });
+  assert.match($('#toast').textContent, /Bruno está te chamando pra ver a tela/);
+  $('#toast button').click(); await settle();
+  assert.equal(app.asked('screen:watch').at(-1).target, 'remote-1');
+  assert.equal($('#toast').classList.contains('hidden'), true);
+  // Quem já assiste, ou quem não está mais na sala com essa pessoa, não recebe o aviso.
+  s.voice[1].viewers = ['ui-socket'];
+  await app.show();
+  app.deliver('screen:call', { sid: 'remote-1' });
+  app.deliver('screen:call', { sid: 'ninguém' });
+  assert.equal($('#toast').classList.contains('hidden'), true);
 });
 
 test('tempo de call acompanha entrada, navegação e reconexão, e zera ao sair', async (t) => {
