@@ -3784,7 +3784,8 @@
     const me = callMe();
     const inVoice = !!state.voiceChannel;
     const forcedMute = me.serverMuted || timedOut(me) || !callPerm('SPEAK');
-    const micOff = state.muted || state.deafened || forcedMute;
+    const noMic = micMissing();
+    const micOff = state.muted || state.deafened || forcedMute || noMic;
     syncAndroidCall(micOff);
     const deaf = state.deafened || me.serverDeafened;
     callFloatControls = { micOff, forcedMute, deaf: !!deaf, serverDeaf: !!me.serverDeafened };
@@ -3798,7 +3799,7 @@
     setControlIcon(mute, micOff ? 'micOff' : 'mic');
     mute.classList.toggle('off', micOff && !forcedMute);
     mute.classList.toggle('locked', forcedMute);
-    mute.dataset.tip = forcedMute ? 'Silenciado pelo servidor' : micOff ? 'Ativar microfone' : 'Silenciar';
+    mute.dataset.tip = forcedMute ? 'Silenciado pelo servidor' : noMic ? 'Sem microfone. Clique para ligar' : micOff ? 'Ativar microfone' : 'Silenciar';
     refreshTip(mute);
     const deafen = $('#btn-deafen');
     setControlIcon(deafen, deaf ? 'headphonesOff' : 'headphones');
@@ -5394,7 +5395,8 @@
     toast('O efeito de voz falhou; sua voz voltou ao normal.');
     if (state.voiceChannel) sendVoiceState();
   });
-  async function getMicStream(options = state, strict = false) {
+  // onOpen: o microfone abriu; o que falta é preparar a voz (supressão de ruído e efeito).
+  async function getMicStream(options = state, onOpen = null) {
     const ai = options.noiseMode === 'ai' || options.noiseMode === 'ai-lite';
     const constraints = {
       audio: {
@@ -5406,20 +5408,85 @@
         autoGainControl: true,
       },
     };
-    let raw;
+    const raw = await navigator.mediaDevices.getUserMedia(constraints);
+    onOpen?.();
+    const fx = VoiceFx.valid(options.voiceFx) && options.voiceFx !== 'none';
+    if (!ai && !fx) return raw;
     try {
-      raw = await navigator.mediaDevices.getUserMedia(constraints);
+      return await processMic(raw, options);
     } catch (err) {
-      if (strict) throw err;
+      // O Firefox pode recusar um microfone que não está em 48 kHz (o som do sistema em 44,1 kHz, por exemplo).
+      console.warn('O navegador não deixou processar o microfone:', err);
+      toast('Este navegador não deixou ligar a supressão de ruído nem o efeito de voz; sua voz vai normal.');
+      return raw;
+    }
+  }
+  // Trilha silenciosa para manter a negociação WebRTC igual para todos: quem está sem microfone só ouve.
+  function silentMic() {
+    const silence = getAudioCtx().createMediaStreamDestination().stream;
+    silence.listenOnly = true;
+    return silence;
+  }
+
+  // O navegador pode nunca responder ao pedido do microfone: no Firefox e no Zen, clicar fora da janelinha do
+  // pedido só a esconde, e ele fica no ar. Sem este limite, a pessoa clicava na sala e nada acontecia. Passado
+  // o tempo, ela entra só ouvindo, e a voz entra sozinha quando o microfone abrir (bringMic).
+  // No app de Android, o pedido é uma janela do sistema, e o serviço da call precisa dele já respondido.
+  const MIC_WAIT = 5000, SWAP_WAIT = 20_000;
+  const waitsForMic = () => !window.AndroidApp?.available;
+  async function micForCall() {
+    const failed = (err) => {
       console.warn('Microfone indisponível:', err);
       toast('Microfone indisponível — você entrou só para ouvir.');
-      // Trilha silenciosa para manter a negociação WebRTC igual para todos.
-      const silence = getAudioCtx().createMediaStreamDestination().stream;
-      silence.listenOnly = true;
-      return silence;
+    };
+    let open = false, timer;
+    const opening = getMicStream({ ...state }, () => { open = true; }); // as opções de agora: trocar o efeito na espera é outro pedido
+    const limit = waitsForMic() ? [new Promise((resolve) => { timer = setTimeout(resolve, MIC_WAIT); })] : [];
+    try {
+      const mic = await Promise.race([opening, ...limit]);
+      if (mic) return mic;
+    } catch (err) {
+      failed(err);
+      return silentMic();
+    } finally {
+      clearTimeout(timer);
     }
-    const fx = VoiceFx.valid(options.voiceFx) && options.voiceFx !== 'none';
-    return ai || fx ? processMic(raw, options) : raw;
+    toast(open ? 'Só ouvindo por enquanto: preparando seu microfone.' : 'Só ouvindo: seu microfone ainda não abriu. Confira a permissão.');
+    const silence = silentMic();
+    bringMic(silence, opening, failed);
+    return silence;
+  }
+  // O microfone pedido em `opening` entra na chamada quando abrir, no lugar de `mic` (a trilha silenciosa ou um
+  // microfone que parou). Com vários pedidos no ar, vale o primeiro que abrir; os outros são desligados.
+  function bringMic(mic, opening, failed) {
+    const waiting = () => !mic.voice && (capturing(mic) || state.micStream === mic); // não saiu, e nada entrou no lugar
+    opening.then((stream) => {
+      if (!waiting()) return releaseMic(stream);
+      mic.voice = mic.late = stream;
+      useLateMic();
+    }, (err) => { if (waiting()) failed(err); });
+  }
+  // Põe na chamada o microfone que abriu depois da entrada. Se ela ainda está em andamento, fica para o fim dela.
+  function useLateMic() {
+    const mic = state.micStream, late = mic?.late;
+    if (!late || joining || !state.voiceChannel) return;
+    mic.late = null;
+    restartMic(state, { ready: late }).then(() => {
+      sendVoiceState();
+      if (!selfSilent()) toast('Seu microfone abriu: agora te ouvem.', 'info');
+    }, () => {
+      mic.voice = null;
+      if (state.micStream === mic) mediaNotice('Seu microfone abriu, mas não entrou na chamada. Saia e entre de novo.');
+    });
+  }
+  // Na chamada sem microfone (negado, sem resposta ou desconectado): o botão aparece cortado, e o clique pede de
+  // novo. É o clique que traz de volta a janelinha escondida do navegador, então ele pede mesmo com outro no ar.
+  const micMissing = () => !!state.voiceChannel && !!state.micStream && (!!state.micStream.listenOnly || !capturing(state.micStream));
+  function askMicAgain() {
+    bringMic(state.micStream, getMicStream({ ...state }), (err) => {
+      console.warn('Microfone indisponível:', err);
+      toast(err?.name === 'NotAllowedError' ? 'Seu microfone não abriu. Libere o microfone para este site no navegador.' : 'Seu microfone não abriu. Confira se ele está conectado.');
+    });
   }
 
   // ---------------- supressão de ruído por IA (estilo Krisp) ----------------
@@ -5494,6 +5561,7 @@
   function releaseMic(stream) {
     if (!stream) return;
     stream.getTracks().forEach((t) => t.stop());
+    if (stream.late) releaseMic(stream.late); // abriu tarde e não chegou a entrar na chamada
     const pipe = noise.pipes.get(stream);
     if (!pipe) return;
     pipe.raw.getTracks().forEach((t) => t.stop());
@@ -5509,18 +5577,40 @@
   // fresh: solta a captura atual antes de abrir a nova. Enquanto alguma trilha dela vive (o medidor
   // usa uma cópia), o navegador reaproveita a mesma captura, e uma captura que o Android silenciou
   // continuaria muda; só uma aberta do zero, com o app na tela, volta a ter voz.
-  async function restartMic(options = state, { fresh = false } = {}) {
+  // ready: um microfone já aberto, para usar no lugar de abrir outro.
+  let micTurn = Promise.resolve(); // uma troca por vez: duas juntas deixavam a conexão sem trilha
+  async function restartMic(options = state, { fresh = false, ready = null } = {}) {
     if (!state.voiceChannel) return;
-    const old = state.micStream;
+    const from = state.micStream;
     if (fresh) {
       attachGate(null);
-      releaseMic(old);
+      releaseMic(from);
     }
-    const next = await getMicStream(options, true);
+    const next = ready || await answeredMic({ ...options });
+    const turn = micTurn.then(() => putMic(from, next));
+    micTurn = turn.catch(() => {});
+    return turn;
+  }
+  // Pedido sem resposta não pode prender quem espera a troca (as configurações ficavam em "Salvando…" para sempre).
+  // O limite é só da resposta do navegador: com o microfone aberto, a preparação da voz leva o tempo que precisar.
+  function answeredMic(options) {
+    return new Promise((resolve, reject) => {
+      let timer;
+      const opening = getMicStream(options, () => clearTimeout(timer));
+      if (waitsForMic()) timer = setTimeout(() => {
+        opening.then(releaseMic, () => {});
+        reject(new Error('O navegador não respondeu ao pedido do microfone.'));
+      }, SWAP_WAIT);
+      opening.then(resolve, reject).finally(() => clearTimeout(timer));
+    });
+  }
+  async function putMic(from, next) {
+    const old = state.micStream;
     const blocked = !state.me || !state.server || selfSilent();
     next.getAudioTracks().forEach((track) => { track.enabled = !blocked; });
     noise.pipes.get(next)?.fx?.setBlocked?.(blocked);
-    if (state.micStream !== old || !state.voiceChannel) { releaseMic(next); throw new Error('A chamada mudou durante a troca do microfone. Tente novamente.'); }
+    // O microfone que abriu atrasado (voice) pode ter entrado enquanto este abria: a troca pedida vale mais que ele.
+    if (!old || !state.voiceChannel || (old !== from && old !== from.voice)) { releaseMic(next); throw new Error('A chamada mudou durante a troca do microfone. Tente novamente.'); }
     const replaced = [];
     try {
       if (sfu.active()) await sfu.publish('microphone', next);
@@ -5540,10 +5630,17 @@
     }
     state.micStream = next;
     releaseMic(old);
-    attachGate(next);
+    meterMic(next);
     applyAudio();
-    unwatchSpeaking(state.me.sid);
-    watchSpeaking(state.me.sid, next);
+    renderControls();
+  }
+  // O medidor faz o círculo verde de quem fala e o corte de sensibilidade. Sem ele, a chamada segue.
+  function meterMic(stream) {
+    try {
+      unwatchSpeaking(state.me.sid);
+      watchSpeaking(state.me.sid, stream);
+      attachGate(stream);
+    } catch (error) { console.warn('Medidor de voz indisponível:', error); }
   }
 
   // Troca o efeito do modificador de voz. Entre dois efeitos a troca é na hora; ligar ou
@@ -5712,7 +5809,9 @@
     if (!track) return null;
     const copy = track.clone();
     const ctx = getAudioCtx();
-    const source = ctx.createMediaStreamSource(new MediaStream([copy]));
+    let source;
+    try { source = ctx.createMediaStreamSource(new MediaStream([copy])); }
+    catch (error) { copy.stop(); throw error; } // a cópia sozinha manteria o microfone ligado depois da chamada
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
     source.connect(analyser);
@@ -5730,10 +5829,11 @@
   }
   function attachGate(stream) {
     gate.meter?.stop();
+    gate.meter = null; // se o novo falhar, o antigo, já parado, leria silêncio e cortaria a voz
+    gate.open = true;
     // Mede o microfone bruto (antes da IA), como a sensibilidade do Discord: a fala abre o
     // corte mesmo quando a supressão já limpou o ruído.
     gate.meter = stream ? levelMeter(noise.pipes.get(stream)?.raw || stream) : null;
-    gate.open = true;
     gate.lastLoud = gate.lastTick = performance.now();
     gate.repeats = 0;
   }
@@ -6135,6 +6235,7 @@
   // opts.keepView: entra na chamada sem trocar a tela (usado ao reconectar).
   async function joinVoice(channel, opts = {}) {
     if (joining) return; // clique duplo ou entrada já em andamento
+    if (!window.RTCPeerConnection) return toast('Este navegador está com as chamadas desligadas (WebRTC). Ligue nas configurações dele ou use o app do Resenhex.');
     joining = true;
     callTarget = channel;
     const drops = socketDrops;
@@ -6145,7 +6246,7 @@
     const abandoned = () => callTarget !== channel;
     try {
       if (state.voiceChannel) leaveVoice(true, false, { rejoin: true }); // trocar de sala mantém o microfone
-      mic = takeHeldMic() || await getMicStream();
+      mic = takeHeldMic() || await micForCall();
       state.micStream = mic;
       // Microfone aberto e o app ainda na tela: o app de Android já liga o serviço da call.
       syncAndroidCall();
@@ -6178,6 +6279,11 @@
         }
       }
       if (opts.video) startVideo('camera');
+    } catch (error) {
+      // Sem isto, a pessoa ficava na sala sem ouvir e sem falar (ou nem entrava), e nada na tela dizia por quê.
+      console.error('A entrada na chamada falhou:', error);
+      if (!abandoned() && !dropped()) toast('Não consegui abrir a chamada. Tente de novo; se continuar, recarregue a página.');
+      if (state.voiceChannel) leaveVoice();
     } finally {
       joining = false;
       earlySignals = null;
@@ -6199,6 +6305,7 @@
       const pending = switchAfterJoin;
       switchAfterJoin = null;
       if (pending && state.voiceChannel === channel) switchMedia(pending);
+      useLateMic();
     }
   }
 
@@ -6215,8 +6322,8 @@
     else if (!opts.keepView) { state.view = 'voice'; closePanels(); }
     Sounds.play('join');
     Sounds.preloadCall(); // os sons da chamada e os efeitos já ficam prontos para tocar na hora
-    watchSpeaking(state.me.sid, state.micStream);
-    attachGate(state.micStream);
+    micTurn = Promise.resolve(); // uma troca presa na chamada anterior não segura as desta
+    meterMic(state.micStream);
     applyAudio();
     // Quem entra inicia a conexão com todos que já estavam na sala.
     for (const sid of peers) getPeer(sid);
@@ -6447,6 +6554,23 @@
   // saber qual trilha é tela e qual é câmera.
   const videoIds = () => ({ screen: state.local.screen?.id, camera: state.local.camera?.id });
 
+  // O Firefox e o Zen podem bloquear o som que a página toca sozinha: a chamada conectava muda, sem aviso.
+  // O próximo clique ou tecla, em qualquer lugar, liga o som de todos.
+  let soundBlocked = false;
+  function playVoice(peer) {
+    peer.audioEl.play().catch((error) => {
+      if (error?.name !== 'NotAllowedError' || soundBlocked) return;
+      soundBlocked = true;
+      toast('O navegador bloqueou o som da chamada. Clique em qualquer lugar para ouvir.');
+      const resume = () => {
+        for (const type of ['click', 'keydown']) document.removeEventListener(type, resume, true);
+        soundBlocked = false;
+        for (const other of state.peers.values()) if (other.audioEl) playVoice(other);
+      };
+      for (const type of ['click', 'keydown']) document.addEventListener(type, resume, true);
+    });
+  }
+
   function getPeer(sid) {
     let peer = state.peers.get(sid);
     if (peer) return peer;
@@ -6522,7 +6646,7 @@
         setSinkId(peer.audioEl);
       }
       peer.audioEl.srcObject = stream;
-      peer.audioEl.play().catch(() => {});
+      playVoice(peer);
       applyAudio();
       unwatchSpeaking(sid);
       watchSpeaking(sid, stream);
@@ -7240,6 +7364,10 @@
   }
 
   $('#btn-mute').onclick = () => {
+    if (micMissing()) {
+      askMicAgain();
+      if (!state.muted && !state.deafened) return;
+    }
     if (state.deafened) {
       setDeafened(false);
       state.muted = false;
@@ -8660,7 +8788,7 @@
     const options = scope === 'settings' ? { ...state, noiseMode: $('#noise-mode').value, echoCancellation: $('#echo-toggle').checked, micDeviceId: $('#mic-select').value, voiceFx: $('#voice-fx').value } : { ...state };
     let stream, session;
     try {
-      stream = await getMicStream(options, true);
+      stream = await getMicStream(options);
       const visible = scope === 'settings' ? preferences.isOpen() : !!state.voiceChannel && !$('#context-menu').classList.contains('hidden') && !!$('#voice-fx-preview');
       if (epoch !== micTestEpoch || !visible) { releaseMic(stream); return; }
       if (scope === 'settings') fillDevices();

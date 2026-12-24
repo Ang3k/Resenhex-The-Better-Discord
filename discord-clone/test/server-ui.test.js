@@ -86,6 +86,7 @@ async function ui(t, invited = false, options = {}) {
   };
   let copied = '';
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (text) => { copied = text; } } });
+  w.RTCPeerConnection = class {}; // todo navegador atual tem; quem testa a conexão põe a sua
   options.setup?.(w);
   for (const file of ['compat.js', 'motion.js', 'finish.js', 'icons.js', 'format.js', 'sounds.js', 'notify-sounds.js', 'media-policy.js', 'keybinds.js', 'settings.js', 'site-calls.js', 'site-health.js', 'lab-tela.js', 'photo-editor.js', 'share-audio.js', 'media-session.js', 'media-sfu.js', 'stream-preview.js', 'mobile-stream.js', 'android-screen.js', 'stream-zoom.js', 'changelog.js', 'confetti.js', 'channel-navigation.js', 'music.js', 'mudae.js', 'mudae-icones.js', 'mudae-troca.js', 'mudae-cristal.js', 'mudae-medalhas.js', 'mudae-forja.js', 'mudae-poderes.js', 'mudae-salao.js', 'dm-call.js', 'state-patch.js', 'voice-message.js', 'poll.js', 'gif-picker.js', 'emoji-picker.js', 'lightbox.js', 'voice-fx.js', 'feedback.js', 'clip-model.js', 'clip-buffer.js', 'clip-screen.js', 'clip-render.js', 'clip-ui.js', 'sound-trimmer.js', 'app.js', 'landing.js']) w.eval(fs.readFileSync(path.join(publicDir, file), 'utf8'));
   w.localStorage.setItem('seenVersion', w.APP_VERSION);
@@ -190,7 +191,6 @@ async function voicePreviewApp(t, options = {}) {
         getUserMedia: () => capture(), enumerateDevices: async () => options.devices || [],
         addEventListener() {}, removeEventListener() {},
       } });
-      options.setup?.(w);
       w.MediaStream = Stream;
       w.AudioContext = class {
         constructor() { this.state = 'running'; this.destination = node(); }
@@ -201,11 +201,13 @@ async function voicePreviewApp(t, options = {}) {
       };
       w.HTMLMediaElement.prototype.play = async function () { played.push(this); };
       if (options.output) w.HTMLMediaElement.prototype.setSinkId = async function (id) { this.sinkId = id; };
+      options.setup?.(w); // por último: o teste pode trocar qualquer peça acima
     },
   });
   await app.register();
   app.w.Sounds.play = () => {};
   app.w.VoiceFx.create = async (ctx, id) => {
+    await options.effectReady;
     const effect = { id, input: node(), output: node(), destroyed: false, blocked: false,
       setBlocked(value) { this.blocked = !!value; },
       async set(next) { this.id = next; }, destroy() { this.destroyed = true; } };
@@ -611,6 +613,272 @@ test('standard voice effects preserve push-to-talk and mute when changing microp
   assert.equal(app.effects.at(-1).blocked, true); assert.equal(app.destinations.at(-1).getAudioTracks()[0].enabled, false);
 });
 
+// Entrada na chamada com o microfone (ou o navegador) dando problema. `mic` faz o papel do getUserMedia e
+// `passTime` faz passar os segundos de espera que a página marcou, sem esperar de verdade.
+async function joinWithMic(t, mic, options = {}) {
+  const pcs = [], waits = new Map();
+  const app = await voicePreviewApp(t, { ...options, reply: { 'voice:join': () => ({ peers: options.peers || ['peer-b'] }), 'voice:media': () => ({ transport: 'p2p' }) },
+    setup(w) {
+      const later = w.setTimeout.bind(w), cancel = w.clearTimeout.bind(w);
+      w.setTimeout = (run, ms, ...args) => { const id = later(run, ms, ...args); if (ms >= 1000) waits.set(id, run); return id; };
+      w.clearTimeout = (id) => { waits.delete(id); cancel(id); };
+      w.navigator.mediaDevices.getUserMedia = () => mic(w);
+      w.RTCPeerConnection = class {
+        constructor() { this.signalingState = 'stable'; this.connectionState = 'new'; this.senders = []; pcs.push(this); }
+        addTrack(track) { const sender = { track, getParameters: () => ({ encodings: [{}] }), async setParameters() {}, async replaceTrack(next) { this.track = next; } }; this.senders.push(sender); return sender; }
+        getTransceivers() { return []; } getSenders() { return this.senders; } getReceivers() { return []; }
+        async setLocalDescription() { this.localDescription = { type: 'offer', sdp: 'local' }; } async getStats() { return new Map(); }
+        close() { this.signalingState = 'closed'; } restartIce() {}
+      };
+      options.setup?.(w);
+    } });
+  const toast = () => { const node = app.d.querySelector('#toast'); return node.classList.contains('hidden') ? '' : node.textContent; };
+  return { ...app, pcs, toast, sent: () => pcs.at(-1)?.senders[0]?.track,
+    joined: () => app.events.filter((e) => e.event === 'voice:join').length - app.events.filter((e) => e.event === 'voice:leave').length > 0,
+    async passTime() { const due = [...waits.values()]; waits.clear(); for (const run of due) run(); await settle(); } };
+}
+
+test('microfone que o navegador não responde: a pessoa entra ouvindo e a voz entra quando ele abre', async (t) => {
+  let allow;
+  const app = await joinWithMic(t, () => new Promise((resolve) => { allow = resolve; }));
+  assert.equal(app.pcs.length, 0, 'quem responde rápido ao pedido entra já com a voz');
+  await app.passTime();
+  assert.equal(app.joined(), true, 'a chamada não espera o microfone para sempre');
+  assert.equal(app.pcs.length, 1, 'conecta com quem já estava na sala');
+  assert.match(app.toast(), /microfone/i);
+
+  const mic = new app.Stream(); allow(mic); await settle();
+  assert.equal(app.sent(), mic.getAudioTracks()[0], 'a voz passa a sair sem entrar de novo');
+  assert.equal(mic.getAudioTracks()[0].enabled, true);
+  assert.equal(app.events.filter((e) => e.event === 'voice:join').length, 1);
+});
+
+test('microfone que abre depois de a pessoa sair da chamada é desligado', async (t) => {
+  let allow;
+  const app = await joinWithMic(t, () => new Promise((resolve) => { allow = resolve; }));
+  await app.passTime();
+  app.d.querySelector('#btn-leave').click(); await settle();
+  const mic = new app.Stream(); allow(mic); await settle();
+  assert.equal(mic.getAudioTracks()[0].readyState, 'ended');
+});
+
+test('navegador que recusa o microfone no processamento de 48 kHz: a voz vai direto, sem travar a entrada', async (t) => {
+  let mic;
+  const app = await joinWithMic(t, async (w) => (mic = new w.MediaStream()), { storage: { noiseMode: 'ai' }, setup(w) {
+    // Como o Firefox com o som do sistema em 44,1 kHz: cada contexto só aceita trilhas na taxa dele.
+    const Original = w.AudioContext;
+    w.AudioContext = class extends Original {
+      constructor(options) { super(options); this.sampleRate = options?.sampleRate || 44100; }
+      createMediaStreamSource(stream) {
+        if (this.sampleRate !== 44100) throw new w.DOMException('Connecting AudioNodes from AudioContexts with different sample-rate is currently not supported.', 'NotSupportedError');
+        return super.createMediaStreamSource(stream);
+      }
+    };
+  } });
+  assert.equal(app.joined(), true);
+  assert.equal(app.sent(), mic.getAudioTracks()[0]);
+  assert.match(app.toast(), /supressão de ruído/i);
+});
+
+test('entrada que falha no navegador avisa e tira a pessoa da sala, em vez de deixar muda e surda', async (t) => {
+  const app = await joinWithMic(t, async (w) => new w.MediaStream(), { setup(w) {
+    w.RTCPeerConnection = class { constructor() { throw new w.DOMException('WebRTC desligado', 'InvalidStateError'); } };
+  } });
+  assert.equal(app.joined(), false);
+  assert.match(app.toast(), /chamada/i);
+});
+
+test('trocar o efeito enquanto o microfone não abre: o pedido negado não deixa a voz com o efeito errado', async (t) => {
+  const asks = [];
+  const app = await joinWithMic(t, () => new Promise((resolve, reject) => { asks.push({ resolve, reject }); }));
+  await app.passTime();
+  app.d.querySelector('#sc-mic-devices').click(); await settle();
+  app.d.querySelector('#voice-fx-toggle').click();
+  app.d.querySelector('.vfx-chip[data-fx="robo"]').click(); await settle();
+  assert.equal(asks.length, 2, 'a troca pede o microfone de novo');
+  const mic = new app.Stream(); asks[0].resolve(mic); await settle();
+  asks[1].reject(new app.w.DOMException('negado', 'NotAllowedError')); await settle();
+  assert.equal(app.w.localStorage.getItem('voiceFx'), 'none', 'a troca não aconteceu');
+  assert.equal(app.sent(), mic.getAudioTracks()[0], 'o microfone que abriu entra na chamada, sem o efeito');
+  assert.equal(mic.getAudioTracks()[0].enabled, true);
+});
+
+test('sem microfone, o botão mostra e o clique pede de novo, sem deixar a pessoa muda', async (t) => {
+  let deny = true, mic;
+  const app = await joinWithMic(t, async (w) => { if (deny) throw new w.DOMException('negado', 'NotAllowedError'); return (mic = new w.MediaStream()); });
+  const buttons = ['#btn-mute', '#sc-mic'].map((id) => app.d.querySelector(id));
+  for (const button of buttons) { assert.equal(button.classList.contains('off'), true); assert.match(button.dataset.tip, /Sem microfone/); }
+  buttons[0].click(); await settle();
+  assert.match(app.toast(), /microfone/i, 'negado de novo: avisa');
+  assert.equal(buttons[0].classList.contains('off'), true);
+  deny = false; buttons[1].click(); await settle();
+  assert.equal(app.sent(), mic.getAudioTracks()[0]);
+  assert.equal(mic.getAudioTracks()[0].enabled, true);
+  for (const button of buttons) { assert.equal(button.classList.contains('off'), false); assert.equal(button.dataset.tip, 'Silenciar'); }
+});
+
+test('microfone negado depois de a pessoa sair não mostra aviso de chamada', async (t) => {
+  let deny;
+  const app = await joinWithMic(t, () => new Promise((resolve, reject) => { deny = reject; }));
+  await app.passTime();
+  app.d.querySelector('#btn-leave').click(); await settle();
+  app.d.querySelector('#toast').classList.add('hidden');
+  deny(new app.w.DOMException('negado', 'NotAllowedError')); await settle();
+  assert.equal(app.toast(), '');
+});
+
+test('som da chamada bloqueado pelo navegador: avisa e o próximo clique liga', async (t) => {
+  let blocked = true; const playing = [];
+  const app = await joinWithMic(t, async (w) => new w.MediaStream());
+  app.w.HTMLMediaElement.prototype.play = async function () { if (blocked) throw new app.w.DOMException('bloqueado', 'NotAllowedError'); playing.push(this.srcObject); };
+  const voice = new app.Stream();
+  app.pcs[0].ontrack({ track: voice.getAudioTracks()[0], streams: [voice] }); await settle();
+  assert.match(app.toast(), /som/i);
+  blocked = false;
+  app.d.body.click(); await settle();
+  assert.deepEqual(playing, [voice]);
+});
+
+test('medidor de voz que falha não derruba a chamada', async (t) => {
+  const app = await joinWithMic(t, async (w) => new w.MediaStream(), { setup(w) {
+    w.AudioContext.prototype.createMediaStreamSource = () => { throw new w.DOMException('taxas diferentes', 'NotSupportedError'); };
+  } });
+  assert.equal(app.joined(), true);
+  assert.equal(app.pcs.length, 1);
+});
+
+test('navegador sem WebRTC avisa na entrada, mesmo com a sala vazia', async (t) => {
+  const app = await joinWithMic(t, async (w) => new w.MediaStream(), { peers: [], setup(w) { delete w.RTCPeerConnection; } });
+  assert.equal(app.joined(), false);
+  assert.match(app.toast(), /navegador/i);
+});
+
+test('pedido do microfone ignorado não prende a voz: nem nesta chamada, nem na seguinte', async (t) => {
+  const asks = [];
+  const app = await joinWithMic(t, () => new Promise((resolve, reject) => { asks.push({ resolve, reject }); }));
+  await app.passTime();
+  const button = app.d.querySelector('#btn-mute');
+  button.click(); await settle();
+  button.click(); await settle();
+  assert.equal(asks.length, 3, 'cada clique pede de novo: é o que traz de volta a janelinha escondida');
+  const first = new app.Stream(); asks[0].resolve(first); await settle();
+  assert.equal(app.sent(), first.getAudioTracks()[0], 'o primeiro que abre entra, mesmo com os outros sem resposta');
+  const spare = new app.Stream(); asks[1].resolve(spare); await settle();
+  assert.equal(spare.getAudioTracks()[0].readyState, 'ended', 'o que sobra é desligado');
+  assert.equal(app.sent(), first.getAudioTracks()[0]);
+
+  app.d.querySelector('#btn-leave').click(); await settle();
+  app.d.querySelector('[data-channel-id="room-1"] .channel-entry').click(); await settle();
+  await app.passTime();
+  button.click(); await settle();
+  app.d.querySelector('#btn-leave').click(); await settle();
+  app.d.querySelector('[data-channel-id="room-1"] .channel-entry').click(); await settle();
+  await app.passTime();
+  const last = new app.Stream(); asks.at(-1).resolve(last); await settle();
+  assert.equal(app.sent(), last.getAudioTracks()[0], 'um pedido esquecido na chamada anterior não segura a voz desta');
+  assert.equal(first.getAudioTracks()[0].readyState, 'ended');
+});
+
+test('trocar o efeito sem responder ao pedido do microfone desiste sozinho e avisa', async (t) => {
+  const asks = [];
+  const app = await joinWithMic(t, () => new Promise((resolve) => { asks.push(resolve); }));
+  await app.passTime();
+  app.d.querySelector('#sc-mic-devices').click(); await settle();
+  app.d.querySelector('#voice-fx-toggle').click();
+  app.d.querySelector('.vfx-chip[data-fx="robo"]').click(); await settle();
+  await app.passTime();
+  assert.match(app.toast(), /trocar o efeito/i);
+  assert.equal(app.w.localStorage.getItem('voiceFx'), 'none');
+  const tardy = new app.Stream(); asks[1](tardy); await settle();
+  assert.equal(tardy.getAudioTracks()[0].readyState, 'ended', 'a resposta tardia não deixa um microfone ligado à toa');
+  const mic = new app.Stream(); asks[0](mic); await settle();
+  assert.equal(app.sent(), mic.getAudioTracks()[0], 'o pedido da entrada continua valendo');
+});
+
+test('trocar o efeito com internet lenta: o microfone já abriu, então a troca espera o preparo', async (t) => {
+  let ready;
+  const app = await joinWithMic(t, async (w) => new w.MediaStream(), { effectReady: new Promise((resolve) => { ready = resolve; }) });
+  app.d.querySelector('#sc-mic-devices').click(); await settle();
+  app.d.querySelector('#voice-fx-toggle').click();
+  app.d.querySelector('.vfx-chip[data-fx="robo"]').click(); await settle();
+  await app.passTime();
+  assert.doesNotMatch(app.toast(), /Não foi possível/);
+  ready(); await settle();
+  assert.equal(app.sent(), app.destinations.at(-1).getAudioTracks()[0]);
+  assert.equal(app.w.localStorage.getItem('voiceFx'), 'robo');
+});
+
+test('efeito trocado com o microfone atrasado: o efeito escolhido entra por cima da voz que já saía', async (t) => {
+  const asks = [];
+  const app = await joinWithMic(t, () => new Promise((resolve) => { asks.push(resolve); }));
+  await app.passTime();
+  app.d.querySelector('#sc-mic-devices').click(); await settle();
+  app.d.querySelector('#voice-fx-toggle').click();
+  app.d.querySelector('.vfx-chip[data-fx="robo"]').click(); await settle();
+  const mic = new app.Stream(); asks[0](mic); await settle();
+  assert.equal(app.sent(), mic.getAudioTracks()[0]);
+  asks[1](new app.Stream()); await settle();
+  assert.equal(app.sent(), app.destinations.at(-1).getAudioTracks()[0], 'a voz passa pelo efeito');
+  assert.equal(app.w.localStorage.getItem('voiceFx'), 'robo');
+  assert.equal(mic.getAudioTracks()[0].readyState, 'ended');
+});
+
+test('microfone que sumiu no meio da chamada: o botão mostra e o clique pede de novo', async (t) => {
+  let answer; const every = [];
+  const app = await joinWithMic(t, (w) => answer(w), { setup(w) {
+    answer = async () => new w.MediaStream();
+    const original = w.setInterval.bind(w);
+    w.setInterval = (run, ms, ...args) => { if (ms === 1000) every.push(run); return original(run, ms, ...args); };
+  } });
+  const button = app.d.querySelector('#btn-mute');
+  assert.equal(button.classList.contains('off'), false);
+  answer = async (w) => { throw new w.DOMException('sumiu', 'NotFoundError'); };
+  app.sent().stop();
+  for (const run of every) run(); await settle();
+  assert.equal(button.classList.contains('off'), true);
+  assert.match(button.dataset.tip, /Sem microfone/);
+  const back = new app.Stream(); answer = async () => back;
+  button.click(); await settle();
+  assert.equal(app.sent(), back.getAudioTracks()[0]);
+  assert.equal(button.classList.contains('off'), false);
+});
+
+test('preparo da voz demorado, com o microfone já aberto, não manda conferir a permissão', async (t) => {
+  let ready;
+  const app = await joinWithMic(t, async (w) => new w.MediaStream(), { storage: { voiceFx: 'robo' }, effectReady: new Promise((resolve) => { ready = resolve; }) });
+  await app.passTime();
+  assert.equal(app.joined(), true);
+  assert.match(app.toast(), /preparando/i);
+  assert.doesNotMatch(app.toast(), /permissão/i);
+  ready(); await settle();
+  assert.equal(app.sent(), app.destinations.at(-1).getAudioTracks()[0]);
+});
+
+test('silenciado e sem microfone: um clique só ativa e pede o microfone', async (t) => {
+  let deny = true, mic;
+  const app = await joinWithMic(t, async (w) => { if (deny) throw new w.DOMException('negado', 'NotAllowedError'); return (mic = new w.MediaStream()); }, { storage: { selfMuted: 'true' } });
+  const button = app.d.querySelector('#btn-mute');
+  if (!app.events.some((e) => e.event === 'voice:join' && e.payload.muted)) assert.fail('o teste precisa entrar silenciado');
+  deny = false; button.click(); await settle();
+  assert.equal(app.sent(), mic?.getAudioTracks()[0]);
+  assert.equal(mic.getAudioTracks()[0].enabled, true);
+  assert.equal(button.classList.contains('off'), false);
+});
+
+test('medidor que falha na troca do microfone não vira aviso falso nem deixa cópia ligada', async (t) => {
+  let allow; const copies = [];
+  const app = await joinWithMic(t, () => new Promise((resolve) => { allow = resolve; }), { setup(w) {
+    w.AudioContext.prototype.createMediaStreamSource = () => { throw new w.DOMException('taxas diferentes', 'NotSupportedError'); };
+  } });
+  await app.passTime();
+  const mic = new app.Stream(), track = mic.getAudioTracks()[0], clone = track.clone;
+  track.clone = () => { const copy = clone(); copies.push(copy); return copy; };
+  allow(mic); await settle();
+  assert.equal(app.sent(), track);
+  assert.doesNotMatch(app.toast(), /não entrou/);
+  assert.deepEqual(copies.filter((copy) => copy.readyState === 'live'), []);
+});
+
 test('transmissões simultâneas usam grade, alternam destaque e preservam os players', async (t) => {
   const app = await ui(t, false, {
     storage: { noiseMode: 'off' }, reply: { 'voice:join': () => ({ peers: [] }) },
@@ -740,6 +1008,7 @@ test('tempo de call acompanha entrada, navegação e reconexão, e zera ao sair'
   assert.equal(timer.textContent, '00:00');
   tick(1000);
   assert.equal(timer.textContent, '00:01', 'uma nova chamada começa do zero');
+  await settle(); // o microfone de mentira não tem trilha: o vigia ainda tenta reabrir
 });
 
 // Pedido de 20/11: quem sempre entra na call mutado abria o app e entrava com o microfone aberto.
