@@ -11,6 +11,8 @@ Mais um recado do dev: dei um banho de loja no Resenhex. O app está de cara nov
 
 ### Novidades
 
+- Controles novos da transmissão: uma cápsula por cima da tela mostra há quanto tempo está no ar, a foto de quem está vendo e a qualidade. Alguns segundos depois de você parar o mouse ela some, para não cobrir o jogo, e fica só um tracinho. Qualidade, som e trocar de tela agora ficam juntos no menu Ajustes, para quem transmite e para quem assiste.
+- Transmitindo sem ninguém assistindo? O botão "Chamar a galera" avisa quem está na sala, e o aviso já tem o botão que abre a tela. Quando alguém começa a assistir, aparece quem foi.
 - Transmissão de tela muito mais nítida: cada pessoa que assiste recebe até 30 Mbps (antes eram 8), e "Mais nitidez" virou o padrão no computador. A transmissão se ajusta sozinha à internet de quem transmite e de quem assiste. No celular nada muda, para não gastar os dados móveis.
 - Visual novo do app: canais, conversa e membros ficam em painéis separados, em tons de preto que mostram onde começa cada parte. O cartão de perfil, os Amigos e a chamada pegam a cor da foto de cada pessoa.
 - Chamada em grade: com três pessoas, ficam duas em cima e uma embaixo, e os quadros se ajeitam sozinhos quando alguém entra ou sai.
@@ -21,12 +23,20 @@ Mais um recado do dev: dei um banho de loja no Resenhex. O app está de cara nov
 
 ### Melhorias
 
+- Com duas ou mais pessoas assistindo, a imagem fica nítida mais cedo: antes, uma conexão esperava a outra para usar mais internet.
+- Quando a internet ou o computador de quem transmite não aguenta a qualidade escolhida, o menu Ajustes diz qual dos dois é e em que qualidade está indo.
 - O limite de upload padrão passou de 50 para 200 Mbps. Se o jogo ou a internet da casa ficarem lentos enquanto você transmite, diminua em "Limite de upload disponível", nas Configurações.
 - A chamada gasta cerca de metade do processador: as barrinhas verdes de quem fala agora seguem o volume da voz, em vez de se mexer sem parar.
 - O Salão do Mudae aberto e o DJ tocando também ficaram mais leves.
 - O aviso de mensagem e o toque de ligação estavam baixos demais: agora tocam bem mais alto, na altura dos avisos do Windows. A aba "Notificações e sons" também ficou mais organizada.
 - Os sons da chamada (entrar, sair, silenciar, transmitir e os outros) têm as mesmas notas, mais cheias.
 - Os botões da barra da chamada ficam agrupados por assunto, e a marca do canal aberto desliza de um canal para o outro.
+
+### Correções
+
+- No Linux, no Firefox e no Zen, se o navegador não respondia sobre o microfone, a pessoa clicava na sala e não ouvia nem falava. Agora ela entra ouvindo, e a voz entra sozinha quando o microfone abre.
+- Com o Wi-Fi ruim, a transmissão às vezes começava parada por uns 6 segundos. Quem transmite pelo app 1.5.1 (Windows e Linux) não passa mais por isso. O app se atualiza sozinho.
+- Na chamada privada com a conversa aberta embaixo, a tela podia ficar presa no carregando e vinha em só 5 quadros por segundo.
 
 ## v2.9.0 — App do Resenhex para Linux e escolha do som da transmissão no navegador
 
