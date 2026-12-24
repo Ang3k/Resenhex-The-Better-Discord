@@ -1068,6 +1068,65 @@ test('sala com duas telas: cada uma tem a sua cápsula, e o alfinete destaca', a
   assert.ok($('#stage-strip [data-key="screen-remote-2"] .watch-btn'), 'a outra tela continua na fileira de baixo');
   app.named('Ver em grade').click(); await settle();
   assert.equal($('#stage').dataset.layout, 'streams');
+  // Em destaque, uma tela que ainda não abri não tem cápsula: a barra mostra o caminho de volta para a grade.
+  app.named('Destacar esta tela').click(); await settle();
+  $('#stage-strip [data-key="screen-remote-2"]').click(); await settle();
+  assert.equal($('#stage-primary').firstElementChild.dataset.key, 'screen-remote-2');
+  assert.equal($('#stage-toolbar').classList.contains('hidden'), false);
+  $('#stage-grid').click(); await settle();
+  assert.equal($('#stage').dataset.layout, 'streams');
+  assert.equal($('#stage-toolbar').classList.contains('hidden'), true);
+});
+
+test('menu Ajustes aberto: alguém chegar não o tira do lugar, e o aviso espera ele fechar', async (t) => {
+  const app = await hudApp(t), { s, $ } = app;
+  $('#sc-screen').click(); await settle();
+  $('.hl-painel [data-preset="p1080_60"]').click(); await settle();
+  s.voice[0].sharing = true; s.voice[0].sharedAt = Date.now();
+  await app.show();
+  app.named('Ajustes da transmissão').click(); await settle();
+  $('.hl-painel').style.left = '120px'; $('.hl-painel').style.top = '90px';
+  s.voice[0].viewers = ['remote-1'];
+  await app.show();
+  assert.ok($('.hl-ilha [data-k="ajustes"]'), 'a engrenagem continua ali');
+  assert.deepEqual([$('.hl-painel').style.left, $('.hl-painel').style.top], ['120px', '90px'], 'refeito no mesmo lugar');
+  $('.hl-ilha [data-k="ajustes"]').click(); await settle();
+  assert.equal($('.hl-painel:not(.leaving)'), null);
+  assert.match($('.hl-ilha').textContent, /Bruno está assistindo/);
+});
+
+test('parar de compartilhar pela barra do navegador fecha o menu Ajustes', async (t) => {
+  const app = await hudApp(t), { s, $ } = app;
+  $('#sc-screen').click(); await settle();
+  $('.hl-painel [data-preset="p1080_60"]').click(); await settle();
+  s.voice[0].sharing = true; s.voice[0].sharedAt = Date.now();
+  await app.show();
+  app.named('Ajustes da transmissão').click(); await settle();
+  app.shared[0].getVideoTracks()[0].onended(); await settle();
+  assert.equal($('.hl-painel:not(.leaving)'), null);
+  assert.equal(app.asked('voice:state').at(-1).sharing, false);
+});
+
+test('celular em tela cheia: tocar no menu Ajustes não mexe na imagem', async (t) => {
+  const app = await hudApp(t, { mouse: false, setup(w) {
+    const media = w.matchMedia;
+    w.matchMedia = (query) => ({ ...media(query), matches: query === '(pointer: coarse)' });
+  } }), { s, $ } = app;
+  Object.assign(s.voice[1], { sharing: true, viewers: ['ui-socket'], sharedAt: Date.now() });
+  await app.show();
+  const screen = app.screen();
+  app.pcs[0].ontrack({ track: screen.getVideoTracks()[0], streams: [screen] }); await settle();
+  const tile = $('[data-key="screen-remote-1"]');
+  tile.querySelector('video').click(); await settle();
+  assert.ok(tile.classList.contains('immersive'));
+  Object.defineProperty(app.d, 'fullscreenElement', { configurable: true, get: () => tile });
+  tile.querySelector('.imm-bar [aria-label="Qualidade para assistir"]').click(); await settle();
+  let held = 0;
+  tile.setPointerCapture = () => { held++; };
+  tile.querySelector('.hl-painel .hp-perfil').dispatchEvent(new app.w.MouseEvent('pointerdown', { bubbles: true }));
+  assert.equal(held, 0, 'o dedo é do menu, não da imagem');
+  tile.querySelector('video').dispatchEvent(new app.w.MouseEvent('pointerdown', { bubbles: true }));
+  assert.equal(held, 1);
 });
 
 test('chamar para ver a tela: com uma pessoa só na sala, o botão usa o nome dela', async (t) => {
@@ -1106,6 +1165,7 @@ test('chamada privada com a conversa embaixo: a tela abre sozinha quando a image
   video.muted = false; video.onunmute(); await settle();
   assert.equal($('.hl-convite'), null, 'não fica preso no Abrindo');
   assert.ok($('.hl-ilha'));
+  assert.equal($('#stage-strip [data-key="user-remote-1"]').classList.contains('no-palco'), false, 'na privada, é no quadro dele que aparece se está mudo');
 });
 
 test('quem é chamado para ver a tela recebe um aviso com o botão Assistir', async (t) => {
@@ -1123,6 +1183,15 @@ test('quem é chamado para ver a tela recebe um aviso com o botão Assistir', as
   app.deliver('screen:call', { sid: 'remote-1' });
   app.deliver('screen:call', { sid: 'ninguém' });
   assert.equal($('#toast').classList.contains('hidden'), true);
+  // Aviso usado tarde: a tela já saiu do ar.
+  s.voice[1].viewers = [];
+  await app.show();
+  app.deliver('screen:call', { sid: 'remote-1' });
+  s.voice[1].sharing = false;
+  await app.show();
+  const asked = app.asked('screen:watch').length;
+  $('#toast button').click(); await settle();
+  assert.equal(app.asked('screen:watch').length, asked);
 });
 
 test('tempo de call acompanha entrada, navegação e reconexão, e zera ao sair', async (t) => {

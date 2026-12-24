@@ -188,7 +188,7 @@ window.StreamHud = function (app) {
 
   // Quem começou a assistir aparece na cápsula por um instante, um por vez.
   function announce(h) {
-    if (h.notice || !h.queue.length || !h.island) return;
+    if (h.notice || !h.queue.length || !h.island || panel?.h === h) return; // com o menu aberto, o aviso tiraria a engrenagem debaixo dele
     h.notice = h.queue.shift();
     wake(h); draw(h);
     setTimeout(() => { h.notice = null; draw(h); setTimeout(() => announce(h), 400); }, NOTICE);
@@ -241,14 +241,14 @@ window.StreamHud = function (app) {
     Motion.fadeCopy?.(node);
     node.remove();
     h?.tile.classList.remove('hl-menu');
-    if (h) { draw(h); wake(h); }
+    if (h) { draw(h); wake(h); announce(h); }
     if (refocus) (h?.island && $('[data-k="ajustes"]', h.island) || anchor)?.focus?.({ preventScroll: true });
   }
   function togglePanel(h, anchor) {
     if (panel) { const same = panel.h === h; closePanel(); if (same) return; }
     panel = { h, anchor, sheet: touch() && matchMedia('(max-width: 640px)').matches };
     h?.tile.classList.add('hl-menu');
-    if (h) wake(h);
+    if (h) { h.notice = null; wake(h); draw(h); }
     buildPanel(true);
     if (h) draw(h);
   }
@@ -256,6 +256,8 @@ window.StreamHud = function (app) {
   const startPanel = (anchor) => togglePanel(null, anchor);
   // O palco é redesenhado a toda hora: o menu só é refeito quando muda algo dele, e nunca com uma lista aberta ou o volume na mão.
   const busy = () => !!$('select:focus, .hl-fader:active', panel.node);
+  // A minha transmissão parou por fora (a barra do navegador, a janela fechada): o menu dela não vale mais.
+  const stale = () => !!panel?.h?.o.self && !state.local.screen;
   const rebuildPanel = () => { if (panel && !busy()) buildPanel(); };
   const panelKey = (o) => o && JSON.stringify([state.sharePreset, app.ownStreamSound(), app.streamSound(o.accountId), state.streamVolume[o.accountId], app.getWatchQuality(o.sid), state.deafened, note(o), viewersOf(o).length > 0]);
   function row(item, { checked, run, radio }) {
@@ -311,7 +313,8 @@ window.StreamHud = function (app) {
     const { h } = panel, o = h?.o || null, focused = panel.node?.contains(document.activeElement) && document.activeElement.dataset.k, top = panel.node?.scrollTop || 0;
     const node = el('div', { class: 'hl-painel' + (fresh ? ' chega' : '') + (panel.sheet ? ' folha' : ''), role: 'dialog', ariaLabel: o ? 'Ajustes da transmissão' : 'Compartilhar tela', tabIndex: -1 },
       el('div', { class: 'hp-topo' }, ...headline(o)), ...(o && note(o) ? [el('p', { class: 'hp-nota', textContent: note(o) })] : []), ...(o && !o.self ? viewerPanel(o) : sharerPanel(o)));
-    if (panel.node) panel.node.replaceWith(node); else (document.fullscreenElement || document.body).append(node);
+    // Refeito, começa no lugar em que estava: quem o abriu pode ter saído da tela no meio tempo.
+    if (panel.node) { node.style.cssText = panel.node.style.cssText; if (panel.node.dataset.lado) node.dataset.lado = panel.node.dataset.lado; panel.node.replaceWith(node); } else (document.fullscreenElement || document.body).append(node);
     panel.node = apart(node);
     panel.key = panelKey(o);
     node.scrollTop = top;
@@ -371,8 +374,9 @@ window.StreamHud = function (app) {
     for (const tile of strip.children) {
       const person = tile.dataset.key?.startsWith('user-'), sid = person && tile.dataset.key.slice(5);
       tile.classList.toggle('assiste', !!h && person && seeing.has(sid));
-      // Quem transmite não é plateia. Com a câmera ligada, o quadro fica: é o único lugar em que ela aparece.
-      const owner = !!h && person && sid === h.o.sid && !tile.classList.contains('cam-on');
+      // Quem transmite não é plateia. O quadro fica com a câmera ligada e na chamada privada, que não tem a lista da sala ao
+      // lado: são os casos em que só ele mostra a câmera e o microfone desligado.
+      const owner = !!h && person && sid === h.o.sid && !tile.classList.contains('cam-on') && !app.inPrivate();
       tile.classList.toggle('no-palco', owner);
       if (!owner) shown++;
     }
@@ -444,6 +448,7 @@ window.StreamHud = function (app) {
     }
     // O menu de compartilhar aberto antes de transmitir perde o sentido quando a tela já está no ar.
     if (panel && !panel.h && state.local.screen) closePanel();
+    if (stale()) closePanel();
     if (panel?.h && panelKey(panel.h.o) !== panel.key) rebuildPanel();
     crowd();
     measure();
@@ -452,6 +457,7 @@ window.StreamHud = function (app) {
   }
   // Depois de cada medição (a cada 1,5 s): só os números, sem redesenhar o palco.
   function refresh() {
+    if (stale()) closePanel();
     for (const h of huds.values()) draw(h);
     if (!panel?.h || !panel.node) return;
     const o = panel.h.o;

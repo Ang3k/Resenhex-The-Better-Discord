@@ -3052,8 +3052,10 @@
     primary.style.setProperty('--stage-count', mainTiles.length || 1);
     // Com o mouse, grade e destaque ficam na cápsula de cada tela. A barra sobra para pessoas em destaque e, no toque, para
     // quando há mesmo o que escolher: com uma tela só, já em destaque, ela apenas tomava o lugar da imagem.
+    // Uma tela em destaque que ainda não abri não tem cápsula: com outras no ar, a barra é o caminho de volta para a grade.
     const onStage = mainTiles.some((t) => t.classList.contains('screen'));
-    $('#stage-toolbar').classList.toggle('hidden', (onStage && (hasMouse() || (screens.length === 1 && !!focusKey))) || (!screens.length && !state.pinned));
+    const covered = !!focusKey && (screens.length === 1 || (hasMouse() && huds.some((h) => h.tile.dataset.key === focusKey && h.phase === 'playing')));
+    $('#stage-toolbar').classList.toggle('hidden', (onStage && (covered || (hasMouse() && !focusKey))) || (!screens.length && !state.pinned));
     $('#stage-summary').textContent = screens.length ? `${screens.length} ${screens.length === 1 ? 'transmissão' : 'transmissões'}` : 'Participante em destaque';
     $('#stage-grid').setAttribute('aria-pressed', String(!focusKey));
     $('#stage-focus').setAttribute('aria-pressed', String(!!focusKey));
@@ -7044,7 +7046,7 @@
       : 'O Android pergunta o que transmitir. Quem assiste vê a sua tela' + (window.AndroidScreen.audioAvailable ? ' e ouve o som dos jogos e vídeos, nunca a call.' : ', sem som neste Android.'),
     startShare: () => startVideo('screen'), stopShare: () => stopVideo('screen'), switchScreen: () => switchScreen(),
     pin: (key) => togglePin(key, true), showGrid: () => $('#stage-grid').click(),
-    roomPeople: () => voiceEntries(state.voiceChannel).filter((v) => v.sid !== state.me.sid), canInvite: () => !isDm(state.voiceChannel),
+    roomPeople: () => voiceEntries(state.voiceChannel).filter((v) => v.sid !== state.me.sid), canInvite: () => !isDm(state.voiceChannel), inPrivate: () => isDm(state.voiceChannel),
     callEveryone: () => call('screen:call'),
   });
   // Quem transmite chamou a galera: aviso com o botão que já abre a tela.
@@ -7052,7 +7054,12 @@
     const v = voiceEntry(sid), m = v?.sharing && v.channel === state.voiceChannel && callMember(v.accountId);
     if (!m || isWatching(sid) || state.presence === 'dnd') return;
     Sounds.play('stream');
-    toast(m.name + ' está te chamando pra ver a tela', 'info', { label: 'Assistir', run() { state.view = 'voice'; render(); setWatching(sid, true); } });
+    toast(m.name + ' está te chamando pra ver a tela', 'info', { label: 'Assistir', run() {
+      const now = voiceEntry(sid);
+      if (!now?.sharing || now.channel !== state.voiceChannel) return; // a tela saiu do ar, ou eu saí da chamada, antes do clique
+      state.view = 'voice'; closePanels(); render();
+      if (!isWatching(sid)) setWatching(sid, true);
+    } });
   });
 
   // Leva vozes, transmissões e efeitos para a saída de áudio escolhida.
@@ -7250,7 +7257,7 @@
     const hint = el('span', { role: 'status' }), help = el('div', { class: 'hp-ajuda' });
     const current = () => !state.shareAudio ? 'none' : state.shareAudioDevice ? 'device:' + state.shareAudioDevice.id : 'browser';
     const option = (value, textContent) => el('option', { value, textContent });
-    if (live && !shareSoundUsed.has(state.local.screen)) shareSoundUsed.set(state.local.screen, current());
+    if (live && state.local.screen && !shareSoundUsed.has(state.local.screen)) shareSoundUsed.set(state.local.screen, current());
     const later = () => !!live && shareSoundUsed.get(state.local.screen) !== current();
     function fill() {
       const pc = shareInputs.filter((input) => input.loopback), others = shareInputs.filter((input) => !input.loopback);
