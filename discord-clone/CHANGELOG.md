@@ -11,7 +11,7 @@ Mais um recado do dev: dei um banho de loja no Resenhex. O app está de cara nov
 
 ### Novidades
 
-- Controles novos da transmissão: uma cápsula por cima da tela mostra há quanto tempo está no ar, a foto de quem está vendo e a qualidade. Para não cobrir o jogo, ela fica guardada num tracinho no alto: leve o mouse até ele e ela abre. Mexer na imagem ou dar zoom não chama nada. Qualidade, som e trocar de tela agora ficam juntos no menu Ajustes, para quem transmite e para quem assiste.
+- Controles novos da transmissão: uma cápsula por cima da tela mostra há quanto tempo está no ar, a foto de quem está vendo e a qualidade. Para não cobrir o jogo, ela fica guardada numa engrenagem pequena no alto da tela: leve o mouse até lá e ela abre. Mexer na imagem ou dar zoom não chama nada. Qualidade, som e trocar de tela agora ficam juntos no menu Ajustes, para quem transmite e para quem assiste.
 - Transmitindo sem ninguém assistindo? O botão "Chamar a galera" avisa quem está na sala, e o aviso já tem o botão que abre a tela. Quando alguém começa a assistir, aparece quem foi.
 - Transmissão de tela muito mais nítida: cada pessoa que assiste recebe até 30 Mbps (antes eram 8), e "Mais nitidez" virou o padrão no computador. A transmissão se ajusta sozinha à internet de quem transmite e de quem assiste. No celular nada muda, para não gastar os dados móveis.
 - Visual novo do app: canais, conversa e membros ficam em painéis separados, em tons de preto que mostram onde começa cada parte. O cartão de perfil, os Amigos e a chamada pegam a cor da foto de cada pessoa.

@@ -135,7 +135,7 @@ window.StreamHud = function (app) {
     if (!h.island) {
       h.island = el('div', { class: 'hl hl-ilha', role: 'toolbar', ariaLabel: o.self ? 'Sua transmissão' : 'Transmissão de ' + o.member.name });
       // O teclado chega nos botões mesmo com a cápsula sumida; o tracinho é só para o mouse.
-      h.dash = el('div', { class: 'hl hl-traco', ariaHidden: 'true', onclick: () => come(h) });
+      h.dash = el('div', { class: 'hl hl-traco', ariaHidden: 'true', onclick: () => come(h) }, el('span', { class: 'hl-aba' }, Icon('settings', 13)));
       apart(h.dash); apart(h.island);
       h.tile.append(h.dash, h.island);
     }
@@ -190,13 +190,14 @@ window.StreamHud = function (app) {
   function open(h) {
     stay(h, OPENING + AFTER);
     if (touch()) return;
+    alive(h);
     h.tile.classList.add('hl-aberta');
     clearTimeout(h.openTimer);
     h.openTimer = setTimeout(() => h.tile.classList.remove('hl-aberta'), OPENING);
   }
   const hudAt = (target) => huds.get(target.closest?.('.tile.screen'));
   const onControls = (target) => !!target.closest?.('.hl, .hl-painel, .sz-hud');
-  // Na tela cheia, com o mouse parado, somem também o tracinho e o cursor.
+  // Com o mouse parado o tracinho fica mais apagado; na tela cheia ele some, junto com o cursor.
   function alive(h) {
     h.tile.classList.remove('hl-quieta');
     clearTimeout(h.quietTimer);

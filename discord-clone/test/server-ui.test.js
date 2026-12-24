@@ -1067,6 +1067,7 @@ test('a cápsula mora no tracinho: passar o mouse, dar zoom e arrastar não a ch
   assert.ok(tile.classList.contains('hl-aberta'), 'no começo ela se apresenta sozinha');
   for (let i = 0; i < 3; i++) await app.passTime();
   assert.equal(out(), true, 'e depois vira o tracinho');
+  assert.ok(tile.querySelector('.hl-traco .hl-aba svg'), 'com uma engrenagem, para dizer que os ajustes ficam ali');
 
   move(600, 400); move(300, 250); await wait(250);
   assert.equal(out(), true, 'mexer o mouse na imagem não a chama');
