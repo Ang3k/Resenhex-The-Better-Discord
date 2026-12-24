@@ -12,8 +12,12 @@
 #stage .tile.screen:not(.immersive) > :is(.stats, .stream-health) { display: none; }
 #stage-primary > .tile.screen.focus { box-shadow: none; }
 #stage-strip > .tile > :is(.hl, .sz-hint), .tile.immersive > .hl { display: none; }
-/* O zoom continua na rodinha do mouse; a barra dele só aparece depois que a pessoa aproxima, abaixo da cápsula. */
+/* O zoom continua na rodinha do mouse. Depois de aproximar, a barra dele vem junto com a cápsula, logo abaixo, e a miniatura
+   só aparece enquanto o zoom ou a posição mudam. */
 .tile.screen:not(.sz-zoomed) .sz-hud { display: none !important; }
+.tile.screen.sz-zoomed:not(.hl-perto, .hl-aberta) .sz-hud:not(:focus-within) { opacity: 0; pointer-events: none; transform: translate(-50%, -6px); }
+.tile.screen.sz-zoomed.hl-perto .sz-hud { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.tile.screen.sz-zoomed:not(.sz-awake) .sz-mini:not(:hover) { opacity: 0; pointer-events: none; }
 .tile.screen.sz-zoomed .sz-hud { top: 70px; border: 0; border-radius: 999px; background: var(--hl-vidro); }
 .tile.screen .sz-hint { top: auto; bottom: 14px; }
 .tile.screen .sz-mini { bottom: 12px; }
@@ -62,7 +66,7 @@
 .hl-ilha {
   position: absolute; top: 12px; left: 0; right: 0; width: fit-content; max-width: calc(100% - 20px); height: 42px; margin: 0 auto; padding: 0 5px 0 15px; display: flex; align-items: center;
   border-radius: 999px; background: var(--hl-vidro); box-shadow: 0 10px 30px rgba(0, 0, 0, .42); white-space: nowrap;
-  transition: opacity .22s ease, translate .34s var(--hl-abre), scale .34s var(--hl-abre), height .32s var(--hl-abre), padding .32s var(--hl-abre);
+  transition: opacity .12s ease, translate .42s var(--hl-abre), clip-path .46s var(--hl-abre), height .32s var(--hl-abre), padding .32s var(--hl-abre);
 }
 .hl-ilha:has(> .hl-dono) { padding-left: 9px; }
 .hl-ilha > .hl-quem { margin-left: 12px; }
@@ -84,11 +88,11 @@
 .hl .hl-chama { display: block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 28px; margin-left: 12px; padding: 0 13px; border-radius: 999px; background: var(--brand); font-size: 13px; font-weight: 640; }
 .hl .hl-chama:hover:not(:disabled) { background: var(--brand-hover); }
 .hl .hl-chama:disabled { background: none; padding: 0 2px; color: rgba(255, 255, 255, .66); cursor: default; }
-/* Aberta: com o mouse na imagem, com o menu aberto ou nos primeiros segundos. */
-.tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha:not(.avisando) { height: 50px; padding-right: 7px; }
-.tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha .hl-dobra { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns .36s var(--hl-abre), opacity .22s ease .08s; }
-.tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha .hl-qual { height: 36px; margin: 0 6px 0 14px; padding: 0 10px; }
-.tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha .hl-qual > .ico { transform: rotate(90deg); }
+/* Aberta: com o mouse nela, com o menu aberto ou nos primeiros segundos. */
+.tile.screen:is(.hl-aberta, .hl-menu, .hl-perto) .hl-ilha:not(.avisando) { height: 50px; padding-right: 7px; }
+.tile.screen:is(.hl-aberta, .hl-menu, .hl-perto) .hl-ilha .hl-dobra { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns .36s var(--hl-abre), opacity .22s ease .08s; }
+.tile.screen:is(.hl-aberta, .hl-menu, .hl-perto) .hl-ilha .hl-qual { height: 36px; margin: 0 6px 0 14px; padding: 0 10px; }
+.tile.screen:is(.hl-aberta, .hl-menu, .hl-perto) .hl-ilha .hl-qual > .ico { transform: rotate(90deg); }
 /* Internet fraca: a qualidade fica escrita, mesmo com a cápsula recolhida. */
 .tile.screen.hl-apertada .hl-ilha .hl-qual .hl-dobra { grid-template-columns: 1fr; opacity: 1; }
 .hl-ilha.avisando { height: 44px; padding: 0 18px 0 8px; }
@@ -97,18 +101,22 @@
 .hl-aviso b { font-weight: 680; }
 @keyframes hl-chega { from { opacity: 0; transform: translateY(-8px); } }
 
-/* Depois de recolhida, ela some subindo e deixa só um tracinho na borda; mexer o mouse na imagem traz de volta. */
-.tile.screen.hl-some:not(.hl-pausada, .hl-menu) .hl-ilha { opacity: 0; translate: 0 -16px; scale: .8; pointer-events: none; transition: opacity .6s ease, translate .7s ease, scale .7s ease; }
+/* Ela se recolhe para dentro do tracinho e sai de dentro dele: o recorte vai do tamanho dele ao da cápsula inteira. */
+.hl-ilha { clip-path: inset(-50px round 60px); }
+.tile.screen.hl-some:not(.hl-pausada, .hl-menu) .hl-ilha {
+  opacity: 0; translate: 0 -8px; clip-path: inset(0 calc(50% - 23px) calc(100% - 6px) calc(50% - 23px) round 6px); pointer-events: none;
+  transition: opacity .16s ease .2s, translate .36s ease, clip-path .36s cubic-bezier(.5, 0, .2, 1), height .32s var(--hl-abre), padding .32s var(--hl-abre);
+}
 .hl-traco { position: absolute; top: 0; left: 0; right: 0; width: 132px; height: 12px; margin: 0 auto; }
 .hl-traco::before {
   content: ''; position: absolute; left: 50%; top: 6px; width: 46px; height: 4px; margin-left: -23px; border-radius: 4px; background: rgba(255, 255, 255, .8); box-shadow: 0 0 5px rgba(0, 0, 0, .5);
-  opacity: 0; scale: .3 1; transition: opacity .15s ease, scale .15s ease;
+  transform: scale(calc(1 + var(--perto, 0) * 1.1), calc(1 + var(--perto, 0) * .5)); opacity: 0; transition: opacity .12s ease, transform .16s ease-out;
 }
 .hl-some:not(.hl-pausada, .hl-menu) > .hl-traco { height: 24px; cursor: pointer; }
-.hl-some:not(.hl-pausada, .hl-menu) > .hl-traco::before { opacity: 1; scale: 1; transition: opacity .45s ease .3s, scale .6s var(--hl-abre) .3s; }
+.hl-some:not(.hl-pausada, .hl-menu) > .hl-traco::before { opacity: calc(.75 + var(--perto, 0) * .25); transition: opacity .2s ease .2s, transform .16s ease-out; }
 .hl-apertada > .hl-traco::before { background: var(--hl-ambar); }
 /* Na tela cheia some tudo quando o mouse para, até o tracinho e o cursor. */
-.tile.screen:fullscreen .hl-traco { display: none; }
+.tile.screen:fullscreen.hl-quieta > .hl-traco { opacity: 0; transition: opacity .28s ease; }
 .tile.screen:fullscreen.hl-quieta:not(.hl-pausada, .hl-menu) .hl-ilha { opacity: 0; pointer-events: none; transition: opacity .28s ease; }
 .tile.screen:fullscreen.hl-quieta:not(.hl-menu, .sz-dragging), .tile.screen:fullscreen.hl-quieta:not(.hl-menu, .sz-dragging) video { cursor: none; }
 
@@ -267,12 +275,12 @@
   .hl-convite .hl-play, .hl-convite .hl-play svg { width: 16px; height: 16px; }
   .hl-convite.abrindo { flex-direction: row; }
   .hl-ilha [data-k="grade"] { display: none; }
-  html:not(.touch) .tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha .hl-vivo time { display: none; }
+  html:not(.touch) .tile.screen:is(.hl-aberta, .hl-menu, .hl-perto) .hl-ilha .hl-vivo time { display: none; }
   .hl-convite.abrindo .hl-diz { display: none; }
 }
 /* Aberta num bloco pequeno, quem assiste já aparece na fileira de baixo: o espaço fica para os botões. */
 @container tela (max-width: 400px) {
-  html:not(.touch) .tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha > .hl-quem { display: none; }
+  html:not(.touch) .tile.screen:is(.hl-aberta, .hl-menu, .hl-perto) .hl-ilha > .hl-quem { display: none; }
 }
 /* Celular deitado: a altura fica para a imagem, sem a fileira de baixo. */
 @media (max-height: 480px) { #stage[data-plateia] #stage-strip { display: none; } }

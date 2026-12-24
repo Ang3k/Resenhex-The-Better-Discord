@@ -1052,6 +1052,49 @@ test('transmitir: escolher a qualidade já começa, a cápsula chama a galera, a
   assert.equal(app.shared[0].getVideoTracks()[0].readyState, 'ended');
 });
 
+test('a cápsula mora no tracinho: passar o mouse, dar zoom e arrastar não a chamam', async (t) => {
+  const app = await hudApp(t), { s, $, w } = app;
+  Object.assign(s.voice[1], { sharing: true, viewers: ['ui-socket'], sharedAt: Date.now() });
+  await app.show();
+  const screen = app.screen();
+  app.pcs[0].ontrack({ track: screen.getVideoTracks()[0], streams: [screen] }); await settle();
+  const tile = $('[data-key="screen-remote-1"]'), video = tile.querySelector('video'), island = tile.querySelector('.hl-ilha');
+  const box = (left, top, width, height) => () => ({ left, top, width, height, right: left + width, bottom: top + height });
+  tile.getBoundingClientRect = box(100, 100, 1000, 560); island.getBoundingClientRect = box(450, 112, 300, 50);
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const move = (x, y, more = {}) => video.dispatchEvent(new w.MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y, ...more }));
+  const out = () => tile.classList.contains('hl-some'), open = () => tile.classList.contains('hl-perto');
+  assert.ok(tile.classList.contains('hl-aberta'), 'no começo ela se apresenta sozinha');
+  for (let i = 0; i < 3; i++) await app.passTime();
+  assert.equal(out(), true, 'e depois vira o tracinho');
+
+  move(600, 400); move(300, 250); await wait(250);
+  assert.equal(out(), true, 'mexer o mouse na imagem não a chama');
+  move(600, 110); move(600, 300); await wait(250);
+  assert.equal(out(), true, 'nem passar pelo tracinho a caminho de outro lugar');
+  move(600, 110, { buttons: 1 }); await wait(250);
+  assert.equal(out(), true, 'nem arrastar a imagem até lá');
+  move(600, 300);
+  video.dispatchEvent(new w.WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -100, clientX: 600, clientY: 110 }));
+  move(600, 111); await wait(250);
+  assert.equal(out(), true, 'nem dar zoom perto dele');
+  await wait(400);
+  tile.classList.remove('sz-awake');
+  tile.dispatchEvent(new w.MouseEvent('pointermove', { bubbles: true, clientX: 500, clientY: 300 }));
+  assert.equal(tile.classList.contains('sz-awake'), false, 'a barra de zoom também não volta só de mexer');
+
+  move(600, 300); move(600, 110); await wait(250);
+  assert.deepEqual([out(), open()], [false, true], 'parar no tracinho abre a cápsula');
+  move(560, 140); await wait(900);
+  assert.equal(open(), true, 'com o mouse nela, continua aberta');
+  move(600, 400); await wait(900);
+  assert.deepEqual([out(), open()], [true, false], 'ao sair, ela volta para o tracinho');
+  assert.equal(tile.querySelector('.hl-traco').style.getPropertyValue('--perto'), '0.00', 'que volta ao tamanho dele');
+  tile.querySelector('.hl-traco').click();
+  assert.equal(open(), true, 'clicar no tracinho abre na hora');
+  assert.equal($('#stage').dataset.layout, 'focus');
+});
+
 test('sala com duas telas: cada uma tem a sua cápsula, e o alfinete destaca', async (t) => {
   const app = await hudApp(t), { s, $ } = app;
   Object.assign(s.voice[1], { sharing: true, viewers: ['ui-socket'], sharedAt: Date.now() });

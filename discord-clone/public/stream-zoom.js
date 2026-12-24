@@ -222,7 +222,6 @@ window.StreamZoom = function ({ el, Icon, syncViewerQuality }) {
     v.moved = false;
   }
   function move(v, e) {
-    if (v.enabled) wake(v);
     const p = local(v, e);
     if (v.sel) {
       const x = Math.min(p.x, v.sel.x), y = Math.min(p.y, v.sel.y);

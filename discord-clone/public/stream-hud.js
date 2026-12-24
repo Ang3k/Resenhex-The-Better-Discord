@@ -1,6 +1,6 @@
 /* Os controles da transmissão de tela, por cima da imagem (o visual fica em stream-hud.css):
-   - a cápsula no alto, com o tempo no ar, quem está vendo e a engrenagem dos Ajustes. Abre com o mouse, dobra quando
-     ele para e depois some, deixando só um tracinho na borda de cima, para não cobrir o jogo;
+   - a cápsula no alto, com o tempo no ar, quem está vendo e a engrenagem dos Ajustes. Para não cobrir o jogo, ela mora num
+     tracinho na borda de cima e só abre quando o mouse vai até ele;
    - o menu Ajustes, de quem transmite e de quem assiste;
    - a plateia: na fileira de baixo, quem está vendo a tela em destaque fica aceso.
    No toque não há mouse para chamar a cápsula de volta: ela fica à vista, e o resto está nos Ajustes. */
@@ -10,7 +10,7 @@ window.StreamHud = function (app) {
   const huds = new Map(); // bloco da tela -> o que a cápsula dele está mostrando
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reduceMotion === 'true';
   const touch = () => app.touch;
-  const REST = 2600, GONE = 5000, OPENING = 3400, NOTICE = 1700;
+  const OPENING = 3400, AFTER = 2400, IDLE = 2600, LEAVE = 650, INTENT = 130, NOTICE = 1700;
 
   // Os perfis de quem transmite, do mais usado em jogo para o mais leve. O que não estiver aqui (celular) usa o texto dele.
   const PROFILES = {
@@ -135,7 +135,7 @@ window.StreamHud = function (app) {
     if (!h.island) {
       h.island = el('div', { class: 'hl hl-ilha', role: 'toolbar', ariaLabel: o.self ? 'Sua transmissão' : 'Transmissão de ' + o.member.name });
       // O teclado chega nos botões mesmo com a cápsula sumida; o tracinho é só para o mouse.
-      h.dash = el('div', { class: 'hl hl-traco', ariaHidden: 'true', onclick: () => { wake(h); } });
+      h.dash = el('div', { class: 'hl hl-traco', ariaHidden: 'true', onclick: () => come(h) });
       apart(h.dash); apart(h.island);
       h.tile.append(h.dash, h.island);
     }
@@ -161,36 +161,93 @@ window.StreamHud = function (app) {
   }
 
   // ---------- aparecer e sumir ----------
-  // A cápsula não some com o menu aberto, com o teclado nela, avisando de alguém ou com a transmissão pausada.
-  const held = (h) => !!(panel?.h === h || h.notice || entryOf(h.o).paused || (h.island && (h.island.matches(':hover') || $(':focus-visible', h.island) || $('.hl-fader:active', h.island))));
-  function wake(h, gone = GONE) {
-    h.tile.classList.remove('hl-quieta', 'hl-some');
-    clearTimeout(h.quietTimer); clearTimeout(h.goneTimer);
-    h.woke = performance.now();
-    if (touch()) return;
-    h.quietTimer = setTimeout(() => (held(h) ? wake(h) : h.tile.classList.add('hl-quieta')), REST);
-    h.goneTimer = setTimeout(() => (held(h) ? wake(h) : h.tile.classList.add('hl-some')), gone);
+  // A cápsula mora no tracinho. Ela se apresenta ao começar e depois só abre quando o mouse vai até ele: passar pela
+  // imagem, dar zoom ou arrastar nunca a chama, porque é a hora em que a pessoa quer ver a tela inteira.
+  const gone = (h) => h.tile.classList.contains('hl-some');
+  let tabbing = false; // andando pelo teclado; clicar também dá foco, e aí ele não segura a cápsula aberta
+  document.addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbing = true; }, true);
+  document.addEventListener('pointerdown', () => { tabbing = false; }, true);
+  const held = (h) => !!(panel?.h === h || h.notice || entryOf(h.o).paused || $('.sz-hud:hover', h.tile)
+    || (h.island && (h.island.matches(':hover') || (tabbing && h.island.contains(document.activeElement)) || $('.hl-fader:active', h.island))));
+  // Fica à vista por `ms` e volta para o tracinho, a não ser que algo a segure: o menu, o mouse em cima, o teclado, um aviso, a pausa.
+  function stay(h, ms) {
+    if (gone(h)) { h.tile.classList.remove('hl-some'); paintClock(h); }
+    clearTimeout(h.goneTimer);
+    if (!touch()) h.goneTimer = setTimeout(() => (held(h) ? stay(h, LEAVE) : tuck(h)), ms);
   }
-  // Ao começar, a cápsula aparece aberta e se recolhe na engrenagem: é assim que a pessoa descobre onde ficam os ajustes.
+  function tuck(h) {
+    clearTimeout(h.goneTimer); clearTimeout(h.openTimer);
+    h.tile.classList.remove('hl-perto', 'hl-aberta');
+    h.tile.classList.add('hl-some');
+  }
+  function come(h) {
+    clearTimeout(h.comeTimer); h.comeTimer = 0;
+    h.woke = performance.now();
+    if (!touch()) h.tile.classList.add('hl-perto');
+    stay(h, IDLE);
+  }
+  // Ao começar, a cápsula aparece aberta, se recolhe na engrenagem e vira o tracinho: é assim que a pessoa descobre onde ela fica.
   function open(h) {
-    wake(h, OPENING + 2400);
+    stay(h, OPENING + AFTER);
     if (touch()) return;
     h.tile.classList.add('hl-aberta');
     clearTimeout(h.openTimer);
     h.openTimer = setTimeout(() => h.tile.classList.remove('hl-aberta'), OPENING);
   }
   const hudAt = (target) => huds.get(target.closest?.('.tile.screen'));
+  const onControls = (target) => !!target.closest?.('.hl, .hl-painel, .sz-hud');
+  // Na tela cheia, com o mouse parado, somem também o tracinho e o cursor.
+  function alive(h) {
+    h.tile.classList.remove('hl-quieta');
+    clearTimeout(h.quietTimer);
+    h.quietTimer = setTimeout(() => (held(h) ? alive(h) : h.tile.classList.add('hl-quieta')), IDLE);
+  }
+  // O tracinho estica conforme o mouse chega perto, para mostrar que é ali.
+  function stretch(h, near) {
+    const value = near.toFixed(2);
+    if (h.near === value) return;
+    h.near = value; h.dash.style.setProperty('--perto', value);
+  }
+  function leave(h) {
+    clearTimeout(h.comeTimer); h.comeTimer = 0;
+    if (h.inside && !gone(h)) stay(h, LEAVE);
+    h.inside = false;
+  }
+  function reaches(h, x, y) {
+    const r = h.tile.getBoundingClientRect(), dx = Math.abs(x - r.left - r.width / 2), dy = y - r.top;
+    stretch(h, Math.max(0, 1 - Math.hypot(Math.max(0, dx - 50), Math.max(0, dy - 12)) / 230));
+    if (gone(h)) return dx < Math.min(150, r.width * .3) && dy < Math.min(52, Math.max(28, r.height * .14));
+    const bar = h.island.getBoundingClientRect(), zoom = h.tile.classList.contains('sz-zoomed') && $('.sz-hud', h.tile)?.getBoundingClientRect();
+    return x > bar.left - 26 && x < bar.right + 26 && y < Math.max(bar.bottom, zoom?.bottom || 0) + 22;
+  }
   document.addEventListener('mousemove', (e) => {
-    const h = huds.size ? hudAt(e.target) : null;
-    if (h?.island && (performance.now() - h.woke > 200 || h.tile.classList.contains('hl-some'))) wake(h);
+    if (!huds.size || touch()) return;
+    const h = hudAt(e.target);
+    for (const other of huds.values()) if (other !== h && other.dash) { leave(other); stretch(other, 0); }
+    if (!h?.island) return;
+    const now = performance.now(), mine = onControls(e.target);
+    if (!(now - h.moved < 200)) { h.moved = now; alive(h); }
+    if (!(reaches(h, e.clientX, e.clientY) || (mine && !gone(h))) || (!mine && (e.buttons || now < h.zoomed))) { leave(h); return; }
+    h.inside = true;
+    // Só de passar por ali ela não abre: o mouse precisa parar um instante.
+    if (gone(h)) h.comeTimer ||= setTimeout(() => come(h), INTENT);
+    else if (now - h.woke > 200 || !h.tile.classList.contains('hl-perto')) come(h);
   }, { passive: true });
-  document.addEventListener('focusin', (e) => { const h = e.target.closest?.('.hl') && hudAt(e.target); if (h) wake(h); });
+  document.documentElement.addEventListener('mouseleave', () => { for (const h of huds.values()) if (h.dash) { leave(h); stretch(h, 0); } });
+  document.addEventListener('wheel', (e) => {
+    const h = huds.size && !touch() ? hudAt(e.target) : null;
+    if (!h?.island || onControls(e.target)) return;
+    h.zoomed = performance.now() + 500;
+    leave(h);
+    if (!held(h)) tuck(h);
+  }, { passive: true });
+  document.addEventListener('focusin', (e) => { const h = tabbing && e.target.closest?.('.hl') && hudAt(e.target); if (h) come(h); });
 
   // Quem começou a assistir aparece na cápsula por um instante, um por vez.
   function announce(h) {
     if (h.notice || !h.queue.length || !h.island || panel?.h === h) return; // com o menu aberto, o aviso tiraria a engrenagem debaixo dele
     h.notice = h.queue.shift();
-    wake(h); draw(h);
+    stay(h, NOTICE + 1200); draw(h);
     setTimeout(() => { h.notice = null; draw(h); setTimeout(() => announce(h), 400); }, NOTICE);
   }
   function arrivals(h) {
@@ -241,14 +298,14 @@ window.StreamHud = function (app) {
     Motion.fadeCopy?.(node);
     node.remove();
     h?.tile.classList.remove('hl-menu');
-    if (h) { draw(h); wake(h); announce(h); }
+    if (h) { draw(h); stay(h, LEAVE); announce(h); }
     if (refocus) (h?.island && $('[data-k="ajustes"]', h.island) || anchor)?.focus?.({ preventScroll: true });
   }
   function togglePanel(h, anchor) {
     if (panel) { const same = panel.h === h; closePanel(); if (same) return; }
     panel = { h, anchor, sheet: touch() && matchMedia('(max-width: 640px)').matches };
     h?.tile.classList.add('hl-menu');
-    if (h) { h.notice = null; wake(h); draw(h); }
+    if (h) { h.notice = null; stay(h, IDLE); draw(h); }
     buildPanel(true);
     if (h) draw(h);
   }
@@ -414,18 +471,21 @@ window.StreamHud = function (app) {
 
   // ---------- ligação com o palco ----------
   let ticking = 0, ticks = 0;
+  function paintClock(h) {
+    const time = h.island && $('.hl-vivo time', h.island), now = clock(h);
+    if (time && time.textContent !== now) time.textContent = now;
+  }
   function tick() {
     for (const h of huds.values()) {
       if (!h.island || h.tile.classList.contains('hl-some') || document.hidden) continue;
-      const time = $('.hl-vivo time', h.island), now = clock(h);
-      if (time && time.textContent !== now) time.textContent = now;
+      paintClock(h);
     }
     if (++ticks % 3 === 0) light();
   }
   // Uma vez a cada desenho do palco: `list` tem uma entrada por tela, já no lugar dela.
   function sync(entries) {
     const seen = new Set(entries.map((o) => o.tile));
-    for (const [tile, h] of huds) if (!seen.has(tile)) { clearTimeout(h.quietTimer); clearTimeout(h.goneTimer); clearTimeout(h.openTimer); huds.delete(tile); if (panel?.h === h) closePanel(); }
+    for (const [tile, h] of huds) if (!seen.has(tile)) { for (const timer of ['quietTimer', 'goneTimer', 'openTimer', 'comeTimer']) clearTimeout(h[timer]); huds.delete(tile); if (panel?.h === h) closePanel(); }
     for (const o of entries) {
       let h = huds.get(o.tile);
       if (!h) {
