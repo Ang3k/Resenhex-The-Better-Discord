@@ -1070,6 +1070,44 @@ test('sala com duas telas: cada uma tem a sua cápsula, e o alfinete destaca', a
   assert.equal($('#stage').dataset.layout, 'streams');
 });
 
+test('chamar para ver a tela: com uma pessoa só na sala, o botão usa o nome dela', async (t) => {
+  const app = await hudApp(t), { s, $ } = app;
+  s.voice = s.voice.slice(0, 2);
+  await app.show();
+  $('#sc-screen').click(); await settle();
+  $('.hl-painel [data-preset="p1080_60"]').click(); await settle();
+  s.voice[0].sharing = true; s.voice[0].sharedAt = Date.now();
+  await app.show();
+  const call = $('.hl-ilha .hl-chama');
+  assert.equal(call.textContent, 'Chamar Bruno');
+  call.click(); await settle();
+  assert.equal($('.hl-ilha .hl-chama').textContent, 'Aviso enviado');
+});
+
+test('chamada privada com a conversa embaixo: a tela abre sozinha quando a imagem chega', async (t) => {
+  const app = await hudApp(t), { s, $ } = app;
+  const [me, bruno] = s.members, dm = 'dm-' + [me.id, bruno.id].sort().join('-');
+  app.deliver('social', { friends: [bruno], incoming: [], outgoing: [], blocked: [], dms: [{ id: dm, userId: bruno.id }] }); await settle();
+  s.voice = [];
+  s.call = { serverId: null, dm: true, perms: ['SPEAK'], myPerms: ['SPEAK'], channel: { id: dm, name: 'Bruno', type: 'voice' }, members: [me, bruno],
+    voice: [me, bruno].map((m, i) => ({ accountId: m.id, sid: i ? 'remote-1' : 'ui-socket', channel: dm, sharing: !!i, sharedAt: i ? Date.now() : null, viewers: [] })) };
+  app.deliver('dm:ring', { dm, from: bruno.id }); await settle();
+  $('#incoming-call .ic-btn.accept').click(); await settle();
+  await app.show();
+  assert.ok($('#main').classList.contains('dm-call'), 'a chamada fica em cima e a conversa embaixo');
+  $('[data-key="screen-remote-1"] .watch-btn').click(); await settle();
+  assert.equal(app.asked('screen:watch').at(-1).quality.background, false, 'a tela está à vista: nada de qualidade de segundo plano');
+  s.call.voice[1].viewers = ['ui-socket'];
+  await app.show();
+  assert.match($('.hl-convite').textContent, /Abrindo/);
+  const screen = app.screen(false), video = screen.getVideoTracks()[0];
+  video.muted = true;
+  app.pcs.at(-1).ontrack({ track: video, streams: [screen] }); await settle();
+  video.muted = false; video.onunmute(); await settle();
+  assert.equal($('.hl-convite'), null, 'não fica preso no Abrindo');
+  assert.ok($('.hl-ilha'));
+});
+
 test('quem é chamado para ver a tela recebe um aviso com o botão Assistir', async (t) => {
   const app = await hudApp(t), { s, $ } = app;
   Object.assign(s.voice[1], { sharing: true, sharedAt: Date.now() });

@@ -9,7 +9,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(140px, 42%), 360px));
 }
 #main.dm-call #stage .tile { max-height: calc(var(--dm-call-h) - 112px); }
-#main.dm-call #stage .tile .avatar { width: 72px; height: 72px; font-size: 28px; }
+#main.dm-call #stage .tile .avatar:not(.hl-foto) { width: 72px; height: 72px; font-size: 28px; }
 #main.dm-call #stage:has(.tile.focus) { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 #main.dm-call #stage:has(.tile.focus) .tile.focus { height: calc(var(--dm-call-h) - 112px); max-height: none; }
 #main.dm-call #stage:has(.tile.focus) .tile:not(.focus) { display: none; }
@@ -120,7 +120,7 @@
   #main.dm-call > #voice-view { flex-basis: min(var(--dm-call-h), 48dvh); }
   #main.dm-call #stage { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; padding: 12px 12px 68px; }
   #main.dm-call #stage .tile { aspect-ratio: 1; max-height: calc(min(var(--dm-call-h), 48dvh) - 92px); }
-  #main.dm-call #stage .tile .avatar { width: 56px; height: 56px; font-size: 22px; }
+  #main.dm-call #stage .tile .avatar:not(.hl-foto) { width: 56px; height: 56px; font-size: 22px; }
   #main.dm-call #stage .tile .tile-controls { display: none; }
   #main.dm-call #voice-view #stage-controls { display: flex; gap: 6px; padding: 5px; bottom: 10px; border-radius: 28px; }
   #main.dm-call #stage-controls .sc-btn { width: 40px; height: 40px; }

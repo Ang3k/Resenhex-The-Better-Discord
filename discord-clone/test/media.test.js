@@ -518,7 +518,7 @@ function mediaHarness() {
   };
   const peer = makePeer('viewer');
   const self = { viewers: [], sid: 'self' }, entries = {}, told = { count: 0 };
-  const state = { me: { sid: 'self' }, local: { screen, camera: null }, sharePreset: 'auto', shareAudio: true, uploadMbps: 10, peers: new Map([['viewer', peer]]), voiceChannel: 'room', view: 'voice' };
+  const state = { me: { sid: 'self' }, local: { screen, camera: null }, sharePreset: 'auto', shareAudio: true, uploadMbps: 10, peers: new Map([['viewer', peer]]), voiceChannel: 'room', view: 'voice', stageOn: true };
   const notices = [];
   const domNode = { textContent: '', classList: { contains: () => true }, replaceChildren() {}, append() {} };
   const listeners = {};

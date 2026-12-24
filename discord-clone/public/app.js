@@ -62,6 +62,8 @@
     unread: {}, // idDoCanal -> { unread, mentions }
     textChannel: null,
     view: 'chat', // 'chat' | 'voice'
+    // A chamada está à vista: a tela dela, ou a conversa privada com a chamada em cima.
+    get stageOn() { return this.view === 'voice' || (isDm(this.voiceChannel) && this.home && this.textChannel === this.voiceChannel); },
     voiceChannel: null,
     callStartedAt: null,
     // Microfone e fone ficam como a pessoa deixou da última vez, neste aparelho (saveVoicePrefs).
@@ -3048,8 +3050,10 @@
     stage.dataset.layout = focusKey ? 'focus' : screens.length ? 'streams' : 'people';
     primary.style.setProperty('--stage-columns', screens.length > 4 ? 3 : Math.min(2, mainTiles.length) || 1);
     primary.style.setProperty('--stage-count', mainTiles.length || 1);
-    // Com o mouse, grade e destaque ficam na cápsula de cada tela; a barra sobra para o toque e para pessoas em destaque.
-    $('#stage-toolbar').classList.toggle('hidden', hasMouse() && mainTiles.some((t) => t.classList.contains('screen')) || (!screens.length && !state.pinned));
+    // Com o mouse, grade e destaque ficam na cápsula de cada tela. A barra sobra para pessoas em destaque e, no toque, para
+    // quando há mesmo o que escolher: com uma tela só, já em destaque, ela apenas tomava o lugar da imagem.
+    const onStage = mainTiles.some((t) => t.classList.contains('screen'));
+    $('#stage-toolbar').classList.toggle('hidden', (onStage && (hasMouse() || (screens.length === 1 && !!focusKey))) || (!screens.length && !state.pinned));
     $('#stage-summary').textContent = screens.length ? `${screens.length} ${screens.length === 1 ? 'transmissão' : 'transmissões'}` : 'Participante em destaque';
     $('#stage-grid').setAttribute('aria-pressed', String(!focusKey));
     $('#stage-focus').setAttribute('aria-pressed', String(!!focusKey));
@@ -3189,7 +3193,7 @@
     }
     tile.querySelector('.tile-controls').replaceChildren(...items);
   }
-  document.addEventListener('fullscreenchange', () => { if (state.view === 'voice') renderStage(); });
+  document.addEventListener('fullscreenchange', () => { if (state.stageOn) renderStage(); });
 
   // Clique direito numa transmissão: as mesmas opções num menu.
   function openStreamMenu(tile, e) {
@@ -3362,7 +3366,7 @@
     state.stageGrid = false;
     callFloatShown = next.sid;
     renderCallFloat();
-    if (state.view === 'voice') renderStage();
+    if (state.stageOn) renderStage();
     const name = callFloat?.querySelector('.cf-screen-name');
     if (name) { name.classList.remove('switched'); void name.offsetWidth; name.classList.add('switched'); }
   }
@@ -6621,7 +6625,7 @@
         peer.remote[kind] = stream;
         // Fora da chamada, só o cartão flutuante (renderStage já o redesenha): a tela escolhida pelas setas
         // sai do "carregando" quando chega.
-        const refresh = () => { if (state.view === 'voice') renderStage(); else renderCallFloat(); };
+        const refresh = () => { if (state.stageOn) renderStage(); else renderCallFloat(); };
         track.onmute = track.onunmute = refresh;
         stream.onremovetrack = () => {
           if (!stream.getTracks().length && peer.remote[kind] === stream) {
@@ -6971,7 +6975,7 @@
   socket.on('voice:peer-left', ({ id }) => {
     if (earlySignals) earlySignals = earlySignals.filter((signal) => signal.from !== id); // saiu antes de a chamada começar aqui
     closePeer(id);
-    if (state.view === 'voice') renderStage();
+    if (state.stageOn) renderStage();
   });
 
   // ---------------- câmera e compartilhamento de tela ----------------
@@ -7028,7 +7032,7 @@
   const sfu = MediaSfu({ state, renderStage, applyAudio, watchSpeaking, unwatchSpeaking, closePeer, notice: (message) => mediaNotice(message), onLost: recoverMedia, tuneReceiver: (receiver) => mobileStream.tuneReceiver(receiver) });
   const { isWatching, setWatching, getWatchQuality, setWatchQuality, syncViewerQuality, addVideoTracks, syncScreenSubscriptions, videoBitrates, remoteDescription, tuneSenders, applySharePreset, setSharePreset, captureScreen, watchScreenTrack, switchScreen, startVideo, stopVideo, connectionChanged, renderDiagnostics, updateStreamStats, streamNow, mediaNotice, firstIceServers, labStats } = MediaSession({ onStats: () => streamHud.refresh(), state, socket, call, el, toast, voiceEntry, member: callMember, render, renderStage, sendVoiceState, preferCodec, ownAudio, sfu });
   // Prévia da transmissão para quem está na chamada sem assistir: a última foto da tela de quem transmite.
-  const streamPreview = StreamPreview({ state, socket, el, voiceEntry, roomEntries: () => voiceEntries(state.voiceChannel), onPreview: () => { if (state.view === 'voice') renderStage(); } });
+  const streamPreview = StreamPreview({ state, socket, el, voiceEntry, roomEntries: () => voiceEntries(state.voiceChannel), onPreview: () => { if (state.stageOn) renderStage(); } });
   const streamZoom = StreamZoom({ el, Icon, syncViewerQuality });
   const mobileStream = MobileStream({ state, el, Icon, toast, member: callMember, voiceEntry, syncViewerQuality, openWatchQualityMenu: (sid, anchor) => streamHud.openFor(sid, anchor), toggleStreamMute, streamSound, togglePip });
   // Controles por cima da transmissão: cápsula, menu Ajustes, convite para assistir e plateia.

@@ -301,7 +301,7 @@ window.MobileStream = function ({ state, el, Icon, toast, member, voiceEntry, sy
   function sync() {
     keepAwake('sharing', touch && !!state.local.screen);
     if (!view.tile) return;
-    if (!view.tile.isConnected || !view.video.srcObject || state.view !== 'voice') { close(); return; }
+    if (!view.tile.isConnected || !view.video.srcObject || !state.stageOn) { close(); return; }
     renderBar();
   }
 

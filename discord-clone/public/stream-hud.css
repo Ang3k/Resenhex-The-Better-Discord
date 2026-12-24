@@ -11,7 +11,7 @@
 #stage-primary > .tile.screen > :is(.label, .tile-controls),
 #stage .tile.screen:not(.immersive) > :is(.stats, .stream-health) { display: none; }
 #stage-primary > .tile.screen.focus { box-shadow: none; }
-#stage-strip > .tile > .hl, .tile.immersive > .hl { display: none; }
+#stage-strip > .tile > :is(.hl, .sz-hint), .tile.immersive > .hl { display: none; }
 /* O zoom continua na rodinha do mouse; a barra dele só aparece depois que a pessoa aproxima, abaixo da cápsula. */
 .tile.screen:not(.sz-zoomed) .sz-hud { display: none !important; }
 .tile.screen.sz-zoomed .sz-hud { top: 70px; border: 0; border-radius: 999px; background: var(--hl-vidro); }
@@ -24,6 +24,9 @@
 #stage[data-plateia] #stage-primary { flex: 0 0 auto; min-height: 0; justify-items: center; }
 #main #voice-view #stage[data-plateia] #stage-primary > .tile.screen:not(:fullscreen, .immersive, .cinema) { width: var(--caixa-w, 100%); height: var(--caixa-h, 100%); border-radius: 16px; }
 #main #voice-view #stage:not([data-plateia]) #stage-primary > .tile.screen:not(:fullscreen, .immersive, .cinema) { border-radius: 16px; }
+
+/* Enquete aberta na chamada: ela desce a imagem para não ficar em cima da cápsula. */
+#main #voice-view:has(#call-poll) #stage[data-plateia] { padding-top: 64px; }
 
 /* ---------- peças ---------- */
 .hl { z-index: 3; color: #fff; font-family: var(--font); line-height: 1.2; font-variant-numeric: tabular-nums; cursor: default; }
@@ -78,7 +81,7 @@
 .hl-qual .hl-dentro > :first-child { margin-left: 8px; }
 .hl-qual .hl-dentro .ico { opacity: .6; }
 .hl-qual.ajustada { color: var(--hl-ambar); }
-.hl .hl-chama { height: 28px; margin-left: 12px; padding: 0 13px; border-radius: 999px; background: var(--brand); font-size: 13px; font-weight: 640; }
+.hl .hl-chama { display: block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 28px; margin-left: 12px; padding: 0 13px; border-radius: 999px; background: var(--brand); font-size: 13px; font-weight: 640; }
 .hl .hl-chama:hover:not(:disabled) { background: var(--brand-hover); }
 .hl .hl-chama:disabled { background: none; padding: 0 2px; color: rgba(255, 255, 255, .66); cursor: default; }
 /* Aberta: com o mouse na imagem, com o menu aberto ou nos primeiros segundos. */
@@ -249,9 +252,30 @@
   #stage-primary .watch-overlay .hl-convite .watch-btn:not(.parar) { flex: 1 0 100%; height: 40px; font-size: 14.5px; }
 }
 @container tela (max-width: 400px) {
-  .hl-ilha .hl-vivo b, .hl-ilha .hl-dono b, .hl-ilha [data-k="janela"], .hl-ilha .hl-corre { display: none; }
+  .hl-ilha .hl-vivo b, .hl-ilha .hl-dono b, .hl-ilha [data-k="janela"], .hl-ilha .hl-corre, .tile.screen > .sz-hint { display: none; }
   .hl-ilha { top: 8px; }
+  .hl-ilha .hl-dono { margin-right: 8px; }
+  .hl-ilha .hl-btn { min-width: 32px; }
 }
+/* Bloco bem pequeno (conversa privada, celular deitado): só quem é e o botão. */
+@container tela (max-width: 320px) {
+  .hl-convite { flex-direction: column; flex-wrap: nowrap; gap: 8px; min-height: 0; padding: 10px 14px 12px; border-radius: 20px; }
+  .tile .hl-convite > .avatar.hl-foto, .hl-diz small { display: none; }
+  .hl-diz { max-width: 100%; }
+  .hl-diz b { font-size: 13.5px; }
+  #stage-primary .watch-overlay .hl-convite .watch-btn:not(.parar) { flex: none; height: 34px; padding: 0 18px 0 13px; font-size: 13.5px; gap: 7px; }
+  .hl-convite .hl-play, .hl-convite .hl-play svg { width: 16px; height: 16px; }
+  .hl-convite.abrindo { flex-direction: row; }
+  .hl-ilha [data-k="grade"] { display: none; }
+  html:not(.touch) .tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha .hl-vivo time { display: none; }
+  .hl-convite.abrindo .hl-diz { display: none; }
+}
+/* Aberta num bloco pequeno, quem assiste já aparece na fileira de baixo: o espaço fica para os botões. */
+@container tela (max-width: 400px) {
+  html:not(.touch) .tile.screen:is(.hl-aberta, .hl-menu, :hover:not(.hl-quieta), :focus-within:not(.hl-quieta)) .hl-ilha > .hl-quem { display: none; }
+}
+/* Celular deitado: a altura fica para a imagem, sem a fileira de baixo. */
+@media (max-height: 480px) { #stage[data-plateia] #stage-strip { display: none; } }
 html.touch .hl-traco { display: none; }
 /* No toque não há mouse para abrir a cápsula: parar, som e volume ficam nos Ajustes. */
 html.touch .hl-ilha > .hl-dobra { display: none; }

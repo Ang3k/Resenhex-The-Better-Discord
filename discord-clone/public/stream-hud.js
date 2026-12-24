@@ -109,7 +109,7 @@ window.StreamHud = function (app) {
   const signature = (h) => {
     const o = h.o, now = app.streamNow(o.sid);
     return JSON.stringify([o.self, o.phase, o.focus, !!entryOf(o).paused, silent(o), !!app.ownStreamSound(), app.streamSound(o.accountId).locked, state.streamVolume[o.accountId], o.member.name, o.member.avatarUrl,
-      audience(o).map((viewer) => [viewer.sid, viewer.member.avatarUrl, viewer.member.name]), h.notice?.sid, h.called, canCall(o), !!document.fullscreenElement, !!now?.low]);
+      audience(o).map((viewer) => [viewer.sid, viewer.member.avatarUrl, viewer.member.name]), h.notice?.sid, h.called, canCall(o) && callWords(), !!document.fullscreenElement, !!now?.low]);
   };
   function pieces(h) {
     const o = h.o, full = document.fullscreenElement === h.tile;
@@ -124,7 +124,7 @@ window.StreamHud = function (app) {
       full ? null : o.focus ? button('grade', 'grid', 'Ver em grade', app.showGrid) : button('grade', 'pin', 'Destacar esta tela', () => app.pin(h.tile.dataset.key)),
       button('cheia', full ? 'minimize' : 'maximize', full ? 'Sair da tela cheia' : 'Tela cheia', () => app.toggleFullscreen(h.tile)));
     const stop = o.self ? button('parar', 'stop', 'Parar transmissão', app.stopShare, 'parar', 'Parar') : button('parar', 'eyeOff', 'Parar de assistir', () => app.setWatching(o.sid, false), 'sair', 'Parar');
-    const call = o.self && canCall(o) && el('button', { type: 'button', class: 'hl-chama', data: { k: 'chamar' }, disabled: !!h.called, textContent: h.called || 'Chamar a galera', onclick: () => callEveryone(h) });
+    const call = o.self && canCall(o) && el('button', { type: 'button', class: 'hl-chama', data: { k: 'chamar' }, disabled: !!h.called, textContent: h.called || callWords(), onclick: () => callEveryone(h) });
     const muted = silent(o) && el('span', { class: 'hl-semsom', role: 'img', ariaLabel: 'Sem som' }, Icon('volumeX', 15));
     const who = o.self ? null : el('span', { class: 'hl-dono' }, face(o.member, o.sid), el('b', { textContent: o.member.name }));
     return [who, live(h, o.self), watching(o) || call, muted, gear, tools, fold(stop)].filter(Boolean);
@@ -205,11 +205,13 @@ window.StreamHud = function (app) {
   // ---------- "Chamar a galera" ----------
   // Avisa quem está na sala e ainda não abriu a tela; sozinho na sala, copia o convite do servidor.
   const canCall = (o) => o.self && !viewersOf(o).length && (app.roomPeople().length > 0 || app.canInvite());
+  const onlyOne = () => { const people = app.roomPeople(); return people.length === 1 ? app.member(people[0].accountId) : null; };
+  const callWords = () => 'Chamar ' + (onlyOne()?.name || 'a galera');
   async function callEveryone(h) {
     if (!app.roomPeople().length) { app.copyInvite(); return; }
     const told = await app.callEveryone();
     if (!told) return;
-    h.called = 'Galera avisada';
+    h.called = onlyOne() ? 'Aviso enviado' : 'Galera avisada';
     draw(h);
     setTimeout(() => { h.called = ''; draw(h); }, 20_000);
   }

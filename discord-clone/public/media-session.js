@@ -28,13 +28,13 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     const size = pip && state.pipSize ? state.pipSize : rect;
     return MediaPolicy.viewerDemand({ mode: getWatchQuality(sid), width: size.width, height: size.height,
       aspect: video?.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9,
-      pixelRatio: window.devicePixelRatio || 1, background: !pip && (document.hidden || state.view !== 'voice'), codecs: state.decodeCodecs || [] });
+      pixelRatio: window.devicePixelRatio || 1, background: !pip && (document.hidden || !state.stageOn), codecs: state.decodeCodecs || [] });
   }
   function setWatchQuality(sid, mode) {
     if (!MediaPolicy.watchModes[mode]) return;
     watchQuality.set(sid, mode);
     syncViewerQuality();
-    if (state.view === 'voice') renderStage();
+    if (state.stageOn) renderStage();
   }
   const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => syncViewerQuality()) : null;
   function requestQuality(target, quality) {
@@ -97,7 +97,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
       if (sfu?.active()) sfu.subscriptions((target) => target === sid ? watching : isWatching(target), requestedQuality);
       if (watching) sentQuality.set(sid, JSON.stringify(quality)); else sentQuality.delete(sid);
       if (!watching && state.pinned === 'screen-' + sid) state.pinned = null;
-      if (state.view === 'voice') renderStage();
+      if (state.stageOn) renderStage();
     } finally { watchingRequests.delete(sid); }
   }
 
@@ -397,7 +397,7 @@ window.MediaSession = function ({ state, socket, call, el, toast, voiceEntry, me
     localStorage.setItem('sharePreset', key);
     for (const peer of state.peers.values()) peer.adaptation = {};
     applySharePreset();
-    if (state.view === 'voice') renderStage();
+    if (state.stageOn) renderStage();
   }
 
   function releaseCapture(stream) {
