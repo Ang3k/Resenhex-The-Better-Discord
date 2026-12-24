@@ -1,4 +1,4 @@
-/* Os controles da transmissão por cima da imagem (stream-hud.js): a cápsula, o tracinho, o convite para assistir, o menu
+/* Os controles da transmissão por cima da imagem (stream-hud.js): a cápsula, a ilha pequena, o convite para assistir, o menu
    Ajustes e a plateia. Regras: preto do tema, nada de cinza claro nem de contorno em volta, as partes se separam pelo tom;
    sem desfoque e sem animação sem fim por cima do vídeo (cada quadro dele obrigaria a redesenhar). */
 :root {
@@ -101,24 +101,33 @@
 .hl-aviso b { font-weight: 680; }
 @keyframes hl-chega { from { opacity: 0; transform: translateY(-8px); } }
 
-/* Ela se recolhe para dentro do tracinho e sai de dentro dele: o recorte vai do tamanho dele ao da cápsula inteira. */
+/* Ela se recolhe para dentro da ilha pequena e cresce de dentro dela: o recorte vai do tamanho de uma ao da outra,
+   sempre com as pontas redondas. A sombra só chega no fim, porque no meio do caminho apareceria cortada. */
 .hl-ilha { clip-path: inset(-50px round 60px); }
+.tile.screen:not(.hl-some) .hl-ilha { animation: hl-cresce .46s var(--hl-abre); transition: opacity .12s ease, translate .42s var(--hl-abre), height .32s var(--hl-abre), padding .32s var(--hl-abre), box-shadow .3s ease .44s; }
+@keyframes hl-cresce { from { clip-path: inset(0 calc(50% - 29px) calc(100% - 30px) calc(50% - 29px) round 15px); } 99% { clip-path: inset(0 round 25px); } }
 .tile.screen.hl-some:not(.hl-pausada, .hl-menu) .hl-ilha {
-  opacity: 0; translate: 0 -12px; clip-path: inset(0 calc(50% - 31px) calc(100% - 19px) calc(50% - 31px) round 0 0 11px 11px); pointer-events: none;
+  opacity: 0; translate: 0 -2px; clip-path: inset(0 calc(50% - 29px) calc(100% - 30px) calc(50% - 29px) round 15px); box-shadow: 0 10px 30px transparent; pointer-events: none;
   transition: opacity .16s ease .2s, translate .36s ease, clip-path .36s cubic-bezier(.5, 0, .2, 1), height .32s var(--hl-abre), padding .32s var(--hl-abre);
 }
-.hl-traco { position: absolute; top: 0; left: 0; right: 0; width: 132px; height: 12px; margin: 0 auto; }
-/* O tracinho: uma aba baixinha presa na borda, com a engrenagem no meio, que se alarga conforme o mouse chega perto. */
+/* Guardada, ela é a ilha pequena: o ponto de ao vivo e a engrenagem. --perto vai de 0 a 1 conforme o mouse chega: a engrenagem
+   gira e, da metade em diante, a palavra Ajustes se abre ao lado. */
+.hl-traco { position: absolute; top: 0; left: 0; right: 0; width: 150px; height: 42px; margin: 0 auto; pointer-events: none; }
+.hl-some:not(.hl-pausada, .hl-menu) > .hl-traco { pointer-events: auto; cursor: pointer; }
 .hl-aba {
-  position: absolute; top: 0; left: 50%; translate: -50% 0; width: calc(62px + var(--perto, 0) * 40px); height: 19px; display: flex; align-items: center; justify-content: center; gap: 5px;
-  border-radius: 0 0 11px 11px; background: var(--hl-vidro); color: #fff; opacity: 0; pointer-events: none; transition: opacity .12s ease, width .16s ease-out;
+  position: absolute; top: 10px; left: 50%; translate: -50% 0; height: 30px; display: flex; align-items: center; padding: 0 8px 0 11px; border-radius: 999px;
+  background: rgba(6, 6, 8, .9); color: #fff; box-shadow: 0 6px 22px rgba(0, 0, 0, .36); opacity: 0; pointer-events: none; transition: opacity .12s ease, scale .5s var(--hl-abre);
 }
-.hl-aba::before, .hl-aba::after { content: ''; flex: none; width: calc(10px + var(--perto, 0) * 14px); height: 3px; border-radius: 3px; background: currentColor; opacity: .75; transition: width .16s ease-out; }
-.hl-some:not(.hl-pausada, .hl-menu) > .hl-traco { height: 26px; cursor: pointer; }
-.hl-some:not(.hl-pausada, .hl-menu) > .hl-traco .hl-aba { opacity: 1; transition: opacity .2s ease .16s, width .16s ease-out; }
-.hl-some.hl-quieta:not(.hl-pausada, .hl-menu) > .hl-traco .hl-aba { opacity: .82; transition: opacity .6s ease; }
+.hl-aba i { flex: none; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--hl-vivo); }
+.hl-aba .ico { flex: none; rotate: calc(var(--perto, 0) * 90deg); transition: rotate .3s ease-out; }
+.hl-aba em {
+  --abre: clamp(0, (var(--perto, 0) - .5) * 3, 1); max-width: calc(var(--abre) * 60px); opacity: var(--abre); overflow: hidden; white-space: nowrap;
+  font-size: 13px; font-style: normal; font-weight: 620; text-indent: 7px; transition: max-width .26s var(--hl-abre), opacity .2s ease;
+}
+.hl-some:not(.hl-pausada, .hl-menu) > .hl-traco .hl-aba { opacity: 1; transition: opacity .16s ease .14s, scale .5s var(--hl-abre); }
+.hl-some.hl-quieta:not(.hl-pausada, .hl-menu) > .hl-traco .hl-aba { opacity: .92; scale: .84; transition: opacity .6s ease, scale .6s var(--hl-abre); }
 .hl-apertada > .hl-traco .hl-aba { color: var(--hl-ambar); }
-/* Na tela cheia some tudo quando o mouse para, até o tracinho e o cursor. */
+/* Na tela cheia some tudo quando o mouse para, até a ilha pequena e o cursor. */
 .tile.screen:fullscreen.hl-quieta > .hl-traco { opacity: 0; transition: opacity .28s ease; }
 .tile.screen:fullscreen.hl-quieta:not(.hl-pausada, .hl-menu) .hl-ilha { opacity: 0; pointer-events: none; transition: opacity .28s ease; }
 .tile.screen:fullscreen.hl-quieta:not(.hl-menu, .sz-dragging), .tile.screen:fullscreen.hl-quieta:not(.hl-menu, .sz-dragging) video { cursor: none; }
@@ -292,5 +301,4 @@ html.touch .hl-traco { display: none; }
 html.touch .hl-ilha > .hl-dobra { display: none; }
 html.touch .hl .hl-qual { min-width: 38px; height: 34px; justify-content: center; }
 
-@media (prefers-reduced-motion: reduce) { .hl, .hl *, .hl-aba::before, .hl-aba::after, .hl-painel { transition: none !important; animation: none !important; } }
-:root[data-reduce-motion="true"] .hl-aba, :root[data-reduce-motion="true"] .hl-aba::before, :root[data-reduce-motion="true"] .hl-aba::after { transition: none; }
+@media (prefers-reduced-motion: reduce) { .hl, .hl *, .hl-painel { transition: none !important; animation: none !important; } }

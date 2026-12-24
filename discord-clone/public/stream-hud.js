@@ -1,6 +1,6 @@
 /* Os controles da transmissão de tela, por cima da imagem (o visual fica em stream-hud.css):
-   - a cápsula no alto, com o tempo no ar, quem está vendo e a engrenagem dos Ajustes. Para não cobrir o jogo, ela mora num
-     tracinho na borda de cima e só abre quando o mouse vai até ele;
+   - a cápsula no alto, com o tempo no ar, quem está vendo e a engrenagem dos Ajustes. Para não cobrir o jogo, ela fica
+     guardada numa ilha pequena e só abre quando o mouse vai até lá;
    - o menu Ajustes, de quem transmite e de quem assiste;
    - a plateia: na fileira de baixo, quem está vendo a tela em destaque fica aceso.
    No toque não há mouse para chamar a cápsula de volta: ela fica à vista, e o resto está nos Ajustes. */
@@ -134,8 +134,13 @@ window.StreamHud = function (app) {
     if (!show) { h.island?.remove(); h.dash?.remove(); h.island = h.dash = null; h.key = ''; return; }
     if (!h.island) {
       h.island = el('div', { class: 'hl hl-ilha', role: 'toolbar', ariaLabel: o.self ? 'Sua transmissão' : 'Transmissão de ' + o.member.name });
-      // O teclado chega nos botões mesmo com a cápsula sumida; o tracinho é só para o mouse.
-      h.dash = el('div', { class: 'hl hl-traco', ariaHidden: 'true', onclick: () => come(h) }, el('span', { class: 'hl-aba' }, Icon('settings', 13)));
+      // O teclado chega nos botões mesmo com a cápsula guardada; a ilha pequena é só para o mouse. Clicar nela já abre os Ajustes.
+      h.dash = el('div', { class: 'hl hl-traco', ariaHidden: 'true', onclick: () => { come(h); adjust(h); } },
+        el('span', { class: 'hl-aba' }, el('i'), Icon('settings', 17), el('em', { textContent: 'Ajustes' })));
+      h.island.addEventListener('click', (e) => {
+        if (!(performance.now() - h.came < 700 && near(h, e.clientX, e.clientY, 0, 0))) return;
+        e.preventDefault(); e.stopPropagation(); adjust(h);
+      }, true);
       apart(h.dash); apart(h.island);
       h.tile.append(h.dash, h.island);
     }
@@ -161,15 +166,15 @@ window.StreamHud = function (app) {
   }
 
   // ---------- aparecer e sumir ----------
-  // A cápsula mora no tracinho. Ela se apresenta ao começar e depois só abre quando o mouse vai até ele: passar pela
-  // imagem, dar zoom ou arrastar nunca a chama, porque é a hora em que a pessoa quer ver a tela inteira.
+  // A cápsula se apresenta ao começar e depois fica guardada na ilha pequena: um ponto de ao vivo e a engrenagem. Ela só abre
+  // quando o mouse vai até ali: passar pela imagem, dar zoom ou arrastar nunca a chama, porque é a hora de ver a tela inteira.
   const gone = (h) => h.tile.classList.contains('hl-some');
   let tabbing = false; // andando pelo teclado; clicar também dá foco, e aí ele não segura a cápsula aberta
   document.addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbing = true; }, true);
   document.addEventListener('pointerdown', () => { tabbing = false; }, true);
   const held = (h) => !!(panel?.h === h || h.notice || entryOf(h.o).paused || $('.sz-hud:hover', h.tile)
     || (h.island && (h.island.matches(':hover') || (tabbing && h.island.contains(document.activeElement)) || $('.hl-fader:active', h.island))));
-  // Fica à vista por `ms` e volta para o tracinho, a não ser que algo a segure: o menu, o mouse em cima, o teclado, um aviso, a pausa.
+  // Fica à vista por `ms` e volta para a ilha pequena, a não ser que algo a segure: o menu, o mouse em cima, o teclado, um aviso, a pausa.
   function stay(h, ms) {
     if (gone(h)) { h.tile.classList.remove('hl-some'); paintClock(h); }
     clearTimeout(h.goneTimer);
@@ -183,10 +188,17 @@ window.StreamHud = function (app) {
   function come(h) {
     clearTimeout(h.comeTimer); h.comeTimer = 0;
     h.woke = performance.now();
+    if (gone(h)) h.came = h.woke;
     if (!touch()) h.tile.classList.add('hl-perto');
     stay(h, IDLE);
   }
-  // Ao começar, a cápsula aparece aberta, se recolhe na engrenagem e vira o tracinho: é assim que a pessoa descobre onde ela fica.
+  // Ajustes a partir da ilha pequena. A cápsula ainda está crescendo: o menu acerta o lugar quando ela termina.
+  function adjust(h) {
+    if (panel?.h === h) return;
+    togglePanel(h);
+    setTimeout(placePanel, 420);
+  }
+  // Ao começar, a cápsula aparece aberta, se recolhe e vira a ilha pequena: é assim que a pessoa descobre onde ela fica.
   function open(h) {
     stay(h, OPENING + AFTER);
     if (touch()) return;
@@ -197,13 +209,13 @@ window.StreamHud = function (app) {
   }
   const hudAt = (target) => huds.get(target.closest?.('.tile.screen'));
   const onControls = (target) => !!target.closest?.('.hl, .hl-painel, .sz-hud');
-  // Com o mouse parado o tracinho fica mais apagado; na tela cheia ele some, junto com o cursor.
+  // Com o mouse parado a ilha pequena encolhe um pouco; na tela cheia ela some, junto com o cursor.
   function alive(h) {
     h.tile.classList.remove('hl-quieta');
     clearTimeout(h.quietTimer);
     h.quietTimer = setTimeout(() => (held(h) ? alive(h) : h.tile.classList.add('hl-quieta')), IDLE);
   }
-  // O tracinho estica conforme o mouse chega perto, para mostrar que é ali.
+  // Com o mouse chegando perto a engrenagem gira e a palavra Ajustes aparece, para mostrar que é ali.
   function stretch(h, near) {
     const value = near.toFixed(2);
     if (h.near === value) return;
@@ -214,10 +226,11 @@ window.StreamHud = function (app) {
     if (h.inside && !gone(h)) stay(h, LEAVE);
     h.inside = false;
   }
+  const away = (h, x, y) => { const r = h.dash.firstChild.getBoundingClientRect(); return [Math.max(r.left - x, x - r.right, 0), Math.max(r.top - y, y - r.bottom, 0)]; };
+  const near = (h, x, y, dx, dy) => { const [ax, ay] = away(h, x, y); return ax <= dx && ay <= dy; };
   function reaches(h, x, y) {
-    const r = h.tile.getBoundingClientRect(), dx = Math.abs(x - r.left - r.width / 2), dy = y - r.top;
-    stretch(h, Math.max(0, 1 - Math.hypot(Math.max(0, dx - 50), Math.max(0, dy - 12)) / 230));
-    if (gone(h)) return dx < Math.min(150, r.width * .3) && dy < Math.min(52, Math.max(28, r.height * .14));
+    stretch(h, Math.max(0, 1 - Math.hypot(...away(h, x, y)) / 170));
+    if (gone(h)) return near(h, x, y, 24, 16);
     const bar = h.island.getBoundingClientRect(), zoom = h.tile.classList.contains('sz-zoomed') && $('.sz-hud', h.tile)?.getBoundingClientRect();
     return x > bar.left - 26 && x < bar.right + 26 && y < Math.max(bar.bottom, zoom?.bottom || 0) + 22;
   }
