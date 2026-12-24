@@ -190,7 +190,6 @@ async function voicePreviewApp(t, options = {}) {
         getUserMedia: () => capture(), enumerateDevices: async () => options.devices || [],
         addEventListener() {}, removeEventListener() {},
       } });
-      options.setup?.(w);
       w.MediaStream = Stream;
       w.AudioContext = class {
         constructor() { this.state = 'running'; this.destination = node(); }
@@ -201,6 +200,7 @@ async function voicePreviewApp(t, options = {}) {
       };
       w.HTMLMediaElement.prototype.play = async function () { played.push(this); };
       if (options.output) w.HTMLMediaElement.prototype.setSinkId = async function (id) { this.sinkId = id; };
+      options.setup?.(w); // por último: o teste pode trocar qualquer peça acima
     },
   });
   await app.register();
@@ -609,6 +609,80 @@ test('standard voice effects preserve push-to-talk and mute when changing microp
   const mic = app.d.querySelector('select[data-device="micDeviceId"]');
   mic.value = ''; mic.dispatchEvent(new app.w.Event('change', { bubbles: true })); await settle();
   assert.equal(app.effects.at(-1).blocked, true); assert.equal(app.destinations.at(-1).getAudioTracks()[0].enabled, false);
+});
+
+// Entrada na chamada com o microfone (ou o navegador) dando problema. `mic` faz o papel do getUserMedia e
+// `passTime` faz passar os segundos de espera que a página marcou, sem esperar de verdade.
+async function joinWithMic(t, mic, options = {}) {
+  const pcs = [], waits = [];
+  const app = await voicePreviewApp(t, { ...options, reply: { 'voice:join': () => ({ peers: ['peer-b'] }), 'voice:media': () => ({ transport: 'p2p' }) },
+    setup(w) {
+      const later = w.setTimeout.bind(w);
+      w.setTimeout = (run, ms, ...args) => { if (ms >= 1000) waits.push(run); return later(run, ms, ...args); };
+      w.navigator.mediaDevices.getUserMedia = () => mic(w);
+      w.RTCPeerConnection = class {
+        constructor() { this.signalingState = 'stable'; this.connectionState = 'new'; this.senders = []; pcs.push(this); }
+        addTrack(track) { const sender = { track, async replaceTrack(next) { this.track = next; } }; this.senders.push(sender); return sender; }
+        getTransceivers() { return []; } getSenders() { return this.senders; } getReceivers() { return []; }
+        async setLocalDescription() { this.localDescription = { type: 'offer', sdp: 'local' }; } async getStats() { return new Map(); }
+        close() { this.signalingState = 'closed'; } restartIce() {}
+      };
+      options.setup?.(w);
+    } });
+  const toast = () => { const node = app.d.querySelector('#toast'); return node.classList.contains('hidden') ? '' : node.textContent; };
+  return { ...app, pcs, toast, sent: () => pcs[0]?.senders[0]?.track,
+    joined: () => app.events.filter((e) => e.event === 'voice:join').length - app.events.filter((e) => e.event === 'voice:leave').length > 0,
+    async passTime() { for (const run of waits.splice(0)) run(); await settle(); } };
+}
+
+test('microfone que o navegador não responde: a pessoa entra ouvindo e a voz entra quando ele abre', async (t) => {
+  let allow;
+  const app = await joinWithMic(t, () => new Promise((resolve) => { allow = resolve; }));
+  assert.equal(app.pcs.length, 0, 'quem responde rápido ao pedido entra já com a voz');
+  await app.passTime();
+  assert.equal(app.joined(), true, 'a chamada não espera o microfone para sempre');
+  assert.equal(app.pcs.length, 1, 'conecta com quem já estava na sala');
+  assert.match(app.toast(), /microfone/i);
+
+  const mic = new app.Stream(); allow(mic); await settle();
+  assert.equal(app.sent(), mic.getAudioTracks()[0], 'a voz passa a sair sem entrar de novo');
+  assert.equal(mic.getAudioTracks()[0].enabled, true);
+  assert.equal(app.events.filter((e) => e.event === 'voice:join').length, 1);
+});
+
+test('microfone que abre depois de a pessoa sair da chamada é desligado', async (t) => {
+  let allow;
+  const app = await joinWithMic(t, () => new Promise((resolve) => { allow = resolve; }));
+  await app.passTime();
+  app.d.querySelector('#btn-leave').click(); await settle();
+  const mic = new app.Stream(); allow(mic); await settle();
+  assert.equal(mic.getAudioTracks()[0].readyState, 'ended');
+});
+
+test('navegador que recusa o microfone no processamento de 48 kHz: a voz vai direto, sem travar a entrada', async (t) => {
+  let mic;
+  const app = await joinWithMic(t, async (w) => (mic = new w.MediaStream()), { storage: { noiseMode: 'ai' }, setup(w) {
+    // Como o Firefox com o som do sistema em 44,1 kHz: cada contexto só aceita trilhas na taxa dele.
+    const Original = w.AudioContext;
+    w.AudioContext = class extends Original {
+      constructor(options) { super(options); this.sampleRate = options?.sampleRate || 44100; }
+      createMediaStreamSource(stream) {
+        if (this.sampleRate !== 44100) throw new w.DOMException('Connecting AudioNodes from AudioContexts with different sample-rate is currently not supported.', 'NotSupportedError');
+        return super.createMediaStreamSource(stream);
+      }
+    };
+  } });
+  assert.equal(app.joined(), true);
+  assert.equal(app.sent(), mic.getAudioTracks()[0]);
+  assert.match(app.toast(), /supressão de ruído/i);
+});
+
+test('entrada que falha no navegador avisa e tira a pessoa da sala, em vez de deixar muda e surda', async (t) => {
+  const app = await joinWithMic(t, async (w) => new w.MediaStream(), { setup(w) {
+    w.RTCPeerConnection = class { constructor() { throw new w.DOMException('WebRTC desligado', 'InvalidStateError'); } };
+  } });
+  assert.equal(app.joined(), false);
+  assert.match(app.toast(), /chamada/i);
 });
 
 test('transmissões simultâneas usam grade, alternam destaque e preservam os players', async (t) => {

@@ -5413,13 +5413,46 @@
       if (strict) throw err;
       console.warn('Microfone indisponível:', err);
       toast('Microfone indisponível — você entrou só para ouvir.');
-      // Trilha silenciosa para manter a negociação WebRTC igual para todos.
-      const silence = getAudioCtx().createMediaStreamDestination().stream;
-      silence.listenOnly = true;
-      return silence;
+      return silentMic();
     }
     const fx = VoiceFx.valid(options.voiceFx) && options.voiceFx !== 'none';
     return ai || fx ? processMic(raw, options) : raw;
+  }
+  // Trilha silenciosa para manter a negociação WebRTC igual para todos: quem está sem microfone só ouve.
+  function silentMic() {
+    const silence = getAudioCtx().createMediaStreamDestination().stream;
+    silence.listenOnly = true;
+    return silence;
+  }
+
+  // O navegador pode nunca responder ao pedido do microfone: no Firefox e no Zen, o aviso some ou passa
+  // despercebido, e o pedido fica no ar. Sem este limite, a pessoa clicava na sala e nada acontecia. Passado
+  // o tempo, ela entra só ouvindo, e a voz entra sozinha quando o microfone abrir (useLateMic).
+  // No app de Android, o pedido é uma janela do sistema, e o serviço da call precisa dele já respondido.
+  const MIC_WAIT = 5000;
+  async function micForCall() {
+    const opening = getMicStream();
+    if (window.AndroidApp?.available) return opening;
+    let timer;
+    const mic = await Promise.race([opening, new Promise((resolve) => { timer = setTimeout(resolve, MIC_WAIT); })]);
+    clearTimeout(timer);
+    if (mic) return mic;
+    toast('Você entrou só para ouvir: seu microfone ainda não abriu. Veja se o navegador está pedindo permissão.');
+    const silence = silentMic();
+    opening.then((stream) => {
+      // Negado (o aviso já apareceu), ou a pessoa saiu ou trocou de microfone enquanto isso.
+      if (stream.listenOnly || !capturing(silence)) return releaseMic(stream);
+      silence.late = stream;
+      useLateMic();
+    }).catch((err) => console.warn('Microfone indisponível:', err));
+    return silence;
+  }
+  // Põe na chamada o microfone que abriu depois da entrada. Se a entrada ainda está em andamento, fica para o fim dela.
+  function useLateMic() {
+    const late = state.micStream?.late;
+    if (!late || joining || !state.voiceChannel) return;
+    state.micStream.late = null;
+    restartMic(state, { ready: late }).then(sendVoiceState, () => mediaNotice('Seu microfone abriu, mas não entrou na chamada. Saia e entre de novo.'));
   }
 
   // ---------------- supressão de ruído por IA (estilo Krisp) ----------------
@@ -5442,7 +5475,15 @@
       noise.ctx.addEventListener?.('statechange', keepCallAudio);
     }
     if (noise.ctx.state === 'suspended') noise.ctx.resume().catch(() => {});
-    const source = noise.ctx.createMediaStreamSource(raw);
+    let source;
+    try {
+      source = noise.ctx.createMediaStreamSource(raw);
+    } catch (err) {
+      // O Firefox pode recusar um microfone que não está em 48 kHz (o som do sistema em 44,1 kHz, por exemplo).
+      console.warn('O navegador não deixou processar o microfone:', err);
+      toast('Este navegador não deixou ligar a supressão de ruído nem o efeito de voz; sua voz vai normal.');
+      return raw;
+    }
     // Converte para mono antes da IA: o modelo processa um canal só e, se o microfone
     // chegasse em estéreo, o canal vazio na saída cortaria o volume da voz pela metade (-6 dB).
     const mono = noise.ctx.createGain();
@@ -5494,6 +5535,7 @@
   function releaseMic(stream) {
     if (!stream) return;
     stream.getTracks().forEach((t) => t.stop());
+    if (stream.late) releaseMic(stream.late); // abriu tarde e não chegou a entrar na chamada
     const pipe = noise.pipes.get(stream);
     if (!pipe) return;
     pipe.raw.getTracks().forEach((t) => t.stop());
@@ -5509,14 +5551,15 @@
   // fresh: solta a captura atual antes de abrir a nova. Enquanto alguma trilha dela vive (o medidor
   // usa uma cópia), o navegador reaproveita a mesma captura, e uma captura que o Android silenciou
   // continuaria muda; só uma aberta do zero, com o app na tela, volta a ter voz.
-  async function restartMic(options = state, { fresh = false } = {}) {
+  // ready: um microfone já aberto, para usar no lugar de abrir outro.
+  async function restartMic(options = state, { fresh = false, ready = null } = {}) {
     if (!state.voiceChannel) return;
     const old = state.micStream;
     if (fresh) {
       attachGate(null);
       releaseMic(old);
     }
-    const next = await getMicStream(options, true);
+    const next = ready || await getMicStream(options, true);
     const blocked = !state.me || !state.server || selfSilent();
     next.getAudioTracks().forEach((track) => { track.enabled = !blocked; });
     noise.pipes.get(next)?.fx?.setBlocked?.(blocked);
@@ -6145,7 +6188,7 @@
     const abandoned = () => callTarget !== channel;
     try {
       if (state.voiceChannel) leaveVoice(true, false, { rejoin: true }); // trocar de sala mantém o microfone
-      mic = takeHeldMic() || await getMicStream();
+      mic = takeHeldMic() || await micForCall();
       state.micStream = mic;
       // Microfone aberto e o app ainda na tela: o app de Android já liga o serviço da call.
       syncAndroidCall();
@@ -6178,6 +6221,11 @@
         }
       }
       if (opts.video) startVideo('camera');
+    } catch (error) {
+      // Sem isto, a pessoa ficava na sala sem ouvir e sem falar (ou nem entrava), e nada na tela dizia por quê.
+      console.error('A entrada na chamada falhou:', error);
+      if (!abandoned() && !dropped()) toast('Não consegui abrir a chamada. Tente de novo; se continuar, recarregue a página.');
+      if (state.voiceChannel) leaveVoice();
     } finally {
       joining = false;
       earlySignals = null;
@@ -6199,6 +6247,7 @@
       const pending = switchAfterJoin;
       switchAfterJoin = null;
       if (pending && state.voiceChannel === channel) switchMedia(pending);
+      useLateMic();
     }
   }
 
