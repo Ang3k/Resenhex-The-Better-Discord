@@ -1166,6 +1166,7 @@ test('chamada privada com a conversa embaixo: a tela abre sozinha quando a image
   assert.equal($('.hl-convite'), null, 'não fica preso no Abrindo');
   assert.ok($('.hl-ilha'));
   assert.equal($('#stage-strip [data-key="user-remote-1"]').classList.contains('no-palco'), false, 'na privada, é no quadro dele que aparece se está mudo');
+  assert.equal($('#stage-strip [data-key="user-remote-1"]').classList.contains('assiste'), true, 'e aceso: apagado é quem não está vendo');
 });
 
 test('quem é chamado para ver a tela recebe um aviso com o botão Assistir', async (t) => {

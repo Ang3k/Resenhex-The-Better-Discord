@@ -373,7 +373,7 @@ window.StreamHud = function (app) {
     let shown = 0;
     for (const tile of strip.children) {
       const person = tile.dataset.key?.startsWith('user-'), sid = person && tile.dataset.key.slice(5);
-      tile.classList.toggle('assiste', !!h && person && seeing.has(sid));
+      tile.classList.toggle('assiste', !!h && person && (sid === h.o.sid || seeing.has(sid)));
       // Quem transmite não é plateia. O quadro fica com a câmera ligada e na chamada privada, que não tem a lista da sala ao
       // lado: são os casos em que só ele mostra a câmera e o microfone desligado.
       const owner = !!h && person && sid === h.o.sid && !tile.classList.contains('cam-on') && !app.inPrivate();
